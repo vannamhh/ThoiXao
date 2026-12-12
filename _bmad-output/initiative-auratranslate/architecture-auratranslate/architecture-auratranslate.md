@@ -88,6 +88,8 @@ graph LR
 
   **Đường nhập từ URL (FR122) đã được xét theo thủ tục này và KHÔNG nâng thành cổng** — xem AD-40. Số cổng giữ nguyên **ba**.
 
+  🔵 2026-12-12: đọc giá mô hình (AD-75) cũng không nâng thành cổng; số cổng vẫn ba.
+
 ### AD-3 — Segment mang ID bền, không bao giờ tái dùng
 
 - **Binds:** C2, C5, C7, C9
@@ -225,6 +227,8 @@ graph TD
   🔵 2026-11-01: dịch nhanh ở điểm (1) được tự chạy cho chữ đang hiện khi người dùng đã bật tuỳ chọn; phạm vi ở AD-64 mục 1.
 
   🔵 2026-12-07: điểm (2) kiểm, tải và cài bản mới qua `tauri-plugin-updater`, vẫn chỉ theo cú bấm; host đổi từ `api.github.com` sang `github.com` (AD-74, chờ FR111 mới).
+
+  🔵 2026-12-12: thêm điểm (4), đọc giá mô hình từ trang giá của chính hãng theo cú bấm tải danh sách mô hình (AD-75). Câu "không có điểm thứ tư" ở trên hết hiệu lực; số điểm nay là bốn.
 
   **Cả ba chỉ chạy theo một thao tác người dùng.** Điểm thứ ba mang thêm ràng buộc của NFR19: **không tải nền, không prefetch, không kiểm tra ngầm, không tải lại ảnh đã có** *(khoá so sánh khai ở AD-41)*, và danh sách domain đã gọi phải **xem được trong ứng dụng**. Cưỡng chế ở AD-41.
 
@@ -562,6 +566,8 @@ graph TD
   | `Extractor` | byte → **mô hình nội dung có cấu trúc** | **Điểm mở rộng đã đặt tên.** v1 có đúng một cài đặt dùng chung (FR123) |
 
   `Fetcher` **không bao giờ** phân tích nội dung; `Extractor` **không bao giờ** chạm mạng. Ranh giới này là thứ làm NFR19 nghiệm thu được: mọi lời gọi mạng nằm trong một module không biết gì về HTML.
+
+  🔵 2026-12-12: đọc giá mô hình không đi qua `Fetcher`; nó có module riêng `core/ai/pricefetch/` cùng khuôn tách mạng/phân tích (AD-75).
 
   **Khi bộ đọc riêng theo site xuất hiện**, nó thay `Extractor` tại chỗ. **Chỉ lúc đó** mới xét nâng `Extractor` thành cổng thứ tư, theo đúng thủ tục AD-2 — không xét trước.
 
@@ -2264,6 +2270,32 @@ graph TD
   - Nguồn plugin đã đọc: `updater.rs:333` (`on_before_exit`, `exit(0)` trên Windows), `:497`/`:691` (`ClientBuilder::new()` không đặt chính sách chuyển hướng), `:857-918` (`msiexec`, `installMode`), `:1335-1365` (AppleScript khi thiếu quyền), `config.rs:107-116` (`endpoints`, `pubkey`). Không thấy mã nào đặt hay gỡ thuộc tính quarantine.
   - Kích thước bản cài: `gh api repositories/1321111283/releases/latest`, 2026-12-07.
   - **Chưa đo, thuộc nghiệm thu của story:** (i) macOS: bản do plugin thay có bị Gatekeeper hỏi lại không; (ii) nâng thật từ bản có plugin lên bản sau trên macOS, kể cả trường hợp `/Applications` không ghi được; (iii) Windows: `passive` + UAC, app tự mở lại, dữ liệu Editor còn nguyên (`B7`).
+
+### AD-75 — Giá mô hình đọc từ trang giá của chính hãng: điểm ra mạng thứ tư, chỉ theo cú bấm
+
+- **Binds:** C10 (Cài đặt › AI và Dịch nhanh), `core/ai/pricefetch/`, `core/ai/pricing.rs`, `core/webimport/domain_log.rs`. Ice ký 2026-12-12 (phương án A, câu hỏi mở 1a 2a 3a). Hồ sơ: `ad-brief-gia-mo-hinh-tu-trang-hang/`.
+- **Prevents:**
+  1. **Điểm ra mạng giấu trong adapter AI.** Trang giá là host khác endpoint AI (Gemini: `generativelanguage.googleapis.com` gọi API, `ai.google.dev` đăng giá). Gộp vào điểm (1) làm câu "ba điểm" sai mà không ai thấy, và trộn gọi API với phân tích HTML như AD-40 (a) cấm.
+  2. **Giá 0 thay cho "không biết".** Bộ đọc HTML gãy khi hãng đổi giao diện; nếu kết quả rỗng đi thẳng ra giao diện thì người dùng thấy mô hình "miễn phí" hoặc danh sách không giá mà không lỗi nào.
+  3. **Lời gọi không do người dùng bấm.** Mở Cài đặt mà tải giá là kiểm ngầm, ngược AD-15 và NFR12.
+- **Rule:**
+  1. **Chỗ đặt.** `core/ai/pricefetch/`, module Rust thường, không trait hoá; AD-2 vẫn ba port. `fetch` chỉ chạm mạng; mỗi hãng một hàm thuần `parse_<hãng>` chỉ đọc byte, ra danh sách `(model_id, USD vào, USD ra)` cho 1M token. Dùng `reqwest` và crate đã có trong §Stack, không thêm phụ thuộc.
+  2. **Allowlist cố định lúc build**, mỗi hãng một cặp `(host, path)`: `platform.claude.com/docs/en/about-claude/pricing`, `developers.openai.com/api/docs/pricing`, `ai.google.dev/gemini-api/docs/pricing`, `docs.x.ai/docs/models`. Chuyển hướng ra ngoài cặp ⇒ từ chối. Không gửi khoá API, cookie hay dữ liệu Tác phẩm; User-Agent là tên chung. Trần 10 s và 4 MiB.
+  3. **OpenRouter** lấy giá từ chính response `/models` ở điểm (1), không gọi thêm. **Mistral** không đọc trang (giá do JavaScript vẽ) và dùng bảng đóng gói. Ollama, LM Studio, Endpoint khác không có giá.
+  4. **Chỉ theo cú bấm:** một lượt đọc giá cho mỗi lần người dùng tải danh sách mô hình. Mở Cài đặt, `ai_config_get` hay mở Tác phẩm không gọi `fetch`. Không làm mới định kỳ.
+  5. **Đọc trượt phải hiện ra.** Mô hình không có trên trang ⇒ "chưa có giá". Bộ đọc ra 0 hàng cho cả trang ⇒ câu riêng "Không đọc được bảng giá của <hãng>", khác lỗi mạng. Giá ≤ 0 hoặc không phải số ⇒ `None`. Không chỗ nào hiện 0 thay cho "không biết".
+  6. **Bảng đóng gói `pricing.rs` ở lại làm dự phòng**, giữ `PRICES_AS_OF`; khi không có giá đọc được thì danh sách hiện giá bảng kèm ngày của bảng. `estimate_cost_usd` (dòng chi phí sau lượt dịch) vẫn chỉ đọc bảng đóng gói.
+  7. **Giá đọc được chỉ nhớ trong bộ nhớ của phiên**, không ghi đĩa, hiện kèm "Giá đọc lúc HH:MM từ <host>".
+  8. **Nhật ký "Đã gọi ra mạng"** ghi mỗi lượt `fetch` với loại riêng "Bảng giá", cùng các cột như đường nhập URL.
+- **Hệ quả:**
+  - Bốn bộ đọc HTML gãy khi hãng đổi giao diện; Rule 5 làm chỗ gãy lộ ra, sửa vẫn cần một bản phát hành.
+  - Giá ở danh sách và giá ở dòng chi phí có thể khác nhau cho tới khi `estimate_cost_usd` đọc giá vừa đọc (story sau, cần migration).
+  - Mỗi lần tải danh sách thêm một request 159–805 KB.
+  - Câu "ghi mọi lần gọi" của nhật ký vẫn chưa đúng hẳn: lời gọi AI ở điểm (1) không vào nhật ký. AD này không sửa điều đó.
+- **Phương án bị loại:** gộp vào adapter `TranslationProvider` (Prevents 1); dùng lại `Fetcher` của nhập URL (allowlist của nó sống theo một lần nhập, AD-40 "đúng một, mãi mãi"); danh mục OpenRouter cho mọi hãng (bên thứ ba, trái ý Ice); chỉ bảng đóng gói (Ice bác 2026-12-12).
+- **Cưỡng chế:** test allowlist (host lạ và chuyển hướng ra ngoài bị từ chối); test chỉ theo cú bấm (mở Cài đặt và `ai_config_get` gây 0 lượt `fetch`, đếm qua seam); mỗi `parse_<hãng>` chạy trên fixture lưu ngày 2026-12-12 và ra đúng giá của ít nhất một mô hình đối chiếu tay, fixture "trang đổi giao diện" ra 0 hàng; giá ≤ 0 ra `None`. Đối chứng đỏ: gỡ thật phép kiểm host trong `fetch` thì test allowlist đỏ vì host lạ được gọi.
+
+  → bằng chứng: curl 2026-12-12 không đăng nhập. Kích thước và mã API có trong trang: Anthropic 805 KB (`claude-haiku-5-5` ×16), OpenAI developers 615 KB (`gpt-6.1-sol` ×9), Gemini 159 KB (`gemini-3.8-flash` ×13), xAI 229 KB (`grok-4.7` ×24). `openai.com/api/pricing/` 860 KB không có mã API nào ⇒ không dùng. `mistral.ai/pricing` 657 KB chỉ 11 số tiền trong HTML. OpenRouter `/models`: 466 mô hình, 443 có giá, 927 KB.
 
 ## Consistency Conventions
 

@@ -177,3 +177,9 @@
   → 🔵 2026-12-11: `e2e/measure/confirm-trace.e2e.mjs` (WKWebView, Mac, Song song, 320 câu, tải máy 7,25, 8 lượt): mỗi Mod+Enter đổi cấu trúc hàng của khối lưới HAI lần cách ~130 ms, vì `syncTmFuzzyStrip` xoá dải bộ nhớ dịch (gỡ `strip-pad` ở cả bốn cột) rồi hiện lại sau `TM_FUZZY_SCAN_DEBOUNCE_MS` 150 ms; luồng chính bận ~40 ms + 12–16 ms ở lượt đầu, 25–56 ms ở lượt sau, đôi khi thêm ~30 ms quanh 290 ms ngoài lưới chưa rõ nguồn. Chưa biết đây có phải chỗ Ice thấy giật trên Boot Camp không. Chủ: Ice.
   → 🟡 2026-12-11: dải TM nay giữ chỗ hàng tới khi lượt tra câu mới trả về, nên mỗi lần xác nhận chỉ còn một lần đổi cấu trúc khối. Còn lại: Ice thử trên máy Boot Camp xem còn giật không; nếu còn thì lấy vệt. Chủ: Ice.
   → 🟡 2026-12-11: dải nổi nay đứng ngoài luồng (`absolute` theo hàng con trỏ), dời con trỏ không còn đổi cấu trúc khối lần nào. Còn lại như trên: Ice thử trên máy Boot Camp. Chủ: Ice.
+
+## Deferred from: AD-75 đọc giá mô hình từ trang hãng (2026-12-12)
+
+- source_plan: `_bmad-output/initiative-auratranslate/plan-chon-nha-cung-cap-va-mo-hinh-chi-nhap-khoa.md`
+  summary: Dòng chi phí sau lượt dịch (`estimate_cost_usd`) vẫn đọc bảng đóng gói, nên có thể khác giá vừa đọc ở danh sách mô hình; cần ghi giá đọc được xuống `global.db` kèm `fetched_at` (một migration) rồi cho `estimate_cost_usd` đọc giá đó trước.
+  evidence: AD-75 Rule 6, câu hỏi mở 2 của `ad-brief-gia-mo-hinh-tu-trang-hang/`, Ice chọn để sau ngày 2026-12-12. Chủ: Sofia.
