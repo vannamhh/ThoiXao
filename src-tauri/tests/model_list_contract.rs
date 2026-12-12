@@ -402,6 +402,7 @@ fn listed_parts(
             price_status,
             price_host,
             price_read_at,
+            ..
         } => (
             models,
             saved_model_listed,

@@ -3,14 +3,14 @@ title: 'Lưu danh sách mô hình và giá vào global.db, dòng chi phí đọc
 type: feature
 ticket: ''
 created: '2026-12-12'
-status: ready-for-dev
-baseline_revision: ''
+status: built
+baseline_revision: '1ab943abcbcb4057c853aa5719802501eef9b307'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-auratranslate/plan-chon-nha-cung-cap-va-mo-hinh-chi-nhap-khoa.md
@@ -73,11 +73,11 @@ context:
 Ba phase, mỗi phase một agent mới, bàn giao qua `handoff-luu-danh-sach-mo-hinh-va-gia-phases.md`.
 
 **Execution:**
-- [ ] Phase 1 · `src-tauri/src/core/store/schema.rs` + test ghim số bước -- bước 19 `AI_MODEL_LIST_DDL`: `ai_model_list(provider TEXT NOT NULL, endpoint TEXT NOT NULL, listed_at_ms INTEGER NOT NULL, price_status TEXT NOT NULL, price_host TEXT NULL, price_read_at_ms INTEGER NULL, models_json TEXT NOT NULL, PRIMARY KEY (provider, endpoint))`; sửa câu đầu tài liệu và các test ghim 18.
-- [ ] Phase 1 · `core/ai/models.rs`, `core/ai/pricing.rs`, `core/ai/client.rs` -- hàm thuần chuyển `ModelListResult` ⇄ hàng bản lưu; tra giá `(provider, endpoint, model)` (bản lưu, rồi `bundled_price`); `cost_usd(price, prompt, completion)`; client thôi tính chi phí.
-- [ ] Phase 1 · `commands/aitranslate.rs`, `commands/proofread.rs`, `lib.rs` -- ghi bản lưu trong nhánh `Listed` (lượt lỗi hoặc huỷ không ghi); lệnh `ai_config_stored_models(tier)` và `quick_ai_config_stored_models()` chỉ đọc `global.db` theo `(provider, endpoint)` hiệu lực, trả cùng hình dạng `listed` cộng `listed_at`, hoặc `none`; tra giá lúc chuẩn bị lượt gọi và gắn `cost_usd` ở mọi chỗ dựng usage wire; nhánh 400 + "API key" ở hai mapper lỗi.
-- [ ] Phase 2 · webview -- mở Cài đặt, đổi tầng, đổi provider/endpoint, xoá ghi đè: gọi lệnh đọc bản lưu (0 mạng); lưu khoá thành công: tải nếu bản lưu trống; nút ghi "Cập nhật" khi có bản lưu, "Tải danh sách" khi chưa; dòng "Cập nhật lúc <dd/MM/yyyy HH:mm>"; tải mới lỗi giữ danh sách đang hiện kèm câu lỗi (thay hành vi M5 cũ).
-- [ ] Phase 3 · test Rust: migration 19, ghi/đọc bản lưu, lượt lỗi không ghi đè, lệnh đọc không gọi mạng (đếm seam), S6/S7 ở cả bốn đường dịch (một câu, lô, dịch nhanh, proofread), S8/S9 ở cả hai mapper. Vitest: S1–S5. Chạy đủ bộ một lần (migration, `lib.rs`).
+- [x] Phase 1 · `src-tauri/src/core/store/schema.rs` + test ghim số bước -- bước 19 `AI_MODEL_LIST_DDL`: `ai_model_list(provider TEXT NOT NULL, endpoint TEXT NOT NULL, listed_at_ms INTEGER NOT NULL, price_status TEXT NOT NULL, price_host TEXT NULL, price_read_at_ms INTEGER NULL, models_json TEXT NOT NULL, PRIMARY KEY (provider, endpoint))`; sửa câu đầu tài liệu và các test ghim 18.
+- [x] Phase 1 · `core/ai/models.rs`, `core/ai/pricing.rs`, `core/ai/client.rs` -- hàm thuần chuyển `ModelListResult` ⇄ hàng bản lưu; tra giá `(provider, endpoint, model)` (bản lưu, rồi `bundled_price`); `cost_usd(price, prompt, completion)`; client thôi tính chi phí.
+- [x] Phase 1 · `commands/aitranslate.rs`, `commands/proofread.rs`, `lib.rs` -- ghi bản lưu trong nhánh `Listed` (lượt lỗi hoặc huỷ không ghi); lệnh `ai_config_stored_models(tier)` và `quick_ai_config_stored_models()` chỉ đọc `global.db` theo `(provider, endpoint)` hiệu lực, trả cùng hình dạng `listed` cộng `listed_at`, hoặc `none`; tra giá lúc chuẩn bị lượt gọi và gắn `cost_usd` ở mọi chỗ dựng usage wire; nhánh 400 + "API key" ở hai mapper lỗi.
+- [x] Phase 2 · webview -- mở Cài đặt, đổi tầng, đổi provider/endpoint, xoá ghi đè: gọi lệnh đọc bản lưu (0 mạng); lưu khoá thành công: tải nếu bản lưu trống; nút ghi "Cập nhật" khi có bản lưu, "Tải danh sách" khi chưa; dòng "Cập nhật lúc <dd/MM/yyyy HH:mm>"; tải mới lỗi giữ danh sách đang hiện kèm câu lỗi (thay hành vi M5 cũ).
+- [x] Phase 3 · test Rust: migration 19, ghi/đọc bản lưu, lượt lỗi không ghi đè, lệnh đọc không gọi mạng (đếm seam), S6/S7 ở cả bốn đường dịch (một câu, lô, dịch nhanh, proofread), S8/S9 ở cả hai mapper. Vitest: S1–S5. Chạy đủ bộ một lần (migration, `lib.rs`).
 
 **Acceptance Criteria:**
 - WHEN mở Cài đặt có bản lưu, the system shall hiện danh sách mà không ghi hàng nào vào nhật ký "Đã gọi ra mạng".
@@ -86,9 +86,27 @@ Ba phase, mỗi phase một agent mới, bàn giao qua `handoff-luu-danh-sach-mo
 
 ## Implementation Notes
 
+- `TranslateUsage` thêm `split_reported` (client đặt khi nhà cung cấp báo đủ cả token vào lẫn ra); `priced_usage` chỉ tính chi phí khi cờ bật. Suy từ `prompt + completion == total` từng bịa chi phí với 0 cho phần thiếu.
+- Giá tra một lần lúc chuẩn bị lượt gọi (`price_per_million` trên `PreparedTranslateCall`/`CallSettings`) ở năm chỗ chuẩn bị, gắn ở năm chỗ kết thúc lượt dịch.
+- Bản lưu có nguồn `bundled` không che bảng đóng gói; chỉ giá `page`/`openrouter` đã lưu được ưu tiên.
+- Ollama/LM Studio cũng chỉ đọc bản lưu khi được chọn (AD-75 🔵 chỉ có hai trigger tải mới).
+- `showStoredAiModelList` trả `'stored' | 'empty' | 'stale' | 'error'`; chỉ `'empty'` mới cho lưu khoá tải mới.
+- `listed_at` chỉ có khi hàng đã ghi được vào `global.db`.
+- Cổng AD-13 (`ai_boundary.rs`): danh sách tên `core::ai::models` lớp lệnh được dùng nới từ 9 lên 17 cho bề mặt AD-75; `model_store.rs` bỏ `OptionalExtension` để qua `store_boundary`.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Lượt 1 (quick, 2026-12-12): 8 phát hiện — high 0 · medium 1 · low 4 · false 1 · maybe-false 0 (+2 reject low).
+- R1 low · patch — `message_names_api_key` chèn ngay dưới khối doc của `openai_client_error_family` (`commands/aitranslate.rs:131-137`), rustdoc gắn cả khối doc cũ vào hàm mới.
+- R2 medium · patch — `showStoredAiModelList` trả `false` cả khi lượt đọc bị thay thế lẫn khi không có bản lưu; `loadAiModelListIfUnsaved` coi đó là "chưa lưu" và gọi mạng dù bản lưu tồn tại (trái S3 và AD-75 🔵 "tải mới").
+- R3 false — `TranslateUsage.split_reported`: Never chỉ cấm đổi `TranslationProvider` và `TranslateRequest`; trường thêm theo yêu cầu của coordinator để chặn chi phí bịa (Implementation Notes).
+- R4 low · reject — lượt tra bảng đóng gói nay khớp cả id có hậu tố ngày hay tiền tố `models/`: cùng một mô hình nên cùng giá, không có hại cụ thể.
+- R5 low · patch — `save_listed_models` nuốt lỗi ghi mà wire vẫn trả `listed_at`; màn hình ghi "Cập nhật lúc …" cho một bản lưu không tồn tại.
+- R6 low · reject — `showStoredAiModelList` huỷ lượt Cập nhật đang chạy khi đổi tầng và chớp danh sách về rỗng trước lượt đọc; hiếm, sửa cần thêm nhánh so cặp.
+- R7 low · reject — hàng có giá trị enum lạ coi như chưa lưu: dữ liệu dẫn xuất, tải lại là hết.
+- R8 low · reject — `quickAiConfigStoredModels` không log hình dạng lạ như bản chính; không gây lỗi.
 
 ## Design Notes
 

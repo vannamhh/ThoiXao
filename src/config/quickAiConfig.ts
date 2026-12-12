@@ -24,6 +24,7 @@ const CMD_TEST_CONNECTION = 'quick_ai_config_test_connection'
 const CMD_TEST_CANCEL = 'quick_ai_config_test_connection_cancel'
 const CMD_LIST_MODELS = 'quick_ai_config_list_models'
 const CMD_LIST_MODELS_CANCEL = 'quick_ai_config_list_models_cancel'
+const CMD_STORED_MODELS = 'quick_ai_config_stored_models'
 
 const UNKNOWN: IpcError = { code: 'ipc.unknown', message_key: 'err.unknown', params: {}, retryable: false }
 const FIELDS = ['quick_provider', 'quick_endpoint', 'quick_model'] as const
@@ -119,6 +120,15 @@ export async function quickAiConfigSetAuto(enabled: boolean): Promise<IpcError |
 export async function quickAiConfigListModels(): Promise<{ outcome: AiModelListOutcome | null; error: IpcError | null }> {
   try {
     const value = await invoke<unknown>(CMD_LIST_MODELS)
+    return isAiModelListOutcome(value) ? { outcome: value, error: null } : { outcome: null, error: UNKNOWN }
+  } catch (err) {
+    return { outcome: null, error: ipcError(err) }
+  }
+}
+
+export async function quickAiConfigStoredModels(): Promise<{ outcome: AiModelListOutcome | null; error: IpcError | null }> {
+  try {
+    const value = await invoke<unknown>(CMD_STORED_MODELS)
     return isAiModelListOutcome(value) ? { outcome: value, error: null } : { outcome: null, error: UNKNOWN }
   } catch (err) {
     return { outcome: null, error: ipcError(err) }

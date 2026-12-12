@@ -97,6 +97,7 @@ const CMD_TEST_CONNECTION = 'ai_config_test_connection'
 const CMD_TEST_CONNECTION_CANCEL = 'ai_config_test_connection_cancel'
 const CMD_LIST_MODELS = 'ai_config_list_models'
 const CMD_LIST_MODELS_CANCEL = 'ai_config_list_models_cancel'
+const CMD_STORED_MODELS = 'ai_config_stored_models'
 
 /**
  * Đọc năm trường, hai tầng đã phân giải, cộng `workTierAvailable` và `keyConfigured`. Không
@@ -298,9 +299,11 @@ export type AiModelListOutcome =
       price_status: AiModelPriceStatus
       price_host: string | null
       price_read_at: number | null
+      listed_at: number | null
     }
   | { kind: 'not_configured' }
   | { kind: 'cancelled' }
+  | { kind: 'none' }
 
 const PRICE_SOURCES: readonly unknown[] = ['page', 'openrouter', 'bundled']
 const PRICE_STATUSES: readonly unknown[] = ['read', 'unreadable', 'network_error', 'not_applicable']
@@ -325,7 +328,7 @@ function isListedModel(value: unknown): value is AiListedModel {
 export function isAiModelListOutcome(value: unknown): value is AiModelListOutcome {
   if (typeof value !== 'object' || value === null) return false
   const v = value as Record<string, unknown>
-  if (v.kind === 'not_configured' || v.kind === 'cancelled') return true
+  if (v.kind === 'not_configured' || v.kind === 'cancelled' || v.kind === 'none') return true
   return (
     v.kind === 'listed' &&
     Array.isArray(v.models) &&
@@ -333,7 +336,8 @@ export function isAiModelListOutcome(value: unknown): value is AiModelListOutcom
     (v.saved_model_listed === null || typeof v.saved_model_listed === 'boolean') &&
     PRICE_STATUSES.includes(v.price_status) &&
     (v.price_host === null || typeof v.price_host === 'string') &&
-    isNullableNumber(v.price_read_at)
+    isNullableNumber(v.price_read_at) &&
+    isNullableNumber(v.listed_at)
   )
 }
 
@@ -356,6 +360,25 @@ export async function aiConfigListModels(
       return { outcome: null, error: UNKNOWN_IPC_ERROR }
     }
     console.info(`[aiconfig] không gọi được \`${CMD_LIST_MODELS}\` — chạy ngoài Tauri? ${String(err)}`)
+    return { outcome: null, error: null }
+  }
+}
+
+/** Reads the stored model list of `tier` for its effective `(provider, endpoint)`; no network. Never throws. */
+export async function aiConfigStoredModels(
+  tier: AiConfigTierWire,
+): Promise<{ outcome: AiModelListOutcome | null; error: IpcError | null }> {
+  try {
+    const wire = await invoke<unknown>(CMD_STORED_MODELS, { tier })
+    if (isAiModelListOutcome(wire)) return { outcome: wire, error: null }
+    console.error(`[aiconfig] \`${CMD_STORED_MODELS}\` trả về hình dạng lạ.`)
+    return { outcome: null, error: UNKNOWN_IPC_ERROR }
+  } catch (err) {
+    if (isIpcError(err)) return { outcome: null, error: err }
+    if (hasIpcBridge()) {
+      console.error(`[aiconfig] \`${CMD_STORED_MODELS}\` trượt bằng một lỗi không phải IpcError: ${String(err)}`)
+      return { outcome: null, error: UNKNOWN_IPC_ERROR }
+    }
     return { outcome: null, error: null }
   }
 }

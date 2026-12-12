@@ -288,7 +288,7 @@ describe('SettingsOverlay — Thử kết nối button', () => {
 
 describe('Thử kết nối beside the model list', () => {
   const rows = [{ id: 'm', input_usd_per_million: 1, output_usd_per_million: 2, price_source: 'page', price_as_of: null, recommended: true }]
-  const list = { kind: 'listed', models: rows, saved_model_listed: true, price_status: 'read', price_host: 'h.example', price_read_at: 1 }
+  const list = { kind: 'listed', models: rows, saved_model_listed: true, price_status: 'read', price_host: 'h.example', price_read_at: 1, listed_at: 2 }
 
   it('loading the list leaves the test state alone and keeps its own command', async () => {
     route({

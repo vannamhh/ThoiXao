@@ -110,6 +110,8 @@ pub struct TranslateUsage {
     pub completion_tokens: u32,
     pub total_tokens: u32,
     pub cost_usd: Option<f64>,
+    /// Both `prompt_tokens` and `completion_tokens` were reported, not inferred from a total.
+    pub split_reported: bool,
 }
 
 /// Vì sao một lượt dịch streaming DỪNG — không phải MỌI lượt dừng đều là một lỗi, và cổng

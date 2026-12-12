@@ -387,10 +387,8 @@ struct ChunkDelta {
 }
 
 /// Số liệu sử dụng THÔ đọc trực tiếp từ payload JSON `usage` của provider — CHƯA gắn
-/// `cost_usd` (đòi `model_id`, thứ hàm THUẦN `interpret_sse_event` không biết và không nên
-/// biết — nó chỉ đọc MỘT sự kiện). `OpenAiChatClient::translate` gắn giá qua
-/// `core::ai::pricing::estimate_cost_usd` ngay khi khung `Done` tới, dùng `request.model` nó
-/// đã có sẵn trong tay — xem [`SseChunk`].
+/// `cost_usd`: client chỉ trả số token, chi phí do `commands` tính từ giá đã tra lúc chuẩn bị
+/// lượt gọi (AD-75) — xem [`SseChunk`].
 ///
 /// 🔴 **SỬA (rà soát coordinator, Story 4.11)** — ba trường đổi từ `u32` sang `Option<u32>`.
 /// Bản trước dùng `u32` với `#[serde(default)]`: một trường VẮNG MẶT trong JSON (không phải
@@ -430,31 +428,22 @@ impl ChunkUsage {
     }
 
     /// Đúc [`TranslateUsage`] từ số liệu THÔ này — gọi ở `OpenAiChatClient::translate` khi
-    /// khung `Done` tới, `model_id` là `request.model` nó đã có sẵn.
+    /// khung `Done` tới; `cost_usd` luôn `None` ở đây.
     ///
     /// `total_tokens` ưu tiên giá trị provider THẬT SỰ báo; chỉ rơi về tổng hai chiều đã biết
     /// khi provider báo `prompt_tokens`/`completion_tokens` mà KHÔNG báo `total_tokens` (một
     /// hình dạng hợp lệ khác của cùng API).
     ///
-    /// 🔴 `cost_usd` CHỈ được tính khi CẢ HAI `prompt_tokens` LẪN `completion_tokens` đều
-    /// `Some` — công thức giá (`core::ai::pricing::estimate_cost_usd`) nhân RIÊNG từng chiều
-    /// vào/ra; một trong hai vắng mặt nghĩa là không có đủ dữ liệu thật cho phép nhân đó, và
-    /// dùng `0` thay cho phần vắng mặt sẽ đúc một chi phí BỊA đứng cạnh một số token THẬT —
-    /// đúng khuyết tật rà soát coordinator nêu tên: một khung `{"total_tokens":412}` (thiếu
-    /// hai trường kia) trước bản sửa này cho ra `~0,0000 USD` giả, không phải `cost_usd: None`.
-    pub fn into_translate_usage(self, model_id: &str) -> TranslateUsage {
+    pub fn into_translate_usage(self) -> TranslateUsage {
         let total_tokens = self.total_tokens.unwrap_or_else(|| {
             self.prompt_tokens.unwrap_or(0) + self.completion_tokens.unwrap_or(0)
         });
-        let cost_usd = match (self.prompt_tokens, self.completion_tokens) {
-            (Some(p), Some(c)) => crate::core::ai::pricing::estimate_cost_usd(model_id, p, c),
-            _ => None,
-        };
         TranslateUsage {
             prompt_tokens: self.prompt_tokens.unwrap_or(0),
             completion_tokens: self.completion_tokens.unwrap_or(0),
             total_tokens,
-            cost_usd,
+            cost_usd: None,
+            split_reported: self.prompt_tokens.is_some() && self.completion_tokens.is_some(),
         }
     }
 }
@@ -573,7 +562,7 @@ impl TranslationProvider for OpenAiChatClient {
                                 finish_reason: last_finish_reason,
                             });
                         }
-                        let usage = last_usage.map(|u| u.into_translate_usage(request.model));
+                        let usage = last_usage.map(|u| u.into_translate_usage());
                         return Ok(TranslateOutcome::Done {
                             usage,
                             finish_reason: last_finish_reason,

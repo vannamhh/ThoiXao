@@ -50,6 +50,17 @@ function priceText(model: AiListedModel): string {
   return base
 }
 
+function pad(n: number): string {
+  return String(n).padStart(2, '0')
+}
+
+const listedAtText = computed<string>(() => {
+  const ms = listed.value?.listed_at ?? null
+  if (ms === null) return ''
+  const d = new Date(ms)
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+})
+
 function readTime(ms: number | null): string {
   if (ms === null) return ''
   return new Date(ms).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
@@ -83,7 +94,7 @@ const sourceIsWarning = computed(() => {
   <div class="model-picker" :data-model-picker="scope">
     <form class="model-picker-reload" @submit.prevent="onReload()">
       <button type="submit" class="ui-btn ui-btn--quiet ui-btn--lg" data-model-reload :disabled="disabled || loading">
-        {{ t(listed === null ? 'settings.ai_config.models_load' : 'settings.ai_config.models_reload') }}
+        {{ t(listed === null ? 'settings.ai_config.models_load' : 'settings.ai_config.models_update') }}
       </button>
     </form>
     <p v-if="loading" class="model-picker-note" role="status" data-model-list="loading">
@@ -95,7 +106,10 @@ const sourceIsWarning = computed(() => {
     <p v-else-if="entry.status === 'not_configured'" class="model-picker-note" role="status" data-model-list="not_configured">
       {{ t('settings.ai_config.models_not_configured') }}
     </p>
-    <template v-else-if="listed !== null">
+    <template v-if="listed !== null">
+      <p v-if="listedAtText !== ''" class="model-picker-note" role="status" data-model-listed-at>
+        {{ t('settings.ai_config.models_listed_at', { time: listedAtText }) }}
+      </p>
       <p v-if="listed.saved_model_listed === false && savedModel !== ''" class="model-picker-alert" role="status" data-model-saved-missing>
         {{ t('settings.ai_config.models_saved_missing', { model: savedModel }) }}
       </p>

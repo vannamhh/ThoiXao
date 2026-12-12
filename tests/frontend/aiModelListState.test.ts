@@ -1,6 +1,6 @@
 /**
- * Model list state (AD-15): a list is read only after a user action, belongs to one scope and
- * provider, and never survives either. The Rust side has its own fake servers (`model_list_contract`).
+ * Model list state (AD-15, AD-75): a list is fetched only after a user action; the saved list is read
+ * without the network and shown for the scope's provider and endpoint. The Rust side has its own fake servers (`model_list_contract`).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
@@ -64,6 +64,7 @@ function listed(ids: string[], extra: Record<string, unknown> = {}) {
     price_status: 'read',
     price_host: 'platform.claude.com',
     price_read_at: 1_700_000_000_000,
+    listed_at: 1_700_000_100_000,
     ...extra,
   }
 }
@@ -74,6 +75,7 @@ type Replies = {
   main?: ReturnType<typeof mainGet>
   quick?: ReturnType<typeof quickGet>
   list?: (command: string, args: unknown) => unknown
+  stored?: (command: string, args: unknown) => unknown
 }
 
 function route(replies: Replies) {
@@ -82,6 +84,9 @@ function route(replies: Replies) {
     if (command === 'quick_ai_config_get') return replies.quick ?? quickGet('openai', true)
     if (command === 'ai_config_list_models' || command === 'quick_ai_config_list_models') {
       return replies.list === undefined ? listed(['a', 'b']) : replies.list(command, args)
+    }
+    if (command === 'ai_config_stored_models' || command === 'quick_ai_config_stored_models') {
+      return replies.stored === undefined ? { kind: 'none' } : replies.stored(command, args)
     }
     return null
   })
@@ -111,7 +116,23 @@ afterEach(() => {
 })
 
 describe('what starts a model list', () => {
-  it('loading both Settings sections reads the saved configuration and lists nothing', async () => {
+  it('S1: opening Settings shows the saved list of each section and reaches no network', async () => {
+    route({ stored: () => listed(['a', 'b']) })
+    const { main, quick, lists } = await fresh()
+    invokeMock.mockClear()
+    await main.loadAiConfigSection()
+    await quick.loadQuickAiConfigSection()
+    await quick.showQuickAiModelList()
+    await flushPromises()
+    expect(listCalls()).toHaveLength(0)
+    expect(calls('ai_config_stored_models')).toEqual([['ai_config_stored_models', { tier: 'global' }]])
+    expect(calls('quick_ai_config_stored_models')).toHaveLength(1)
+    expect(lists.aiModelLists.value.global.status).toBe('listed')
+    expect(lists.aiModelLists.value.global.listed?.listed_at).toBe(1_700_000_100_000)
+    expect(lists.aiModelLists.value.quick.status).toBe('listed')
+  })
+
+  it('opening Settings with nothing saved leaves both sections idle and lists nothing', async () => {
     route({})
     const { main, quick, lists } = await fresh()
     await main.loadAiConfigSection()
@@ -122,7 +143,19 @@ describe('what starts a model list', () => {
     expect(lists.aiModelLists.value.quick.status).toBe('idle')
   })
 
-  it('a saved key lists once at the viewed scope; a refused key lists nothing', async () => {
+  it('S3: a saved key does not list when a list is already saved', async () => {
+    route({ stored: () => listed(['kept']) })
+    const { main, lists } = await fresh()
+    await main.loadAiConfigSection()
+    invokeMock.mockClear()
+    main.setAiConfigKeyDraft('sk-new')
+    await main.saveAiConfigKey()
+    await flushPromises()
+    expect(listCalls()).toHaveLength(0)
+    expect(lists.aiModelLists.value.global.listed?.models.map((m) => m.id)).toEqual(['kept'])
+  })
+
+  it('S2: a saved key lists once at the viewed scope when nothing is saved; a refused key lists nothing', async () => {
     route({})
     const { main, lists } = await fresh()
     await main.loadAiConfigSection()
@@ -143,21 +176,70 @@ describe('what starts a model list', () => {
     expect(listCalls()).toHaveLength(0)
   })
 
-  it('choosing a provider lists only for a local runtime; a cloud provider never reuses the stored key', async () => {
+  it('S5: choosing a provider only reads the saved list of the new pair, for a cloud or a local runtime', async () => {
     const run = async (provider: 'gemini' | 'openai' | 'ollama', keyConfigured: boolean) => {
       invokeMock.mockReset()
-      route({ main: mainGet('custom', keyConfigured, '') })
-      const { main } = await fresh()
+      route({ main: mainGet('custom', keyConfigured, ''), stored: () => listed(['saved-for-pair']) })
+      const { main, lists } = await fresh()
       await main.loadAiConfigSection()
+      invokeMock.mockClear()
       await main.selectAiConfigProvider(provider)
       if (main.aiConfigPresetConfirm.value !== null) await main.confirmAiConfigPreset()
       await flushPromises()
-      return listCalls().length
+      return { lists: listCalls().length, stored: calls('ai_config_stored_models').length, status: lists.aiModelLists.value.global.status }
     }
-    expect(await run('gemini', true)).toBe(0)
-    expect(await run('openai', true)).toBe(0)
-    expect(await run('openai', false)).toBe(0)
-    expect(await run('ollama', false)).toBe(1)
+    for (const [provider, key] of [['gemini', true], ['openai', true], ['openai', false], ['ollama', false]] as const) {
+      const seen = await run(provider, key)
+      expect(seen.lists, `${provider} lists nothing`).toBe(0)
+      expect(seen.stored, `${provider} reads the saved list`).toBeGreaterThanOrEqual(1)
+      expect(seen.status).toBe('listed')
+    }
+  })
+
+  it('S5: a pair with nothing saved shows no list, so the picker offers the load button', async () => {
+    route({ main: mainGet('custom', true, '') })
+    const { main, lists } = await fresh()
+    await main.loadAiConfigSection()
+    await main.selectAiConfigProvider('gemini')
+    if (main.aiConfigPresetConfirm.value !== null) await main.confirmAiConfigPreset()
+    await flushPromises()
+    expect(listCalls()).toHaveLength(0)
+    expect(lists.aiModelLists.value.global.status).toBe('idle')
+  })
+
+  it('S3: a stored read superseded during a key save sends no list command', async () => {
+    let releaseFirst: (value: unknown) => void = () => undefined
+    let reads = 0
+    route({
+      stored: () => {
+        reads += 1
+        return reads === 1 ? new Promise((resolve) => { releaseFirst = resolve }) : listed(['kept'])
+      },
+    })
+    const { main, lists } = await fresh()
+    invokeMock.mockClear()
+    reads = 0
+    main.setAiConfigKeyDraft('sk-abc')
+    const saving = main.saveAiConfigKey()
+    await flushPromises()
+    await lists.showStoredAiModelList('global')
+    releaseFirst({ kind: 'none' })
+    await saving
+    await flushPromises()
+    expect(listCalls()).toHaveLength(0)
+    expect(lists.aiModelLists.value.global.status).toBe('listed')
+  })
+
+  it('S2: a key saved while the saved list cannot be read loads nothing, and the read error shows', async () => {
+    route({ stored: () => { throw ipcError } })
+    const { main, lists } = await fresh()
+    await main.loadAiConfigSection()
+    invokeMock.mockClear()
+    main.setAiConfigKeyDraft('sk-abc')
+    await main.saveAiConfigKey()
+    await flushPromises()
+    expect(listCalls()).toHaveLength(0)
+    expect(lists.aiModelLists.value.global.status).toBe('error')
   })
 
   it('the reload button lists the saved configuration again', async () => {
@@ -170,7 +252,7 @@ describe('what starts a model list', () => {
     expect(lists.aiModelLists.value.global.status).toBe('listed')
   })
 
-  it('the quick key lists through the quick command only; a quick cloud preset lists nothing, a local one lists', async () => {
+  it('the quick key lists through the quick command only; a quick preset, cloud or local, lists nothing', async () => {
     route({ quick: quickGet('custom', true, '') })
     const { quick, lists } = await fresh()
     await quick.loadQuickAiConfigSection()
@@ -192,7 +274,8 @@ describe('what starts a model list', () => {
     await quick.selectQuickAiProvider('ollama')
     await quick.confirmQuickAiPreset()
     await flushPromises()
-    expect(calls('quick_ai_config_list_models')).toHaveLength(1)
+    expect(listCalls()).toHaveLength(0)
+    expect(calls('quick_ai_config_stored_models').length).toBeGreaterThanOrEqual(1)
   })
 
   it('a quick cloud preset with a stored key lists nothing', async () => {
@@ -222,7 +305,7 @@ describe('what starts a model list', () => {
 })
 
 describe('what a list keeps', () => {
-  it('M5: a failed reload removes the list of the previous key', async () => {
+  it('S4: a failed update keeps the list on screen and shows the error', async () => {
     let fail = false
     route({
       list: () => {
@@ -238,7 +321,7 @@ describe('what a list keeps', () => {
     await main.reloadAiConfigModelList()
     const entry = lists.aiModelLists.value.global
     expect(entry.status).toBe('error')
-    expect(entry.listed).toBeNull()
+    expect(entry.listed?.models.map((m) => m.id)).toEqual(['a'])
     expect(entry.error?.code).toBe('ai_config.test_key_rejected')
     expect(calls('ai_config_save_field')).toHaveLength(0)
     expect(calls('ai_config_save_fields')).toHaveLength(0)

@@ -183,6 +183,7 @@ fn prepared_run(id: i64, text: &str) -> PreparedProofreadRun {
                 max_tokens: None,
                 api_key: "sk-fake".to_owned(),
                 prompt: "p".to_owned(),
+                price_per_million: None,
                 system: None,
             },
             segments: vec![PreparedProofreadSegment {

@@ -69,7 +69,9 @@ use crate::core::ai::batch::{
 use crate::core::ai::client::{OpenAiChatClient, OpenAiClientError};
 use crate::core::ai::models::{
     LivePricePages, ModelListResult, ModelListRun, PRICES_AS_OF, PriceFetchLog, PriceFetchOutcome,
-    PricePageReader, PriceSource, PriceStatus, run_model_list,
+    PricePageReader, PriceSource, PriceStatus, StoredModelListRow, cost_usd, load_stored_list,
+    now_epoch_ms, price_for_model, result_from_stored_row, run_model_list, save_stored_list,
+    stored_row_from_result,
 };
 use crate::core::aiconfig::{
     AiConfigField, AiConfigKeyError, AiConfigStoreError, AiConfigTier, PROVIDER_DEFAULT, keychain,
@@ -117,6 +119,12 @@ fn no_prompt_to_resend() -> IpcError {
     )
 }
 
+/// Google answers a key of another vendor with 400, not 401; only a body naming the API key
+/// counts as a rejected key, any other 400 stays a refusal.
+fn message_names_api_key(message: Option<&str>) -> bool {
+    message.is_some_and(|m| m.to_lowercase().contains("api key"))
+}
+
 /// Phân loại HOÀN CHỈNH của `OpenAiClientError` — Quyết định 2, spec 4.10: sáu HỌ NGUYÊN NHÂN,
 /// mỗi họ một `code`/[`MessageKey`]/`retryable` riêng, dùng CHUNG cho cả lượt dịch MỘT segment
 /// (`impl From<OpenAiClientError> for IpcError` ngay dưới) LẪN lượt dừng GIỮA một lô
@@ -137,8 +145,16 @@ fn openai_client_error_family(err: &OpenAiClientError) -> (&'static str, Message
             MessageKey::AiTranslateProviderUnreachable,
             true,
         ),
-        OpenAiClientError::NonSuccessStatus { status, .. } => match status {
+        OpenAiClientError::NonSuccessStatus {
+            status,
+            provider_message,
+        } => match status {
             401 | 403 => (
+                "ai_translate.provider_key_rejected",
+                MessageKey::AiTranslateProviderKeyRejected,
+                false,
+            ),
+            400 if message_names_api_key(provider_message.as_deref()) => (
                 "ai_translate.provider_key_rejected",
                 MessageKey::AiTranslateProviderKeyRejected,
                 false,
@@ -283,6 +299,45 @@ pub struct PreparedTranslateCall {
     pub api_key: String,
     pub prompt: String,
     pub system: Option<String>,
+    /// `(input, output)` USD per million tokens, looked up once when the call is prepared.
+    pub price_per_million: Option<(f64, f64)>,
+}
+
+/// Looks up the price of `model` for the cost line: the saved model list of
+/// `(provider, endpoint)` first, then the bundled table. An unreadable saved list falls back to
+/// the bundled table; no price is `None`, never 0.
+pub fn price_for_call(
+    global: Option<&Store>,
+    provider: &str,
+    endpoint: &str,
+    model: &str,
+) -> Option<(f64, f64)> {
+    let saved = global
+        .and_then(|store| load_stored_list(store, provider, endpoint).ok())
+        .flatten()
+        .and_then(|row| result_from_stored_row(&row, ""));
+    price_for_model(saved.as_ref(), model)
+}
+
+/// Fills `cost_usd` from a looked-up price, only when both token counts were reported, so a
+/// missing count never mints a cost from an invented zero.
+pub fn priced_usage(
+    usage: Option<TranslateUsage>,
+    price: Option<(f64, f64)>,
+) -> Option<TranslateUsage> {
+    usage.map(|mut usage| {
+        if usage.cost_usd.is_none()
+            && usage.split_reported
+            && let Some(price) = price
+        {
+            usage.cost_usd = Some(cost_usd(
+                price,
+                usage.prompt_tokens,
+                usage.completion_tokens,
+            ));
+        }
+        usage
+    })
 }
 
 /// Kết quả [`prepare_translate_call`] — "chưa cấu hình" là một TRẠNG THÁI (I/O Matrix spec 4.8:
@@ -450,6 +505,7 @@ pub fn prepare_translate_call_with_key(
         &mut TmRowsCache::default(),
     )?;
 
+    let price_per_million = price_for_call(global, &provider, &endpoint, &model);
     Ok(PrepareOutcome::Ready(
         PreparedTranslateCall {
             endpoint,
@@ -457,6 +513,7 @@ pub fn prepare_translate_call_with_key(
             temperature,
             max_tokens,
             api_key,
+            price_per_million,
             prompt: assembled.prompt,
             system: assembled.system,
         },
@@ -514,6 +571,7 @@ pub fn prepare_resend_call_with_key(
     let Some(api_key) = key.api_key(&provider)? else {
         return Ok((segment_id, PrepareOutcome::NotConfigured));
     };
+    let price_per_million = price_for_call(global, &provider, &endpoint, &model);
     Ok((
         segment_id,
         PrepareOutcome::Ready(
@@ -523,6 +581,7 @@ pub fn prepare_resend_call_with_key(
                 temperature,
                 max_tokens,
                 api_key,
+                price_per_million,
                 prompt,
                 system,
             },
@@ -556,6 +615,7 @@ pub struct CallSettings {
     pub temperature: Option<f64>,
     pub max_tokens: Option<u32>,
     pub api_key: String,
+    pub price_per_million: Option<(f64, f64)>,
 }
 
 impl CallSettings {
@@ -566,6 +626,7 @@ impl CallSettings {
             temperature: self.temperature,
             max_tokens: self.max_tokens,
             api_key: self.api_key.clone(),
+            price_per_million: self.price_per_million,
             prompt,
             system,
         }
@@ -679,6 +740,7 @@ pub fn prepare_translate_operation_with_key(
         (api_key, Some(context))
     };
 
+    let price_per_million = price_for_call(global, &provider, &endpoint, &model);
     Ok(PrepareOperationOutcome::Ready(Box::new(
         PreparedOperation {
             settings: CallSettings {
@@ -687,6 +749,7 @@ pub fn prepare_translate_operation_with_key(
                 temperature,
                 max_tokens,
                 api_key,
+                price_per_million,
             },
             context,
             snapshot,
@@ -874,7 +937,10 @@ pub async fn run_translate_call<P: TranslationProvider>(
             if variants.is_empty() {
                 return Err(SingleRunError::ResultMissing);
             }
-            Ok(SingleRun::Done { usage, variants })
+            Ok(SingleRun::Done {
+                usage: priced_usage(usage, prepared.price_per_million),
+                variants,
+            })
         }
     }
 }
@@ -1164,12 +1230,15 @@ pub fn prepare_quick_call(
     let Some(api_key) = read_quick_api_key(&config)? else {
         return Ok(QuickPrepareOutcome::NotConfigured);
     };
+    let price_per_million =
+        price_for_call(global, &config.provider, &config.endpoint, &config.model);
     Ok(QuickPrepareOutcome::Ready(PreparedTranslateCall {
         endpoint: config.endpoint,
         model: config.model,
         temperature: config.temperature,
         max_tokens: config.max_tokens,
         api_key,
+        price_per_million,
         prompt,
         system,
     }))
@@ -1446,6 +1515,7 @@ pub async fn quick_translate<P: TranslationProvider>(
     else {
         return Ok(QuickTranslateOutcomeWire::Cancelled);
     };
+    let usage = priced_usage(usage, prepared.price_per_million);
 
     let maybe_truncated = finish_reason.as_deref() != Some("stop");
     if !maybe_truncated {
@@ -1673,7 +1743,10 @@ pub async fn quick_translate_blocks<P: TranslationProvider>(
         Ok(TranslateOutcome::Done {
             usage,
             finish_reason,
-        }) => (Some(finish_reason), usage.map(AiTranslateUsageWire::from)),
+        }) => (
+            Some(finish_reason),
+            priced_usage(usage, prepared.price_per_million).map(AiTranslateUsageWire::from),
+        ),
         Ok(TranslateOutcome::Cancelled) => return Ok(QuickBatchOutcomeWire::Cancelled),
         Err(err) if P::is_empty_reply(&err) => (Some(None), None),
         Err(err) => return Err(QuickTranslateError::Provider(err)),
@@ -1890,6 +1963,15 @@ fn connection_check_error(err: OpenAiClientError) -> IpcError {
         OpenAiClientError::NonSuccessStatus {
             status: 401 | 403, ..
         } => IpcError::new(
+            "ai_config.test_key_rejected",
+            MessageKey::AiConfigTestKeyRejected,
+            message_only(),
+            false,
+        ),
+        OpenAiClientError::NonSuccessStatus {
+            status: 400,
+            ref provider_message,
+        } if message_names_api_key(provider_message.as_deref()) => IpcError::new(
             "ai_config.test_key_rejected",
             MessageKey::AiConfigTestKeyRejected,
             message_only(),
@@ -2138,12 +2220,17 @@ pub enum ModelListWire {
         price_host: Option<&'static str>,
         /// Epoch milliseconds (UTC) of the successful price read.
         price_read_at: Option<u64>,
+        /// Epoch milliseconds (UTC) when this list was loaded.
+        listed_at: Option<u64>,
     },
     NotConfigured,
     Cancelled,
+    /// No saved list for this `(provider, endpoint)`.
+    #[serde(rename = "none")]
+    Unsaved,
 }
 
-pub fn model_list_wire(result: &ModelListResult) -> ModelListWire {
+pub fn model_list_wire(result: &ModelListResult, listed_at: Option<u64>) -> ModelListWire {
     let models = result
         .view
         .rows
@@ -2175,6 +2262,7 @@ pub fn model_list_wire(result: &ModelListResult) -> ModelListWire {
         },
         price_host: result.price_host,
         price_read_at: result.price_read_at_epoch_ms,
+        listed_at,
     }
 }
 
@@ -2224,6 +2312,29 @@ where
     P: crate::ports::translation_provider::ModelListing<Error = OpenAiClientError>,
     R: PricePageReader,
 {
+    run_model_list_recorded(provider, pages, prepared, should_cancel)
+        .await
+        .map(|(wire, log, _)| (wire, log))
+}
+
+/// [`run_model_list_wire`] plus the row to save: `Some` only for a load that listed models.
+pub async fn run_model_list_recorded<P, R>(
+    provider: &P,
+    pages: &R,
+    prepared: &PreparedModelList,
+    should_cancel: &dyn Fn() -> bool,
+) -> Result<
+    (
+        ModelListWire,
+        Vec<PriceFetchLog>,
+        Option<StoredModelListRow>,
+    ),
+    IpcError,
+>
+where
+    P: crate::ports::translation_provider::ModelListing<Error = OpenAiClientError>,
+    R: PricePageReader,
+{
     match run_model_list(
         provider,
         pages,
@@ -2236,20 +2347,144 @@ where
     .await
     .map_err(connection_check_error)?
     {
-        ModelListRun::Cancelled { price_log } => Ok((ModelListWire::Cancelled, price_log)),
-        ModelListRun::Listed(result) => Ok((model_list_wire(&result), result.price_log)),
+        ModelListRun::Cancelled { price_log } => Ok((ModelListWire::Cancelled, price_log, None)),
+        ModelListRun::Listed(result) => {
+            let listed_at = now_epoch_ms();
+            let row =
+                stored_row_from_result(&prepared.provider, &prepared.endpoint, &result, listed_at);
+            Ok((
+                model_list_wire(&result, Some(listed_at)),
+                result.price_log,
+                Some(row),
+            ))
+        }
     }
+}
+
+/// Saves one successful load and returns the wire to show: `listed_at` stays only when the row
+/// was written, so the screen never claims a list that was not stored.
+pub fn save_listed_models(
+    global: Option<&Store>,
+    row: Option<StoredModelListRow>,
+    wire: ModelListWire,
+) -> ModelListWire {
+    let Some(row) = row else {
+        return wire;
+    };
+    let saved = match global {
+        Some(global) => match save_stored_list(global, row) {
+            Ok(()) => true,
+            Err(err) => {
+                eprintln!("model_list[save] write failed: {err}");
+                false
+            }
+        },
+        None => false,
+    };
+    match wire {
+        ModelListWire::Listed {
+            models,
+            saved_model_listed,
+            price_status,
+            price_host,
+            price_read_at,
+            ..
+        } if !saved => ModelListWire::Listed {
+            models,
+            saved_model_listed,
+            price_status,
+            price_host,
+            price_read_at,
+            listed_at: None,
+        },
+        other => other,
+    }
+}
+
+/// The saved list for `(provider, endpoint)` as the wire, from `global.db` only: no network.
+pub fn stored_model_list_wire(
+    global: Option<&Store>,
+    provider: &str,
+    endpoint: &str,
+    saved_model: &str,
+) -> Result<ModelListWire, IpcError> {
+    let global = global.ok_or_else(store_is_missing)?;
+    if endpoint.trim().is_empty() {
+        return Ok(ModelListWire::Unsaved);
+    }
+    let row = load_stored_list(global, provider, endpoint).map_err(IpcError::from)?;
+    Ok(row
+        .and_then(|row| result_from_stored_row(&row, saved_model))
+        .map_or(ModelListWire::Unsaved, |stored| {
+            model_list_wire(&stored.result, Some(stored.listed_at_ms))
+        }))
+}
+
+/// Provider, endpoint and saved model of `tier`, resolved like [`prepare_model_list_with_key`]
+/// but without reading the key.
+pub fn stored_model_list_for_tier(
+    global: Option<&Store>,
+    open: Option<&OpenWork>,
+    tier: AiConfigTier,
+) -> Result<ModelListWire, IpcError> {
+    let global_store = global.ok_or_else(store_is_missing)?;
+    let resolved = match tier {
+        AiConfigTier::Global => {
+            resolve_two_tiers(&ScopeResolver::global_only(), global_store, None)?
+        }
+        AiConfigTier::Work => {
+            let work = open.ok_or(AiConfigStoreError::WorkTierUnavailable)?;
+            resolve_two_tiers(&work.scope.clone(), global_store, Some(&work.store))?
+        }
+    };
+    let value = |field: AiConfigField| {
+        resolved
+            .get(field.as_str())
+            .map(|f| f.value.clone())
+            .unwrap_or_default()
+    };
+    stored_model_list_wire(
+        global,
+        &value(AiConfigField::Provider),
+        &value(AiConfigField::Endpoint),
+        &value(AiConfigField::Model),
+    )
+}
+
+/// [`stored_model_list_for_tier`] for the dedicated quick-translation configuration.
+pub fn stored_quick_model_list(global: Option<&Store>) -> Result<ModelListWire, IpcError> {
+    let global_store = global.ok_or_else(store_is_missing)?;
+    let resolved = resolve_two_tiers(&ScopeResolver::global_only(), global_store, None)?;
+    let value = |key: &str| {
+        resolved
+            .get(key)
+            .map(|f| f.value.clone())
+            .unwrap_or_default()
+    };
+    stored_model_list_wire(
+        global,
+        &value("quick_provider"),
+        &value("quick_endpoint"),
+        &value("quick_model"),
+    )
 }
 
 pub(crate) async fn send_prepared_model_list(
     prepared: PreparedModelList,
     generation_state: ConnectionCheckGeneration,
     generation: u64,
-) -> Result<(ModelListWire, Vec<PriceFetchLog>), IpcError> {
+) -> Result<
+    (
+        ModelListWire,
+        Vec<PriceFetchLog>,
+        Option<StoredModelListRow>,
+    ),
+    IpcError,
+> {
     let join = tauri::async_runtime::spawn_blocking(move || {
         let provider = OpenAiChatClient::new();
         let should_cancel = || !generation_state.is_current(generation);
-        tauri::async_runtime::handle().block_on(run_model_list_wire(
+        tauri::async_runtime::handle().block_on(run_model_list_recorded(
             &provider,
             &LivePricePages,
             &prepared,
@@ -2462,7 +2697,8 @@ pub async fn run_translate_operation<P: TranslationProvider, S: CallSource>(
                 finish_reason,
             }) => (
                 Some(finish_reason.clone()),
-                usage.map(AiTranslateUsageWire::from),
+                priced_usage(usage, to_send.request.price_per_million)
+                    .map(AiTranslateUsageWire::from),
                 finish_reason,
                 None,
             ),
@@ -2621,12 +2857,14 @@ pub fn resolve_call_settings_with_key(
     let Some(api_key) = key.api_key(&provider)? else {
         return Ok(None);
     };
+    let price_per_million = price_for_call(global, &provider, &endpoint, &model);
     Ok(Some(CallSettings {
         endpoint,
         model,
         temperature,
         max_tokens,
         api_key,
+        price_per_million,
     }))
 }
 
@@ -3660,9 +3898,34 @@ pub mod wire {
         let ModelListPrep::Ready(prepared) = prep else {
             return Ok(ModelListWire::NotConfigured);
         };
-        let (wire, log) = send_prepared_model_list(prepared, generation_state, generation).await?;
+        let (wire, log, row) =
+            send_prepared_model_list(prepared, generation_state, generation).await?;
         append_price_log(&app, &log);
-        Ok(wire)
+        Ok(super::save_listed_models(
+            app.try_state::<Store>().as_deref(),
+            row,
+            wire,
+        ))
+    }
+
+    /// Reads the saved list of the effective `(provider, endpoint)` of `tier`. Touches no network.
+    #[tauri::command]
+    pub fn ai_config_stored_models<R: tauri::Runtime>(
+        app: tauri::AppHandle<R>,
+        tier: AiConfigTier,
+    ) -> Result<ModelListWire, IpcError> {
+        AppStores(app.clone())
+            .with_stores(|global, open| super::stored_model_list_for_tier(global, open, tier))
+    }
+
+    /// [`ai_config_stored_models`] for the dedicated quick-translation configuration.
+    #[tauri::command]
+    pub fn quick_ai_config_stored_models<R: tauri::Runtime>(
+        app: tauri::AppHandle<R>,
+    ) -> Result<ModelListWire, IpcError> {
+        use tauri::Manager as _;
+        let global = app.try_state::<Store>();
+        super::stored_quick_model_list(global.as_deref())
     }
 
     #[tauri::command]
@@ -3696,9 +3959,14 @@ pub mod wire {
         let ModelListPrep::Ready(prepared) = prep else {
             return Ok(ModelListWire::NotConfigured);
         };
-        let (wire, log) = send_prepared_model_list(prepared, generation_state, generation).await?;
+        let (wire, log, row) =
+            send_prepared_model_list(prepared, generation_state, generation).await?;
         append_price_log(&app, &log);
-        Ok(wire)
+        Ok(super::save_listed_models(
+            app.try_state::<Store>().as_deref(),
+            row,
+            wire,
+        ))
     }
 
     #[tauri::command]

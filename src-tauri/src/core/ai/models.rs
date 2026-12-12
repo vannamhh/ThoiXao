@@ -7,8 +7,9 @@ use crate::ports::translation_provider::{
     ListedModel, ModelListOutcome, ModelListRequest, ModelListing,
 };
 
+pub use super::model_store::{load as load_stored_list, save as save_stored_list};
 pub use super::pricefetch::{PriceFetchLog, PriceFetchOutcome};
-pub use super::pricing::PRICES_AS_OF;
+pub use super::pricing::{PRICES_AS_OF, cost_usd};
 
 /// Lowercase fragments that mark a model as not suited to translating text.
 const EXCLUDED_FRAGMENTS: &[&str] = &[
@@ -252,7 +253,7 @@ impl PricePageReader for LivePricePages {
     }
 }
 
-fn now_epoch_ms() -> u64 {
+pub fn now_epoch_ms() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
@@ -318,4 +319,188 @@ pub async fn run_model_list<P: ModelListing, R: PricePageReader>(
         price_read_at_epoch_ms,
         price_log,
     }))
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct StoredModelRow {
+    id: String,
+    input: Option<f64>,
+    output: Option<f64>,
+    source: Option<String>,
+    recommended: bool,
+}
+
+/// One `ai_model_list` row as the database holds it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StoredModelListRow {
+    pub provider: String,
+    pub endpoint: String,
+    pub listed_at_ms: i64,
+    pub price_status: String,
+    pub price_host: Option<String>,
+    pub price_read_at_ms: Option<i64>,
+    pub models_json: String,
+}
+
+/// A saved list read back; `result.price_log` is always empty.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StoredModelList {
+    pub listed_at_ms: u64,
+    pub result: ModelListResult,
+}
+
+impl PriceStatus {
+    fn as_stored(self) -> &'static str {
+        match self {
+            PriceStatus::Read => "read",
+            PriceStatus::Unreadable => "unreadable",
+            PriceStatus::NetworkError => "network_error",
+            PriceStatus::NotApplicable => "not_applicable",
+        }
+    }
+
+    fn from_stored(text: &str) -> Option<Self> {
+        match text {
+            "read" => Some(PriceStatus::Read),
+            "unreadable" => Some(PriceStatus::Unreadable),
+            "network_error" => Some(PriceStatus::NetworkError),
+            "not_applicable" => Some(PriceStatus::NotApplicable),
+            _ => None,
+        }
+    }
+}
+
+fn source_as_stored(source: PriceSource) -> &'static str {
+    match source {
+        PriceSource::Page => "page",
+        PriceSource::Openrouter => "openrouter",
+        PriceSource::Bundled => "bundled",
+    }
+}
+
+fn source_from_stored(text: &str) -> Option<PriceSource> {
+    match text {
+        "page" => Some(PriceSource::Page),
+        "openrouter" => Some(PriceSource::Openrouter),
+        "bundled" => Some(PriceSource::Bundled),
+        _ => None,
+    }
+}
+
+fn epoch_ms_to_i64(ms: u64) -> i64 {
+    i64::try_from(ms).unwrap_or(i64::MAX)
+}
+
+/// The row to save for one successful load. A failed or cancelled load never reaches this.
+pub fn stored_row_from_result(
+    provider: &str,
+    endpoint: &str,
+    result: &ModelListResult,
+    listed_at_ms: u64,
+) -> StoredModelListRow {
+    let rows: Vec<StoredModelRow> = result
+        .view
+        .rows
+        .iter()
+        .map(|row| StoredModelRow {
+            id: row.id.clone(),
+            input: row.price.map(|p| p.input_usd_per_million),
+            output: row.price.map(|p| p.output_usd_per_million),
+            source: row.price.map(|p| source_as_stored(p.source).to_owned()),
+            recommended: row.recommended,
+        })
+        .collect();
+    StoredModelListRow {
+        provider: provider.to_owned(),
+        endpoint: endpoint.to_owned(),
+        listed_at_ms: epoch_ms_to_i64(listed_at_ms),
+        price_status: result.price_status.as_stored().to_owned(),
+        price_host: result.price_host.map(str::to_owned),
+        price_read_at_ms: result.price_read_at_epoch_ms.map(epoch_ms_to_i64),
+        models_json: serde_json::to_string(&rows).unwrap_or_else(|_| "[]".to_owned()),
+    }
+}
+
+fn saved_model_listed_in(saved: &str, rows: &[ModelRow]) -> bool {
+    let wanted = strip_models_prefix(saved);
+    let tagged = format!("{wanted}:latest");
+    rows.iter().any(|r| r.id == wanted || r.id == tagged)
+}
+
+/// `None` when the row cannot be read back (unknown status or broken JSON): the caller then
+/// treats the list as not saved.
+pub fn result_from_stored_row(
+    row: &StoredModelListRow,
+    saved_model: &str,
+) -> Option<StoredModelList> {
+    let price_status = PriceStatus::from_stored(&row.price_status)?;
+    let parsed: Vec<StoredModelRow> = serde_json::from_str(&row.models_json).ok()?;
+    let mut rows = Vec::with_capacity(parsed.len());
+    for stored in parsed {
+        let price = match (stored.input, stored.output, stored.source.as_deref()) {
+            (Some(input), Some(output), Some(source)) => Some(ModelPrice {
+                input_usd_per_million: input,
+                output_usd_per_million: output,
+                source: source_from_stored(source)?,
+            }),
+            _ => None,
+        };
+        rows.push(ModelRow {
+            id: stored.id,
+            price,
+            recommended: stored.recommended,
+        });
+    }
+    let saved = saved_model.trim();
+    let saved_model_listed = (!saved.is_empty()).then(|| saved_model_listed_in(saved, &rows));
+    let price_host = row.price_host.as_deref().and_then(|host| {
+        pricefetch::PRICE_PAGES
+            .iter()
+            .map(|(_, page)| page.host)
+            .find(|h| *h == host)
+    });
+    Some(StoredModelList {
+        listed_at_ms: u64::try_from(row.listed_at_ms).ok()?,
+        result: ModelListResult {
+            view: ModelListView {
+                rows,
+                saved_model_listed,
+            },
+            price_status,
+            price_host,
+            price_read_at_epoch_ms: row.price_read_at_ms.and_then(|ms| u64::try_from(ms).ok()),
+            price_log: Vec::new(),
+        },
+    })
+}
+
+/// Per-million `(input, output)` price of `model`: a price read from a page or OpenRouter in
+/// the saved list first, then the bundled table, else `None` (never 0).
+pub fn price_for_model(saved: Option<&StoredModelList>, model: &str) -> Option<(f64, f64)> {
+    let id = strip_models_prefix(model);
+    let candidates = [id, without_date_suffix(id)];
+    if let Some(list) = saved {
+        for candidate in candidates {
+            let hit = list
+                .result
+                .view
+                .rows
+                .iter()
+                .find(|r| r.id == candidate)
+                .and_then(|r| r.price)
+                .filter(|p| p.source != PriceSource::Bundled);
+            if let Some(price) = hit {
+                return Some((p_in(&price), p_out(&price)));
+            }
+        }
+    }
+    candidates.into_iter().find_map(pricing::bundled_price)
+}
+
+fn p_in(p: &ModelPrice) -> f64 {
+    p.input_usd_per_million
+}
+
+fn p_out(p: &ModelPrice) -> f64 {
+    p.output_usd_per_million
 }

@@ -230,8 +230,9 @@ fn a_global_store_stopped_at_step_17_migrates_to_18_with_the_seed_and_keeps_its_
         store
             .write(|tx: &Transaction<'_>| {
                 tx.execute_batch(
-                    "DROP TABLE genre; \
-                     DELETE FROM schema_migration_log WHERE version = 18; \
+                    "DROP TABLE ai_model_list; \
+                     DROP TABLE genre; \
+                     DELETE FROM schema_migration_log WHERE version IN (18, 19); \
                      PRAGMA user_version = 17;",
                 )
             })
@@ -239,7 +240,7 @@ fn a_global_store_stopped_at_step_17_migrates_to_18_with_the_seed_and_keeps_its_
     }
 
     let store = Store::open(StoreSpec::global(path)).expect("mo lai global.db");
-    assert_eq!(store.schema_version(), 18);
+    assert_eq!(store.schema_version(), 19);
     let rows = list(&store);
     assert_eq!(rows.len(), 29);
     assert_eq!(

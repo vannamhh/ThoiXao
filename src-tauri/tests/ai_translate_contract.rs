@@ -469,7 +469,7 @@ fn into_translate_usage_does_not_fabricate_a_cost_when_the_prompt_and_completion
         completion_tokens: None,
         total_tokens: Some(412),
     };
-    let usage = partial.into_translate_usage("claude-sonnet-5");
+    let usage = partial.into_translate_usage();
     assert_eq!(
         usage.total_tokens, 412,
         "so token THAT phai len man hinh du thieu chi tiet vao/ra"
@@ -478,6 +478,19 @@ fn into_translate_usage_does_not_fabricate_a_cost_when_the_prompt_and_completion
         usage.cost_usd, None,
         "khong du CA HAI prompt_tokens/completion_tokens thi KHONG duoc tinh gia -- None, khong phai Some(0.0) gia"
     );
+}
+
+#[test]
+fn a_frame_with_prompt_tokens_and_total_but_no_completion_tokens_gets_no_cost() {
+    let usage = ChunkUsage {
+        prompt_tokens: Some(100),
+        completion_tokens: None,
+        total_tokens: Some(100),
+    }
+    .into_translate_usage();
+    let priced = thoixao_lib::commands::aitranslate::priced_usage(Some(usage), Some((3.0, 15.0)))
+        .expect("usage con nguyen");
+    assert_eq!(priced.cost_usd, None);
 }
 
 /// Ca ĐỐI CHỨNG DƯƠNG cạnh ca trên — khi CẢ HAI `prompt_tokens`/`completion_tokens` đều có
@@ -491,13 +504,16 @@ fn into_translate_usage_computes_a_cost_and_falls_back_to_the_sum_when_total_tok
         completion_tokens: Some(312),
         total_tokens: None,
     }
-    .into_translate_usage("claude-sonnet-5");
+    .into_translate_usage();
     assert_eq!(
         usage.total_tokens, 412,
         "total_tokens vang mat -- roi ve dung tong hai chieu da biet"
     );
+    assert_eq!(usage.cost_usd, None, "client chi tra token, khong tinh gia");
+    let priced = thoixao_lib::commands::aitranslate::priced_usage(Some(usage), Some((3.0, 15.0)))
+        .expect("usage con nguyen");
     assert!(
-        usage.cost_usd.is_some(),
+        priced.cost_usd.is_some(),
         "ca hai chieu deu biet -- gia PHAI duoc tinh"
     );
 }
@@ -1473,6 +1489,7 @@ fn dummy_prepared() -> PreparedTranslateCall {
         max_tokens: None,
         api_key: "sk-fake-provider-test".to_owned(),
         prompt: "Hello world.".to_owned(),
+        price_per_million: None,
         system: None,
     }
 }
@@ -1707,6 +1724,7 @@ fn usage_reported_by_the_provider_is_carried_through_run_translate_call_unchange
         completion_tokens: 312,
         total_tokens: 412,
         cost_usd: Some(0.00412),
+        split_reported: true,
     };
     let provider = FakeProvider {
         tokens: vec!["<<<SEGMENT 1\nXin chào\nSEGMENT>>>\n"],
@@ -1778,6 +1796,7 @@ fn cancelling_before_the_usage_frame_arrives_reports_cancelled_with_no_usage_to_
         completion_tokens: 9,
         total_tokens: 18,
         cost_usd: None,
+        split_reported: true,
     };
     let provider = FakeProvider {
         tokens: vec!["<<<SEGMENT 1\n", "partial", "more"],
@@ -1820,6 +1839,7 @@ fn ai_translate_usage_wire_from_translate_usage_copies_every_field_verbatim() {
         completion_tokens: 11,
         total_tokens: 18,
         cost_usd: None,
+        split_reported: true,
     };
     let wire = thoixao_lib::commands::aitranslate::AiTranslateUsageWire::from(usage);
     assert_eq!(wire.prompt_tokens, 7);
@@ -1832,6 +1852,7 @@ fn ai_translate_usage_wire_from_translate_usage_copies_every_field_verbatim() {
         completion_tokens: 312,
         total_tokens: 412,
         cost_usd: Some(0.00412),
+        split_reported: true,
     };
     let priced_wire = thoixao_lib::commands::aitranslate::AiTranslateUsageWire::from(priced);
     assert_eq!(priced_wire.cost_usd, Some(0.00412));
@@ -1854,6 +1875,7 @@ fn single_run_outcome_wire_carries_the_real_usage_through_for_done_and_carries_n
         completion_tokens: 312,
         total_tokens: 412,
         cost_usd: Some(0.00412),
+        split_reported: true,
     };
     match single_run_outcome_wire(SingleRun::Done {
         usage: Some(usage),
@@ -2638,6 +2660,7 @@ const RESEND_USAGE: TranslateUsage = TranslateUsage {
     completion_tokens: 312,
     total_tokens: 412,
     cost_usd: Some(0.00412),
+    split_reported: true,
 };
 
 struct ResendFixture {
@@ -3316,6 +3339,7 @@ fn three_closed_blocks_give_three_variants_in_order_with_one_usage() {
         completion_tokens: 226,
         total_tokens: 706,
         cost_usd: None,
+        split_reported: true,
     };
     let (result, _) = run_variants(
         three_blocks("Mot", "Hai", "Ba"),

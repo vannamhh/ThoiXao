@@ -18,6 +18,7 @@ vi.mock('../../src/config/aiconfig', () => ({
   aiConfigTestConnectionCancel: vi.fn(),
   aiConfigListModels: (...args: unknown[]) => aiConfigListModelsMock(...(args as [])),
   aiConfigListModelsCancel: vi.fn(),
+  aiConfigStoredModels: vi.fn(async () => ({ outcome: { kind: 'none' }, error: null })),
 }))
 vi.mock('../../src/config/project', () => ({
   listDomainLog: async () => ({ entries: [], error: null }),

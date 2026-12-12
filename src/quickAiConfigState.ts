@@ -1,6 +1,7 @@
 import { computed, readonly, ref } from 'vue'
 import { aiConfigViewTier } from './aiConfigState'
-import { clearAiModelList, loadAiModelList } from './aiModelListState'
+import { clearAiModelList, loadAiModelList, loadAiModelListIfUnsaved, showStoredAiModelList } from './aiModelListState'
+import type { StoredListRead } from './aiModelListState'
 import { AI_PROVIDER_PRESETS } from './config/aiProviderPresets'
 import type { AiProvider } from './config/aiProviderPresets'
 import type { IpcError } from './i18n'
@@ -113,7 +114,7 @@ export async function commitQuickAiConfigDrafts(): Promise<void> {
       savedRevision.value += 1
       readinessSequence += 1
       for (const field of fields) stored.value[field.field] = field.value
-      if (fields.some(field => field.field === 'quick_provider' || field.field === 'quick_endpoint')) clearAiModelList('quick')
+      if (fields.some(field => field.field === 'quick_provider' || field.field === 'quick_endpoint')) void showStoredAiModelList('quick')
       if (fields.some(field => (field.field === 'quick_endpoint' || field.field === 'quick_model') && field.value.trim() === '')) {
         autoEnabled.value = false
         autoEligible.value = false
@@ -143,7 +144,7 @@ export async function saveQuickAiConfigKey(): Promise<void> {
   }
   keyBusy.value = false
   await loadQuickAiConfigSection()
-  if (error === null) void loadAiModelList('quick')
+  if (error === null) void loadAiModelListIfUnsaved('quick')
 }
 
 export async function deleteQuickAiConfigKey(): Promise<void> {
@@ -208,7 +209,6 @@ export type QuickAiPresetConfirm = { provider: AiProvider; changes: QuickAiPrese
 const presetConfirm = ref<QuickAiPresetConfirm | null>(null)
 export const quickAiPresetConfirm = readonly(presetConfirm)
 
-const LOCAL_PROVIDERS: readonly AiProvider[] = ['ollama', 'lmstudio']
 
 async function applyQuickAiPreset(provider: AiProvider): Promise<void> {
   const preset = AI_PROVIDER_PRESETS[provider]
@@ -227,7 +227,7 @@ async function applyQuickAiPreset(provider: AiProvider): Promise<void> {
     readinessSequence += 1
     for (const field of fields) { stored.value[field.field] = field.value; drafts.value[field.field] = field.value }
     await loadQuickAiConfigSection()
-    if (LOCAL_PROVIDERS.includes(provider)) void loadAiModelList('quick')
+    void showStoredAiModelList('quick')
   }
   saving.value = false
 }
@@ -280,6 +280,10 @@ export async function pickQuickAiModel(id: string): Promise<void> {
     await loadQuickAiConfigSection()
   }
   saving.value = false
+}
+
+export function showQuickAiModelList(): Promise<StoredListRead> {
+  return showStoredAiModelList('quick')
 }
 
 export function reloadQuickAiModelList(): Promise<void> {

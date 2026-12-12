@@ -37,6 +37,7 @@ vi.mock('../../src/config/aiconfig', () => ({
   aiConfigTestConnectionCancel: vi.fn(),
   aiConfigListModels: vi.fn(async () => ({ outcome: null, error: null })),
   aiConfigListModelsCancel: vi.fn(),
+  aiConfigStoredModels: vi.fn(async () => ({ outcome: { kind: 'none' }, error: null })),
 }))
 
 /** Nạp lại module mỗi ca — state là module-level singleton, cùng lý do `freshState` của

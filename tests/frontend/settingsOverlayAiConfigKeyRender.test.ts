@@ -38,6 +38,7 @@ vi.mock('../../src/config/aiconfig', () => ({
   aiConfigDeleteKey: (...args: unknown[]) => aiConfigDeleteKeyMock(...args),
   aiConfigListModels: vi.fn(async () => ({ outcome: null, error: null })),
   aiConfigListModelsCancel: vi.fn(),
+  aiConfigStoredModels: vi.fn(async () => ({ outcome: { kind: 'none' }, error: null })),
 }))
 
 // `settingsState.ts::openSettings()` mặc định mở vào mục `privacy`, gọi `listDomainLog()`

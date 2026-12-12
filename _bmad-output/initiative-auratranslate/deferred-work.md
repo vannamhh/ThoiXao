@@ -184,9 +184,11 @@
   summary: Dòng chi phí sau lượt dịch (`estimate_cost_usd`) vẫn đọc bảng đóng gói, nên có thể khác giá vừa đọc ở danh sách mô hình; cần ghi giá đọc được xuống `global.db` kèm `fetched_at` (một migration) rồi cho `estimate_cost_usd` đọc giá đó trước.
   evidence: AD-75 Rule 6, câu hỏi mở 2 của `ad-brief-gia-mo-hinh-tu-trang-hang/`, Ice chọn để sau ngày 2026-12-12. Chủ: Sofia.
   → 🔵 2026-12-12: Ice chọn làm cùng lượt lưu danh sách mô hình xuống `global.db` (AD-75 🔵 mục 6–7), plan `plan-luu-danh-sach-mo-hinh-va-gia.md`. Chủ: Ice.
+  → ✅ ĐÃ ĐÓNG 2026-12-12 (plan-luu-danh-sach-mo-hinh-va-gia) — dòng chi phí tra giá đã lưu trong `global.db` trước bảng đóng gói, ở cả bốn đường dịch.
 
 ## Deferred from: build chọn nhà cung cấp và mô hình chỉ nhập khoá (2026-12-12)
 
 - source_plan: `_bmad-output/initiative-auratranslate/plan-chon-nha-cung-cap-va-mo-hinh-chi-nhap-khoa.md`
   summary: Chưa chạy trong app thật với khoá thật: chọn Gemini → dán khoá → Lưu khoá → bấm Tải lại → chọn mô hình Đề xuất → Thử kết nối báo đã kết nối; đối chiếu giá hiện ra với trang hãng, và xem nhật ký "Đã gọi ra mạng" có hàng "Bảng giá".
   evidence: mọi test dùng fake HTTP hoặc fixture; không agent nào có khoá thật. Chủ: Ice.
+  → 🔵 2026-12-12: thêm bước của `plan-luu-danh-sach-mo-hinh-va-gia.md`: đóng rồi mở lại app, danh sách hiện ngay với "Cập nhật lúc …" và nhật ký không có hàng mới; dịch một câu, dòng chi phí khớp giá đọc từ trang; khoá sai cho Gemini báo "Nhà cung cấp từ chối khoá API". Chủ: Ice.

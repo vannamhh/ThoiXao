@@ -554,10 +554,11 @@ fn line_is_the_approved_ai_batch_import_in_command_file(rel: &str, code: &str) -
 }
 
 /// Third import prefix of the translate seam: the model list facade (AD-75). It re-exports the
-/// price-page types, so the command layer never names `core::ai::pricefetch` or `pricing`.
+/// price-page types, the saved-list store and the cost function, so the command layer never names
+/// `core::ai::pricefetch`, `pricing` or `model_store`.
 const AI_TRANSLATE_MODELS_MARKER: &str = "crate::core::ai::models::";
 
-const ALLOWED_AI_MODELS_NAMES_IN_COMMAND_SEAM: [&str; 9] = [
+const ALLOWED_AI_MODELS_NAMES_IN_COMMAND_SEAM: [&str; 17] = [
     "LivePricePages",
     "ModelListResult",
     "ModelListRun",
@@ -567,6 +568,14 @@ const ALLOWED_AI_MODELS_NAMES_IN_COMMAND_SEAM: [&str; 9] = [
     "PricePageReader",
     "PriceSource",
     "PriceStatus",
+    "StoredModelListRow",
+    "cost_usd",
+    "load_stored_list",
+    "now_epoch_ms",
+    "price_for_model",
+    "result_from_stored_row",
+    "save_stored_list",
+    "stored_row_from_result",
 ];
 
 fn line_is_the_approved_ai_models_import_in_command_file(rel: &str, code: &str) -> bool {

@@ -13,7 +13,7 @@
 import { computed, readonly, ref } from 'vue'
 import type { DeepReadonly, Ref } from 'vue'
 import { aiConfigViewTier, clearAllAiConfigOverrides, flushAiConfigDrafts, loadAiConfigSection, resetAiConfigViewTier } from './aiConfigState'
-import { flushQuickAiConfigDrafts, loadQuickAiConfigSection, resetQuickAiConfig } from './quickAiConfigState'
+import { flushQuickAiConfigDrafts, loadQuickAiConfigSection, resetQuickAiConfig, showQuickAiModelList } from './quickAiConfigState'
 import { chordFromEvent, conflictFor, detectIsMac } from './commands'
 import type { ChordEvent } from './commands'
 import { listDomainLog } from './config/project'
@@ -260,6 +260,7 @@ function loadAiConfig(): void {
   resetAiConfigViewTier()
   void loadAiConfigSection()
   void loadQuickAiConfigSection()
+  void showQuickAiModelList()
 }
 
 function loadSection(section: SettingsSection): void {

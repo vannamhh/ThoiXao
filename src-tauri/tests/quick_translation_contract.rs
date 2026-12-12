@@ -120,6 +120,7 @@ impl TranslationProvider for Fake {
                 completion_tokens: 2,
                 total_tokens: 5,
                 cost_usd: None,
+                split_reported: true,
             }),
             finish_reason: self.finish_reason.map(str::to_owned),
         })
@@ -134,6 +135,7 @@ fn ready() -> Result<QuickPrepareOutcome, thoixao_lib::core::i18n::IpcError> {
         max_tokens: None,
         api_key: String::new(),
         prompt: "p".to_owned(),
+        price_per_million: None,
         system: None,
     }))
 }

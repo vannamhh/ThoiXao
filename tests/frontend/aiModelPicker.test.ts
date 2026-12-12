@@ -35,6 +35,7 @@ function outcome(models: Model[], extra: Record<string, unknown> = {}) {
     price_status: 'read',
     price_host: 'platform.claude.com',
     price_read_at: Date.UTC(2026, 11, 12, 9, 5),
+    listed_at: Date.UTC(2026, 11, 12, 9, 6),
     ...extra,
   }
 }
@@ -163,9 +164,10 @@ describe('sentences', () => {
     expect(idle.wrapper.get('[data-model-reload]').text()).toBe('Tải danh sách mô hình')
   })
 
-  it('a loaded list relabels the button as reload', async () => {
+  it('a loaded list relabels the button as update and shows when it was saved', async () => {
     const { wrapper } = await mounted(outcome([page('a', 1, 2)]))
-    expect(wrapper.get('[data-model-reload]').text()).toBe('Tải lại danh sách')
+    expect(wrapper.get('[data-model-reload]').text()).toBe('Cập nhật')
+    expect(wrapper.get('[data-model-listed-at]').text()).toMatch(/^Cập nhật lúc \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}\.?$/)
   })
 
   it('a load in flight shows the busy line and blocks a second load', async () => {

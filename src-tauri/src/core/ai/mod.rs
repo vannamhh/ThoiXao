@@ -45,6 +45,7 @@
 
 pub mod batch;
 pub mod client;
+pub mod model_store;
 pub mod models;
 pub mod pricefetch;
 pub mod pricing;

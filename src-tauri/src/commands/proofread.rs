@@ -238,6 +238,8 @@ pub fn prepare_proofread_call_with_key(
         }));
     }
 
+    let price_per_million =
+        crate::commands::aitranslate::price_for_call(global, &provider, &endpoint, &model);
     let Some(api_key) = key.api_key(&provider)? else {
         return Ok(ProofreadPrepareOutcome::NotConfigured);
     };
@@ -265,6 +267,7 @@ pub fn prepare_proofread_call_with_key(
                     temperature,
                     max_tokens,
                     api_key: api_key.clone(),
+                    price_per_million,
                     prompt: assemble_proofread_batch_prompt(&blocks, instruction_body),
                     system: None,
                 },
@@ -380,7 +383,10 @@ pub async fn run_proofread_call<P: TranslationProvider>(
                 });
             }
             Ok(TranslateOutcome::Cancelled) => return Ok(cancelled(remaining())),
-            Ok(TranslateOutcome::Done { usage, .. }) => (usage, false),
+            Ok(TranslateOutcome::Done { usage, .. }) => (
+                crate::commands::aitranslate::priced_usage(usage, batch.call.price_per_million),
+                false,
+            ),
         };
 
         let texts: Vec<(&str, bool)> = batch

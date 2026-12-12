@@ -1224,8 +1224,8 @@ fn a_fresh_database_migrates_up_to_target_and_logs_it() {
 
     assert_eq!(
         store.schema_version(),
-        18,
-        "`GLOBAL_MIGRATIONS` có mười tám bước (bước 18 thêm bảng `genre`, bước 17 thêm bảng `convention_rule`, bước 16 thêm `prompt_set.kind`, bước 15 thêm `pinned_entry.source_version`, bước 14 thêm `glossary_entry.pending_confirmed_at`); mười ba bước đầu gồm (Story 1.7 sổ di trú · Story 1.8 `config_value` · \
+        19,
+        "`GLOBAL_MIGRATIONS` có mười chín bước (bước 19 thêm bảng `ai_model_list`, bước 18 thêm bảng `genre`, bước 17 thêm bảng `convention_rule`, bước 16 thêm `prompt_set.kind`, bước 15 thêm `pinned_entry.source_version`, bước 14 thêm `glossary_entry.pending_confirmed_at`); mười ba bước đầu gồm (Story 1.7 sổ di trú · Story 1.8 `config_value` · \
          Story 1.20 `pinned_entry` · Story 3.1 `glossary_entry` · Story 3.10 gia tri \
          term_origin thu tu · phan quyet Ice #1 bang library_orphan · Story 6.5 bang \
          import_cleanup_rule · Story 4.2 bang ai_config · Story 4.4 bang prompt_set · Story \
@@ -1253,13 +1253,13 @@ fn a_fresh_database_migrates_up_to_target_and_logs_it() {
         })
         .expect("đọc sổ di trú");
 
-    assert_eq!(rows, 18, "sổ di trú phải có đúng một bản ghi cho MỖI bước");
+    assert_eq!(rows, 19, "sổ di trú phải có đúng một bản ghi cho MỖI bước");
     assert_eq!(
         versions,
         vec![
-            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19
         ],
-        "cả mười tám bước phải có mặt trong sổ — một bước chạy mà không ghi sổ là đúng ca \
+        "cả mười chín bước phải có mặt trong sổ — một bước chạy mà không ghi sổ là đúng ca \
          *sổ nói chưa chạy mà lược đồ thì đã*"
     );
     assert_eq!(app_version, env!("CARGO_PKG_VERSION"));
@@ -1342,7 +1342,7 @@ fn a_fresh_database_migrates_up_to_target_and_logs_it() {
     // 🔵 7 → 8 (2026-09-16, Story 4.2) — bước 8 thêm `ai_config`.
     // 🔵 8 → 9 (2026-09-17, Story 4.4) — bước 9 thêm `prompt_set`.
     // 9 -> 10: step 10 adds `occurrence_count` + zero-width trigger.
-    assert_eq!(on_disk, 18);
+    assert_eq!(on_disk, 19);
 
     drop(store);
     cleanup(&dir);

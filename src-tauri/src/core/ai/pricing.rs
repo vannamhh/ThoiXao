@@ -81,9 +81,12 @@ pub fn estimate_cost_usd(
     prompt_tokens: u32,
     completion_tokens: u32,
 ) -> Option<f64> {
-    let row = PRICE_TABLE.iter().find(|r| r.model_id == model_id)?;
-    let input_cost = f64::from(prompt_tokens) / 1_000_000.0 * row.input_usd_per_million_tokens;
-    let output_cost =
-        f64::from(completion_tokens) / 1_000_000.0 * row.output_usd_per_million_tokens;
-    Some(input_cost + output_cost)
+    let price = bundled_price(model_id)?;
+    Some(cost_usd(price, prompt_tokens, completion_tokens))
+}
+
+/// Tokens times one already-looked-up `(input, output)` price per million.
+pub fn cost_usd(price: (f64, f64), prompt_tokens: u32, completion_tokens: u32) -> f64 {
+    f64::from(prompt_tokens) / 1_000_000.0 * price.0
+        + f64::from(completion_tokens) / 1_000_000.0 * price.1
 }

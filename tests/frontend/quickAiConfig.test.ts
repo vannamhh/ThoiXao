@@ -285,6 +285,7 @@ describe('quick provider buttons and model list', () => {
     price_status: 'read',
     price_host: 'aistudio.google.com',
     price_read_at: 1_700_000_000_000,
+    listed_at: 1_700_000_100_000,
   }
   const listCalls = () => invokeMock.mock.calls.filter(([name]) => String(name).includes('list_models') && !String(name).endsWith('_cancel'))
 

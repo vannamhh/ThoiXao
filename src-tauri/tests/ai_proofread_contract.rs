@@ -177,6 +177,7 @@ fn usage(total: u32) -> Option<TranslateUsage> {
         completion_tokens: 0,
         total_tokens: total,
         cost_usd: None,
+        split_reported: true,
     })
 }
 
@@ -199,6 +200,7 @@ fn run_of(batch_sizes: &[usize]) -> PreparedProofreadRun {
                     max_tokens: None,
                     api_key: "sk-fake".to_owned(),
                     prompt: "p".to_owned(),
+                    price_per_million: None,
                     system: None,
                 },
                 segments: (0..n)

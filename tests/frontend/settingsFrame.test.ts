@@ -29,6 +29,7 @@ vi.mock('../../src/config/aiconfig', () => ({
   aiConfigDeleteKey: vi.fn(),
   aiConfigTestConnection: vi.fn(),
   aiConfigTestConnectionCancel: vi.fn(),
+  aiConfigStoredModels: vi.fn(async () => ({ outcome: { kind: 'none' }, error: null })),
 }))
 
 const EXPECTED_SECTIONS = [

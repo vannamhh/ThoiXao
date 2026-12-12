@@ -13,7 +13,7 @@ import {
   aiConfigTestConnectionCancel,
 } from './config/aiconfig'
 import type { AiConfigField, AiConfigFieldWire, AiNotReadyReason } from './config/aiconfig'
-import { clearAiModelList, loadAiModelList } from './aiModelListState'
+import { clearAiModelList, loadAiModelList, loadAiModelListIfUnsaved, showStoredAiModelList } from './aiModelListState'
 import { AI_PROVIDERS, AI_PROVIDER_PRESETS } from './config/aiProviderPresets'
 import type { AiProvider } from './config/aiProviderPresets'
 
@@ -161,6 +161,7 @@ export function selectAiConfigViewTier(tier: AiConfigViewTier): void {
   tierChoice.value = tier
   closeCustom()
   drafts.value = draftsForTier(effectiveTier())
+  void showStoredAiModelList(effectiveTier())
   saveErrors.value = emptyErrors()
   if (testState.value !== 'running') resetAiConfigTest()
 }
@@ -315,6 +316,7 @@ export async function refreshAiConfigReadiness(): Promise<void> {
 export async function loadAiConfigSection(): Promise<void> {
   loading.value = true
   await reloadAiConfigSection(AI_CONFIG_FIELDS)
+  void showStoredAiModelList(effectiveTier())
 }
 
 let writtenSinceRead = new Set<AiConfigField>()
@@ -380,6 +382,7 @@ export async function saveAiConfigField(field: AiConfigField): Promise<void> {
 
   if (field === 'provider' || field === 'endpoint') clearAiModelList(effectiveTier())
   await reloadAiConfigSection([field])
+  if (field === 'provider' || field === 'endpoint') void showStoredAiModelList(effectiveTier())
 }
 
 export type AiSystemPromptStatus = 'default' | 'edited' | 'off'
@@ -440,6 +443,7 @@ export async function clearAiConfigOverride(field: AiConfigField): Promise<void>
 
   if (field === 'provider' || field === 'endpoint') clearAiModelList(effectiveTier())
   await reloadAiConfigSection([field])
+  if (field === 'provider' || field === 'endpoint') void showStoredAiModelList(effectiveTier())
 }
 
 /**
@@ -469,7 +473,7 @@ export async function saveAiConfigKey(): Promise<void> {
   keyOutcome.value = 'saved'
   keyDraft.value = ''
   await reloadAiConfigSection([])
-  void loadAiModelList(effectiveTier())
+  void loadAiModelListIfUnsaved(effectiveTier())
 }
 
 /**
@@ -636,7 +640,6 @@ export function commitAiConfigField(field: AiConfigField): Promise<void> {
 /** Non-null while the in-page overwrite confirmation is open; nothing is written until it is applied. */
 export const aiConfigPresetConfirm: DeepReadonly<Ref<AiConfigPresetConfirm | null>> = readonly(presetConfirm)
 
-const LOCAL_PROVIDERS: readonly AiProvider[] = ['ollama', 'lmstudio']
 
 async function applyAiConfigPreset(provider: AiProvider): Promise<void> {
   const preset = AI_PROVIDER_PRESETS[provider]
@@ -660,7 +663,7 @@ async function applyAiConfigPreset(provider: AiProvider): Promise<void> {
   }
   clearAiModelList(effectiveTier())
   await reloadAiConfigSection(fields.map((f) => f.field))
-  if (LOCAL_PROVIDERS.includes(provider)) void loadAiModelList(effectiveTier())
+  void showStoredAiModelList(effectiveTier())
 }
 
 /**
@@ -730,6 +733,7 @@ export async function clearAllAiConfigOverrides(): Promise<void> {
   }
   if (overridden.includes('provider') || overridden.includes('endpoint')) clearAiModelList(effectiveTier())
   await reloadAiConfigSection(overridden)
+  if (overridden.includes('provider') || overridden.includes('endpoint')) void showStoredAiModelList(effectiveTier())
 }
 
 export type AiConfigTestState = 'idle' | 'running' | 'connected' | 'not_configured' | 'cancelled' | 'error'
