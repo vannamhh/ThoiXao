@@ -285,3 +285,47 @@ describe('SettingsOverlay — Thử kết nối button', () => {
     wrapper.unmount()
   })
 })
+
+describe('Thử kết nối beside the model list', () => {
+  const rows = [{ id: 'm', input_usd_per_million: 1, output_usd_per_million: 2, price_source: 'page', price_as_of: null, recommended: true }]
+  const list = { kind: 'listed', models: rows, saved_model_listed: true, price_status: 'read', price_host: 'h.example', price_read_at: 1 }
+
+  it('loading the list leaves the test state alone and keeps its own command', async () => {
+    route({
+      ai_config_list_models: () => list,
+      ai_config_test_connection: () => ({ kind: 'connected', model_count: 3 }),
+    })
+    const { state } = await fresh()
+    await state.loadAiConfigSection()
+    await state.runAiConfigTest()
+    await state.reloadAiConfigModelList()
+    expect(state.aiConfigTestStatus.value).toBe('connected')
+    expect(state.aiConfigTestModelCount.value).toBe(3)
+    expect(invokeMock.mock.calls.filter((c) => c[0] === 'ai_config_test_connection')).toEqual([
+      ['ai_config_test_connection', { tier: 'global' }],
+    ])
+  })
+
+  it('a failed list does not turn a connected test into an error', async () => {
+    route({
+      ai_config_list_models: () => {
+        throw ipcError('ai_config.test_key_rejected')
+      },
+      ai_config_test_connection: () => ({ kind: 'connected', model_count: 1 }),
+    })
+    const { state } = await fresh()
+    await state.loadAiConfigSection()
+    await state.runAiConfigTest()
+    await state.reloadAiConfigModelList()
+    expect(state.aiConfigTestStatus.value).toBe('connected')
+    expect(state.aiConfigTestError.value).toBeNull()
+  })
+
+  it('a test never starts a list', async () => {
+    route({ ai_config_test_connection: () => ({ kind: 'connected', model_count: 1 }) })
+    const { state } = await fresh()
+    await state.loadAiConfigSection()
+    await state.runAiConfigTest()
+    expect(invokeMock.mock.calls.some((c) => String(c[0]).includes('list_models'))).toBe(false)
+  })
+})

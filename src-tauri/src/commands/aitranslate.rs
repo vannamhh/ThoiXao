@@ -67,6 +67,10 @@ use crate::core::ai::batch::{
     system_with_block_format,
 };
 use crate::core::ai::client::{OpenAiChatClient, OpenAiClientError};
+use crate::core::ai::models::{
+    LivePricePages, ModelListResult, ModelListRun, PRICES_AS_OF, PriceFetchLog, PriceFetchOutcome,
+    PricePageReader, PriceSource, PriceStatus, run_model_list,
+};
 use crate::core::aiconfig::{
     AiConfigField, AiConfigKeyError, AiConfigStoreError, AiConfigTier, PROVIDER_DEFAULT, keychain,
     resolve_two_tiers,
@@ -1992,6 +1996,272 @@ pub(crate) async fn send_prepared_connection_check(
     }
 }
 
+/// A model list load ready to send. Not `Debug`: `api_key` is a bare secret.
+pub struct PreparedModelList {
+    pub provider: String,
+    pub endpoint: String,
+    pub saved_model: String,
+    pub api_key: Option<String>,
+}
+
+/// Result of preparing a model list load: "not configured" is a state, not an error.
+pub enum ModelListPrep {
+    NotConfigured,
+    Ready(PreparedModelList),
+}
+
+/// Generation counter of the model list load, separate from the connection check so loading a
+/// list never cancels a check and neither supersedes a translate run.
+#[derive(Debug, Clone, Default)]
+pub struct ModelListGeneration(pub ConnectionCheckGeneration);
+
+#[derive(Debug, Clone, Default)]
+pub struct QuickModelListGeneration(pub ConnectionCheckGeneration);
+
+/// Like [`prepare_connection_check_with_key`] but asks for no saved model: the list is how the
+/// user picks one. Only the endpoint (and the key, for a provider that needs one) must be set.
+pub fn prepare_model_list_with_key(
+    global: Option<&Store>,
+    open: Option<&OpenWork>,
+    tier: AiConfigTier,
+    key: &mut ApiKeySource,
+) -> Result<ModelListPrep, IpcError> {
+    let global_store = global.ok_or_else(store_is_missing)?;
+    let resolved = match tier {
+        AiConfigTier::Global => {
+            resolve_two_tiers(&ScopeResolver::global_only(), global_store, None)?
+        }
+        AiConfigTier::Work => {
+            let work = open.ok_or(AiConfigStoreError::WorkTierUnavailable)?;
+            resolve_two_tiers(&work.scope.clone(), global_store, Some(&work.store))?
+        }
+    };
+    let value = |field: AiConfigField| {
+        resolved
+            .get(field.as_str())
+            .map(|f| f.value.clone())
+            .unwrap_or_default()
+    };
+    let (provider, endpoint, saved_model) = (
+        value(AiConfigField::Provider),
+        value(AiConfigField::Endpoint),
+        value(AiConfigField::Model),
+    );
+    if endpoint.trim().is_empty() {
+        return Ok(ModelListPrep::NotConfigured);
+    }
+    let api_key = if provider_needs_key(&provider) {
+        match key.api_key(&provider)? {
+            Some(key) => Some(key),
+            None => return Ok(ModelListPrep::NotConfigured),
+        }
+    } else {
+        None
+    };
+    Ok(ModelListPrep::Ready(PreparedModelList {
+        provider,
+        endpoint,
+        saved_model,
+        api_key,
+    }))
+}
+
+/// The dedicated quick-translation fields (`quick_provider`, `quick_endpoint`, `quick_model`) and
+/// the quick key; the list never falls back to the main configuration.
+pub fn prepare_quick_model_list(global: Option<&Store>) -> Result<ModelListPrep, IpcError> {
+    let global = global.ok_or_else(store_is_missing)?;
+    let resolved = resolve_two_tiers(&ScopeResolver::global_only(), global, None)?;
+    let value = |key: &str| {
+        resolved
+            .get(key)
+            .map(|f| f.value.clone())
+            .unwrap_or_default()
+    };
+    let config = ResolvedQuickCallConfig {
+        provider: value("quick_provider"),
+        endpoint: value("quick_endpoint"),
+        model: value("quick_model"),
+        temperature: None,
+        max_tokens: None,
+        dedicated: true,
+    };
+    if config.endpoint.trim().is_empty() {
+        return Ok(ModelListPrep::NotConfigured);
+    }
+    let Some(api_key) = read_quick_api_key(&config)? else {
+        return Ok(ModelListPrep::NotConfigured);
+    };
+    Ok(ModelListPrep::Ready(PreparedModelList {
+        api_key: provider_needs_key(&config.provider).then_some(api_key),
+        provider: config.provider,
+        endpoint: config.endpoint,
+        saved_model: config.model,
+    }))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PriceSourceWire {
+    Page,
+    Openrouter,
+    Bundled,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PriceStatusWire {
+    Read,
+    Unreadable,
+    NetworkError,
+    NotApplicable,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct ModelListEntryWire {
+    pub id: String,
+    pub input_usd_per_million: Option<f64>,
+    pub output_usd_per_million: Option<f64>,
+    pub price_source: Option<PriceSourceWire>,
+    /// The date of the bundled table, only for `price_source: bundled`.
+    pub price_as_of: Option<&'static str>,
+    pub recommended: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ModelListWire {
+    Listed {
+        models: Vec<ModelListEntryWire>,
+        /// `None` when no model is saved.
+        saved_model_listed: Option<bool>,
+        price_status: PriceStatusWire,
+        price_host: Option<&'static str>,
+        /// Epoch milliseconds (UTC) of the successful price read.
+        price_read_at: Option<u64>,
+    },
+    NotConfigured,
+    Cancelled,
+}
+
+pub fn model_list_wire(result: &ModelListResult) -> ModelListWire {
+    let models = result
+        .view
+        .rows
+        .iter()
+        .map(|row| ModelListEntryWire {
+            id: row.id.clone(),
+            input_usd_per_million: row.price.map(|p| p.input_usd_per_million),
+            output_usd_per_million: row.price.map(|p| p.output_usd_per_million),
+            price_source: row.price.map(|p| match p.source {
+                PriceSource::Page => PriceSourceWire::Page,
+                PriceSource::Openrouter => PriceSourceWire::Openrouter,
+                PriceSource::Bundled => PriceSourceWire::Bundled,
+            }),
+            price_as_of: row
+                .price
+                .filter(|p| p.source == PriceSource::Bundled)
+                .map(|_| PRICES_AS_OF),
+            recommended: row.recommended,
+        })
+        .collect();
+    ModelListWire::Listed {
+        models,
+        saved_model_listed: result.view.saved_model_listed,
+        price_status: match result.price_status {
+            PriceStatus::Read => PriceStatusWire::Read,
+            PriceStatus::Unreadable => PriceStatusWire::Unreadable,
+            PriceStatus::NetworkError => PriceStatusWire::NetworkError,
+            PriceStatus::NotApplicable => PriceStatusWire::NotApplicable,
+        },
+        price_host: result.price_host,
+        price_read_at: result.price_read_at_epoch_ms,
+    }
+}
+
+/// Network-log rows for the price page hops of one load (kind "Bảng giá").
+pub fn price_log_entries(log: &[PriceFetchLog]) -> Vec<crate::core::webimport::DomainLogEntry> {
+    use crate::core::webimport::{
+        DomainLogDecision, DomainLogEntry, DomainLogOutcome, ResourceKind, Tier,
+    };
+    log.iter()
+        .map(|hop| {
+            let decision = if hop.allowed {
+                DomainLogDecision::Allowed(Tier::One)
+            } else {
+                DomainLogDecision::Denied
+            };
+            let entry = DomainLogEntry::new(
+                hop.at_epoch_ms,
+                hop.host.clone(),
+                ResourceKind::PriceTable,
+                decision,
+            );
+            match hop.outcome {
+                None => entry,
+                Some(outcome) => entry.with_outcome(match outcome {
+                    PriceFetchOutcome::Fetched => DomainLogOutcome::Fetched,
+                    PriceFetchOutcome::Redirected => DomainLogOutcome::Redirected,
+                    PriceFetchOutcome::HttpStatus => DomainLogOutcome::HttpStatus,
+                    PriceFetchOutcome::Timeout => DomainLogOutcome::Timeout,
+                    PriceFetchOutcome::ConnectFailed => DomainLogOutcome::ConnectFailed,
+                    PriceFetchOutcome::TooLarge => DomainLogOutcome::TooLarge,
+                    PriceFetchOutcome::Other => DomainLogOutcome::Other,
+                }),
+            }
+        })
+        .collect()
+}
+
+/// Seam for tests: one load through any model-listing provider and price-page reader. The price
+/// hops come back beside the wire so the caller can log them.
+pub async fn run_model_list_wire<P, R>(
+    provider: &P,
+    pages: &R,
+    prepared: &PreparedModelList,
+    should_cancel: &dyn Fn() -> bool,
+) -> Result<(ModelListWire, Vec<PriceFetchLog>), IpcError>
+where
+    P: crate::ports::translation_provider::ModelListing<Error = OpenAiClientError>,
+    R: PricePageReader,
+{
+    match run_model_list(
+        provider,
+        pages,
+        &prepared.provider,
+        &prepared.endpoint,
+        prepared.api_key.as_deref(),
+        &prepared.saved_model,
+        should_cancel,
+    )
+    .await
+    .map_err(connection_check_error)?
+    {
+        ModelListRun::Cancelled { price_log } => Ok((ModelListWire::Cancelled, price_log)),
+        ModelListRun::Listed(result) => Ok((model_list_wire(&result), result.price_log)),
+    }
+}
+
+pub(crate) async fn send_prepared_model_list(
+    prepared: PreparedModelList,
+    generation_state: ConnectionCheckGeneration,
+    generation: u64,
+) -> Result<(ModelListWire, Vec<PriceFetchLog>), IpcError> {
+    let join = tauri::async_runtime::spawn_blocking(move || {
+        let provider = OpenAiChatClient::new();
+        let should_cancel = || !generation_state.is_current(generation);
+        tauri::async_runtime::handle().block_on(run_model_list_wire(
+            &provider,
+            &LivePricePages,
+            &prepared,
+            &should_cancel,
+        ))
+    });
+    match join.await {
+        Ok(outcome) => outcome,
+        Err(_join_err) => Err(internal_failure_error()),
+    }
+}
+
 /// Số liệu sử dụng + ước tính chi phí, hình dạng WIRE — Story 4.11. Mirror trực tiếp
 /// [`crate::ports::translation_provider::TranslateUsage`] — `cost_usd` KHÔNG bị bỏ hẳn khỏi
 /// JSON khi là `None` (§Always spec 4.11: "the token count appears and no money is shown at
@@ -2741,6 +3011,11 @@ pub mod wire {
         quick_count_older_wire, quick_lookup_many_wire, quick_lookup_wire, quick_purge_wire,
         quick_stats_wire, quick_translate, send_prepared_connection_check,
     };
+    use super::{
+        ModelListGeneration, ModelListPrep, ModelListWire, QuickModelListGeneration,
+        prepare_model_list_with_key, prepare_quick_model_list, price_log_entries,
+        send_prepared_model_list,
+    };
     use crate::commands::aiprompt::{
         AiCallRecordsState, LastAssembledPromptState, mark_prompt_as_sent,
     };
@@ -3344,6 +3619,92 @@ pub mod wire {
     pub fn quick_ai_config_test_connection_cancel<R: tauri::Runtime>(app: tauri::AppHandle<R>) {
         use tauri::Manager as _;
         if let Some(state) = app.try_state::<super::QuickConnectionCheckGeneration>() {
+            state.0.next();
+        }
+    }
+
+    fn append_price_log<R: tauri::Runtime>(
+        app: &tauri::AppHandle<R>,
+        log: &[super::PriceFetchLog],
+    ) {
+        use tauri::Manager as _;
+        if let Some(state) = app.try_state::<crate::core::webimport::DomainLogState>() {
+            crate::core::webimport::append_domain_log_entries(&state, price_log_entries(log));
+        }
+    }
+
+    /// Lists the models of the SAVED endpoint of `tier` (`GET {endpoint}/models`) with prices. Only
+    /// the endpoint, and the key for a provider that needs one, must be saved; no model is needed.
+    /// Runs only when the webview asks for it. Has its own `ModelListGeneration`.
+    #[tauri::command]
+    pub async fn ai_config_list_models<R: tauri::Runtime>(
+        app: tauri::AppHandle<R>,
+        tier: AiConfigTier,
+    ) -> Result<ModelListWire, IpcError> {
+        use tauri::Manager as _;
+
+        let Some(generation_state) = app.try_state::<ModelListGeneration>() else {
+            return Err(state_missing(
+                "list_models",
+                "ModelListGeneration",
+                "ai_config.generation_state_missing",
+            ));
+        };
+        let generation_state = generation_state.0.clone();
+        let generation = generation_state.next();
+
+        let prep = prepare_with_api_key(|key| {
+            AppStores(app.clone())
+                .with_stores(|global, open| prepare_model_list_with_key(global, open, tier, key))
+        })?;
+        let ModelListPrep::Ready(prepared) = prep else {
+            return Ok(ModelListWire::NotConfigured);
+        };
+        let (wire, log) = send_prepared_model_list(prepared, generation_state, generation).await?;
+        append_price_log(&app, &log);
+        Ok(wire)
+    }
+
+    #[tauri::command]
+    pub fn ai_config_list_models_cancel<R: tauri::Runtime>(app: tauri::AppHandle<R>) {
+        use tauri::Manager as _;
+        if let Some(state) = app.try_state::<ModelListGeneration>() {
+            state.0.next();
+        }
+    }
+
+    /// [`ai_config_list_models`] for the dedicated quick-translation configuration.
+    #[tauri::command]
+    pub async fn quick_ai_config_list_models<R: tauri::Runtime>(
+        app: tauri::AppHandle<R>,
+    ) -> Result<ModelListWire, IpcError> {
+        use tauri::Manager as _;
+
+        let Some(generation_state) = app.try_state::<QuickModelListGeneration>() else {
+            return Err(state_missing(
+                "list_models",
+                "QuickModelListGeneration",
+                "ai_config.generation_state_missing",
+            ));
+        };
+        let generation_state = generation_state.0.clone();
+        let generation = generation_state.next();
+        let prep = {
+            let global = app.try_state::<Store>();
+            prepare_quick_model_list(global.as_deref())?
+        };
+        let ModelListPrep::Ready(prepared) = prep else {
+            return Ok(ModelListWire::NotConfigured);
+        };
+        let (wire, log) = send_prepared_model_list(prepared, generation_state, generation).await?;
+        append_price_log(&app, &log);
+        Ok(wire)
+    }
+
+    #[tauri::command]
+    pub fn quick_ai_config_list_models_cancel<R: tauri::Runtime>(app: tauri::AppHandle<R>) {
+        use tauri::Manager as _;
+        if let Some(state) = app.try_state::<QuickModelListGeneration>() {
             state.0.next();
         }
     }

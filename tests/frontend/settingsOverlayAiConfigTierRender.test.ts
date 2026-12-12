@@ -5,6 +5,7 @@ const aiConfigGetMock = vi.fn()
 const aiConfigSaveFieldMock = vi.fn()
 const aiConfigSaveFieldsMock = vi.fn()
 const aiConfigClearOverrideMock = vi.fn()
+const aiConfigListModelsMock = vi.fn(async () => ({ outcome: null, error: null }))
 
 vi.mock('../../src/config/aiconfig', () => ({
   aiConfigGet: (...args: unknown[]) => aiConfigGetMock(...args),
@@ -15,6 +16,8 @@ vi.mock('../../src/config/aiconfig', () => ({
   aiConfigDeleteKey: vi.fn(),
   aiConfigTestConnection: vi.fn(),
   aiConfigTestConnectionCancel: vi.fn(),
+  aiConfigListModels: (...args: unknown[]) => aiConfigListModelsMock(...(args as [])),
+  aiConfigListModelsCancel: vi.fn(),
 }))
 vi.mock('../../src/config/project', () => ({
   listDomainLog: async () => ({ entries: [], error: null }),
@@ -39,6 +42,7 @@ async function open(workTierAvailable: boolean, rows: readonly object[] = fields
   aiConfigSaveFieldsMock.mockReset()
   aiConfigSaveFieldsMock.mockResolvedValue(null)
   aiConfigClearOverrideMock.mockReset()
+  aiConfigListModelsMock.mockClear()
   aiConfigClearOverrideMock.mockResolvedValue(null)
   aiConfigGetMock.mockResolvedValue({ fields: rows, defaultSystemPrompt: DEFAULT_SYSTEM, workTierAvailable, keyConfigured: false, error: null })
   const settingsState = await import('../../src/settingsState')
@@ -82,6 +86,20 @@ describe('SettingsOverlay.vue — thanh Phạm vi của mục AI', () => {
     expect(work(wrapper).attributes('disabled')).toBeUndefined()
     expect(inputs(wrapper)[1]).toBe('work-model')
     expect(wrapper.find('[data-settings-scope-overrides]').text()).toContain('2')
+    wrapper.unmount()
+  })
+
+  it('mở Cài đặt, đổi phạm vi: 0 lượt tải danh sách mô hình, bộ chọn có mặt cạnh ô mô hình và nút Tải chỉ phát sự kiện', async () => {
+    const { wrapper } = await open(true)
+    expect(aiConfigListModelsMock).not.toHaveBeenCalled()
+    expect(wrapper.findAll('[data-model-picker="work"]')).toHaveLength(1)
+    await global(wrapper).trigger('click')
+    await flushPromises()
+    expect(aiConfigListModelsMock).not.toHaveBeenCalled()
+    await wrapper.get('[data-model-picker="global"] [data-model-reload]').trigger('click')
+    await flushPromises()
+    expect(aiConfigListModelsMock).toHaveBeenCalledTimes(1)
+    expect(aiConfigListModelsMock).toHaveBeenCalledWith('global')
     wrapper.unmount()
   })
 

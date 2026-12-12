@@ -3,15 +3,15 @@ title: 'Cài đặt AI: chọn nhà cung cấp, dán khoá, chọn mô hình t�
 type: feature
 ticket: ''
 created: '2026-12-12'
-status: ready-for-dev
+status: built
 baseline_revision: 'cd74026039196d900b5d1dee1da152afd8bb5e20'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
-review_loop_iteration: 0
+review: quick
+review_source: pinned
+lenses_ran: [quick]
+review_loop_iteration: 1
 context: []
 ---
 
@@ -28,7 +28,8 @@ context: []
 ## Boundaries & Constraints
 
 **Always:**
-- AD-15: danh sách mô hình đi qua điểm ra mạng (1), giá đi qua điểm (4), và chỉ chạy theo thao tác người dùng (lưu khoá thành công, chọn nhà cung cấp khi đã có khoá, nút Tải lại). Mở Cài đặt không gọi mạng.
+- AD-15: danh sách mô hình đi qua điểm ra mạng (1), giá đi qua điểm (4), và chỉ chạy theo thao tác người dùng: lưu khoá thành công, nút Tải lại, và chọn Ollama/LM Studio (không cần khoá). Mở Cài đặt không gọi mạng.
+- Quyết định của Ice (2026-12-12, sau review F4): chọn một nhà cung cấp cần khoá KHÔNG tự tải danh sách, vì khoá đang lưu có thể là của hãng khác và sẽ bị gửi tới hãng mới.
 - Quyết định của Ice (2026-12-12, thay quyết định 2026-09-22): giá đọc qua mạng từ trang giá chính thức của chính hãng đó, theo cùng thao tác tải danh sách. Câu "không bao giờ fetch giá" ở `core/ai/pricing.rs` bị bỏ. Luật của lượt đọc giá là AD-75 (Ice ký 2026-12-12), cả tám mục Rule: module `core/ai/pricefetch/`, allowlist bốn trang, OpenRouter lấy giá từ `/models`, Mistral dùng bảng đóng gói, đọc trượt hiện ra, bảng đóng gói làm dự phòng, giá chỉ nhớ trong phiên, nhật ký mạng có loại "Bảng giá".
 - Quyết định của Ice (2026-12-12, câu 2a): mỗi hãng có một mô hình "Đề xuất" chọn tay theo chất lượng/giá cho dịch zh→vi và en→vi. Mô hình mặc định của preset đổi theo mô hình đó.
 - Quyết định của Ice (2026-12-12, câu 3): danh sách chỉ hiện mô hình văn bản hợp để dịch. Bỏ mô hình code, giọng nói/âm thanh, ảnh, embedding, kiểm duyệt. Không có nút "Hiện tất cả".
@@ -80,15 +81,15 @@ context: []
 Chia bốn phase theo AGENTS.md, mỗi phase một agent mới, bàn giao qua `handoff-chon-nha-cung-cap-va-mo-hinh-chi-nhap-khoa-phases.md`.
 
 **Execution:**
-- [ ] Phase 1 · `src-tauri/src/core/ai/client.rs`, `ports/translation_provider.rs` -- tách lượt `GET /models` thành hàm trả `Vec<String>` id (bỏ tiền tố `models/`) và giữ giá OpenRouter khi response có `pricing`; `check_model_list` dựng lại trên nó, hành vi cũ không đổi -- một transport cho cả Thử kết nối và danh sách.
-- [ ] Phase 1 · `src-tauri/src/core/ai/models.rs` (mới) -- hàm thuần `is_translation_model(id)` (bộ mẫu loại trừ: embed, tts, whisper, audio, realtime, transcribe, speech, image, dall-e, imagen, veo, sora, moderation, code, codex, coder, codestral, devstral, search, computer-use, rerank, guard, ocr) và hàm ghép danh sách: lọc, gắn giá (trang hãng → OpenRouter → bảng đóng gói kèm ngày → `None`), gắn Đề xuất, sắp xếp (Đề xuất, rồi có giá theo giá ra tăng dần, rồi chưa có giá theo tên) -- một chỗ duy nhất quyết định hiện gì.
-- [ ] Phase 1 · `src-tauri/src/core/ai/pricefetch/`, `pricing.rs`, `domain_log.rs` -- theo AD-75 Rule 1–8 và Code Map.
-- [ ] Phase 1 · `src-tauri/src/commands/aitranslate.rs`, `src-tauri/src/lib.rs` -- lệnh `ai_config_list_models(tier)` và `quick_ai_config_list_models()` (+ `_cancel`, generation state riêng), chỉ đòi endpoint và khoá khi provider cần, không đòi `model`; wire trả `{ models: [{ id, input_usd_per_million, output_usd_per_million, price_source: 'page'|'openrouter'|'bundled'|null, price_as_of, recommended }], saved_model_listed, price_status: 'read'|'unreadable'|'network_error'|'not_applicable', price_host, price_read_at }`.
-- [ ] Phase 2 · `src/config/aiProviderPresets.ts` (mới, chuyển từ `src/aiConfigState.ts:30-110`) -- bảng preset dùng chung; `model` của preset là mô hình Đề xuất -- hai mục cùng một nguồn.
-- [ ] Phase 2 · `src/config/aiconfig.ts`, `src/config/quickAiConfig.ts`, `src/aiModelListState.ts` (mới) -- wrapper IPC + guard kiểu, trạng thái danh sách theo phạm vi (`global`/`work`/`quick`), kích hoạt sau lưu khoá thành công, sau áp preset khi đã có khoá, và nút Tải lại; đổi phạm vi hoặc provider thì gỡ danh sách cũ.
-- [ ] Phase 2 · `src/AiModelPicker.vue` (mới), `src/SettingsOverlay.vue`, `src/SettingsQuickAiSection.vue`, `src/i18n/vi.json` -- component danh sách (id, giá vào/ra định dạng dấu phẩy, nhãn Đề xuất, "chưa có giá", dòng nguồn giá và giờ đọc, câu M3/M8/M9) đặt cạnh ô mô hình gõ tay; mục Dịch nhanh thay ô provider bằng hàng nút preset, ghi qua `quickAiConfigSaveFields` với hộp xác nhận như mục chính.
-- [ ] Phase 3 · test Rust: `connection_check_contract.rs` (Thử kết nối không đổi), test mới cho `is_translation_model`, ghép giá và sắp xếp, `pricefetch` allowlist + chuyển hướng + 0 lượt `fetch` khi mở Cài đặt/`ai_config_get`, bốn `parse_*` trên fixture rút gọn lưu 2026-12-12 dưới `src-tauri/tests/fixtures/pricefetch/`, fixture trang đổi giao diện ⇒ 0 hàng, giá ≤ 0 ⇒ `None`, `ipc_contract.rs` cho lệnh mới.
-- [ ] Phase 3 · vitest: `aiConfigConnectionTest.test.ts`, `quickAiConfig.test.ts`, test mới cho `aiModelListState` và `AiModelPicker` (M1–M11, kích hoạt chỉ theo thao tác, khoá Dịch nhanh tắt hết).
+- [x] Phase 1 · `src-tauri/src/core/ai/client.rs`, `ports/translation_provider.rs` -- tách lượt `GET /models` thành hàm trả `Vec<String>` id (bỏ tiền tố `models/`) và giữ giá OpenRouter khi response có `pricing`; `check_model_list` dựng lại trên nó, hành vi cũ không đổi -- một transport cho cả Thử kết nối và danh sách.
+- [x] Phase 1 · `src-tauri/src/core/ai/models.rs` (mới) -- hàm thuần `is_translation_model(id)` (bộ mẫu loại trừ: embed, tts, whisper, audio, realtime, transcribe, speech, image, dall-e, imagen, veo, sora, moderation, code, codex, coder, codestral, devstral, search, computer-use, rerank, guard, ocr) và hàm ghép danh sách: lọc, gắn giá (trang hãng → OpenRouter → bảng đóng gói kèm ngày → `None`), gắn Đề xuất, sắp xếp (Đề xuất, rồi có giá theo giá ra tăng dần, rồi chưa có giá theo tên) -- một chỗ duy nhất quyết định hiện gì.
+- [x] Phase 1 · `src-tauri/src/core/ai/pricefetch/`, `pricing.rs`, `domain_log.rs` -- theo AD-75 Rule 1–8 và Code Map.
+- [x] Phase 1 · `src-tauri/src/commands/aitranslate.rs`, `src-tauri/src/lib.rs` -- lệnh `ai_config_list_models(tier)` và `quick_ai_config_list_models()` (+ `_cancel`, generation state riêng), chỉ đòi endpoint và khoá khi provider cần, không đòi `model`; wire trả `{ models: [{ id, input_usd_per_million, output_usd_per_million, price_source: 'page'|'openrouter'|'bundled'|null, price_as_of, recommended }], saved_model_listed, price_status: 'read'|'unreadable'|'network_error'|'not_applicable', price_host, price_read_at }`.
+- [x] Phase 2 · `src/config/aiProviderPresets.ts` (mới, chuyển từ `src/aiConfigState.ts:30-110`) -- bảng preset dùng chung; `model` của preset là mô hình Đề xuất -- hai mục cùng một nguồn.
+- [x] Phase 2 · `src/config/aiconfig.ts`, `src/config/quickAiConfig.ts`, `src/aiModelListState.ts` (mới) -- wrapper IPC + guard kiểu, trạng thái danh sách theo phạm vi (`global`/`work`/`quick`), kích hoạt sau lưu khoá thành công, sau áp preset khi đã có khoá, và nút Tải lại; đổi phạm vi hoặc provider thì gỡ danh sách cũ.
+- [x] Phase 2 · `src/AiModelPicker.vue` (mới), `src/SettingsOverlay.vue`, `src/SettingsQuickAiSection.vue`, `src/i18n/vi.json` -- component danh sách (id, giá vào/ra định dạng dấu phẩy, nhãn Đề xuất, "chưa có giá", dòng nguồn giá và giờ đọc, câu M3/M8/M9) đặt cạnh ô mô hình gõ tay; mục Dịch nhanh thay ô provider bằng hàng nút preset, ghi qua `quickAiConfigSaveFields` với hộp xác nhận như mục chính.
+- [x] Phase 3 · test Rust: `connection_check_contract.rs` (Thử kết nối không đổi), test mới cho `is_translation_model`, ghép giá và sắp xếp, `pricefetch` allowlist + chuyển hướng + 0 lượt `fetch` khi mở Cài đặt/`ai_config_get`, bốn `parse_*` trên fixture rút gọn lưu 2026-12-12 dưới `src-tauri/tests/fixtures/pricefetch/`, fixture trang đổi giao diện ⇒ 0 hàng, giá ≤ 0 ⇒ `None`, `ipc_contract.rs` cho lệnh mới.
+- [x] Phase 3 · vitest: `aiConfigConnectionTest.test.ts`, `quickAiConfig.test.ts`, test mới cho `aiModelListState` và `AiModelPicker` (M1–M11, kích hoạt chỉ theo thao tác, khoá Dịch nhanh tắt hết).
 
 **Acceptance Criteria:**
 - WHEN người dùng mở Cài đặt, the system shall gọi 0 lượt `GET /models` và 0 lượt `pricefetch`.
@@ -98,9 +99,32 @@ Chia bốn phase theo AGENTS.md, mỗi phase một agent mới, bàn giao qua `h
 
 ## Implementation Notes
 
+- Trang giá Gemini và xAI chuyển hướng (`ai.google.dev` → `aistudio.google.com/docs/pricing`, `docs.x.ai` → `docs.grok.com/developers/models`); số đo gốc của AD-75 dùng `curl -L` nên không thấy. Ice chọn gọi thẳng URL đích; AD-75 Rule 2 có dòng 🔵.
+- Lệnh liệt kê tách khỏi Thử kết nối nhưng chung transport `GET /models`; trait `ModelListing` riêng để fake của `ConnectionCheck` không đổi.
+- Giá OpenAI nằm trong JSON `props` của `astro-island` `TextTokenPricingTables`; Gemini nhúng nguồn Markdoc; xAI tính theo đơn vị $0,0001/1M token; Anthropic suy id từ tên hiển thị nên id đời cũ không có hàng.
+- `saved_model_listed` là `null` khi chưa lưu mô hình và tính trên danh sách ĐÃ lọc; `price_read_at` là epoch ms.
+- Sau review F4, chọn nhà cung cấp cần khoá không tự tải danh sách (Ice); chỉ Ollama/LM Studio tự tải khi chọn.
+- Hàng `gemini-3.8-flash` của bảng đóng gói dùng giá từ 2027-01-01 (1,50/7,50) theo chính trang Google, để dòng chi phí không báo thấp hơn hoá đơn.
+- Viền đánh dấu mô hình đang chọn trong danh sách bị bỏ vì `controls-adoption.test.ts`; chỉ còn `aria-pressed`.
+- Ba sàn của cổng ranh giới nâng theo số tệp mới (`convention_boundary`, `segment_boundary`, `dict_boundary`), cùng `HANDLER_ATTR_FLOOR` của `check-commands.mjs`.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Lượt 1 (quick, 2026-12-12): 12 phát hiện — high 0 · medium 5 · low 5 · false 0 · maybe-false 1 (+1 reject low).
+- F1 medium · patch — `pricefetch::fetch` gắn allowlist bằng closure `matches_page(vendor, …)` nhưng không test nào gọi `fetch` hay quét nó; đổi closure thành `|_| true` vẫn xanh (AC4). Sửa: test quét dòng mã của `fetch`.
+- F2 medium · patch — `run_model_list` trả `Cancelled` bỏ `price_log`, `run_model_list_wire` trả `Vec::new()`; hop đã kết nối mất khỏi nhật ký (AD-75 Rule 8).
+- F3 medium · patch — `clearAiConfigOverride`/`clearAllAiConfigOverrides` (`src/aiConfigState.ts:428,717`) không gỡ danh sách khi xoá ghi đè `provider`/`endpoint`; danh sách của endpoint cũ còn hiện.
+- F4 medium · intent_gap → Ice quyết 2026-12-12: bỏ tự tải khi chọn nhà cung cấp cần khoá, giữ phần mã còn lại (không revert) — áp preset khi đã có khoá tự tải danh sách, gửi khoá đang lưu (có thể của hãng khác) tới endpoint mới ngay lập tức; trigger này nằm trong khối frozen ("chọn nhà cung cấp khi đã có khoá").
+- F5 low · reject — Ollama/LM Studio tự tải khi chọn: vẫn là cú bấm (AD-15), đọc "khi đã có khoá" là "khi đủ điều kiện"; bản sao `LOCAL_PROVIDERS` lệch được nhưng sửa cần thêm trường wire.
+- F6 low · patch — hộp xác nhận preset Dịch nhanh còn mở và bấm Áp dụng không có tác dụng sau khi chuyển sang tầng Work; `watch(quickAiConfigLocked)` có sẵn chỉ cần huỷ hộp.
+- F7 low · reject — `applyQuickAiPreset`/`pickQuickAiModel` không đi qua `inFlightSave`; cần blur-commit chen giữa một lượt await, hiếm, sửa thêm cơ chế xếp hàng.
+- F8 low · patch — mô hình Đề xuất khai hai nơi (`models.rs` `recommended_model`, `aiProviderPresets.ts` `model`), không test nào buộc hai bên khớp.
+- F9 medium · patch — hàng `gemini-3.8-flash` 0.75/3.75 là giá khuyến mại; fixture trang Gemini ghi "$1.50 / $7.50 starting January 1, 2027"; từ 2027-01-01 dòng chi phí tính thấp hơn hoá đơn. Sửa: dùng giá 2027 (thừa hơn thiếu).
+- F10 low · patch — chú thích mới trong `pricing.rs` và `models.rs` mang ngày, tên người, nguồn đo, viết tiếng Việt; trái luật chú thích của AGENTS.md.
+- F11 low · patch — `saved_model_listed` tính trên danh sách chưa lọc; mô hình đang lưu bị bộ lọc loại (vd `*-codex`) báo `true`, không có câu M3 lẫn hàng.
+- F12 maybe-false · reject — khác chữ hoa/`:latest` ở id Đề xuất: reviewer không thấy ca thật; nếu có chỉ là low.
 
 ## Design Notes
 
@@ -113,7 +137,7 @@ Chia bốn phase theo AGENTS.md, mỗi phase một agent mới, bàn giao qua `h
 
 **Commands:**
 - `npm run build && cd src-tauri && cargo test --test connection_check_contract --test ipc_contract --test webimport_boundary` -- xanh; Thử kết nối không đổi.
-- `cd src-tauri && cargo test --lib core::ai` -- xanh (lọc, ghép giá, `pricefetch`, `parse_*`).
+- `cd src-tauri && cargo test --test model_list_contract --test pricefetch_contract --test ai_boundary` -- xanh (lọc, ghép giá, `pricefetch`, `parse_*`; test nằm ở hai binary tích hợp, không ở `--lib`).
 - `npx vitest run tests/frontend/aiConfigConnectionTest.test.ts tests/frontend/quickAiConfig.test.ts` và các tệp vitest mới -- xanh.
 - Đủ bộ một lần cuối Phase 3 (lý do: `lib.rs`) -- xanh.
 

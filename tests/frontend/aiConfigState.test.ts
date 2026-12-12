@@ -35,6 +35,8 @@ vi.mock('../../src/config/aiconfig', () => ({
   aiConfigDeleteKey: (...args: unknown[]) => aiConfigDeleteKeyMock(...args),
   aiConfigTestConnection: vi.fn(),
   aiConfigTestConnectionCancel: vi.fn(),
+  aiConfigListModels: vi.fn(async () => ({ outcome: null, error: null })),
+  aiConfigListModelsCancel: vi.fn(),
 }))
 
 /** Nạp lại module mỗi ca — state là module-level singleton, cùng lý do `freshState` của

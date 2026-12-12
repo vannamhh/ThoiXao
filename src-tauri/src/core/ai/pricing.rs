@@ -1,33 +1,14 @@
-//! Bảng giá BUNDLED, keyed theo model id — Story 4.11 (Quyết định Ice, 2026-09-22).
+//! Bundled price table keyed by model id: the fallback of the model list and the only source of
+//! the post-translation cost line. Never touches the network; a listed price that changes makes a
+//! row silently wrong until edited, so every row is dated by [`PRICES_AS_OF`].
 //!
-//! ─────────────────────────────────────────────────────────────────────────────
-//! 🔴 KHÔNG BAO GIỜ FETCH, KHÔNG BAO GIỜ ĐOÁN — bảng CÓ NGÀY, để một hàng cũ LỘ RA
-//! ─────────────────────────────────────────────────────────────────────────────
-//! `AD-15`/`SPEC.md:69` đóng cứng đúng BA điểm ra mạng app-wide; bảng giá không phải điểm
-//! thứ tư — nó là một `const` biên dịch cùng nhị phân, không một request nào rời máy để đọc
-//! nó. Mỗi hàng mang [`PRICES_AS_OF`] — không một cơ chế "tự cập nhật" nào ở đây; một giá
-//! niêm yết đổi thì hàng này lặng lẽ SAI cho tới khi ai đó sửa lại bằng tay, và đó là lý do
-//! ngày phải đứng CẠNH số, không phải trong log commit.
-//!
-//! ─────────────────────────────────────────────────────────────────────────────
-//! ⚠️ MỘT ID TRÙNG TÊN KHÔNG CÓ NGHĨA LÀ CÙNG MỘT MÔ HÌNH
-//! ─────────────────────────────────────────────────────────────────────────────
-//! Bảng khoá THEO TÊN, không theo bất kỳ dấu hiệu cục bộ/đám mây nào (`provider` là chuỗi tự
-//! do, FR66 cố ý cho cục bộ VÀ đám mây cùng một đường cấu hình) — một mô hình cục bộ hay một
-//! proxy trả lời đúng một id đã niêm yết SẼ bị tính tiền như thể nó là bản đám mây thật. Đây
-//! là giới hạn đã CHẤP NHẬN (I/O Matrix spec 4.11 "Model id collides with a table row"), không
-//! phải một lỗi cần vá bằng cách dò `localhost` — dò như vậy sai cho một mô hình tự host trên
-//! LAN và mở một bộ phân biệt FR66 cố ý không có.
-//!
-//! Không tokenizer, không đếm cục bộ ở đây (§Never spec 4.11) — module này chỉ NHÂN hai số đã
-//! có sẵn (token đếm được từ provider) với một hằng số đã niêm yết, không tự suy ra token nào.
-//!
-//! Nguồn giá: `https://claude.com/pricing` (Anthropic), đọc trực tiếp lúc dựng story này.
+//! The table is keyed by name only, so a local model answering to a listed id is priced as the
+//! cloud one; accepted, do not probe `localhost` to tell them apart.
 
 /// Ngày mọi giá dưới đây được đọc từ trang niêm yết của nhà cung cấp — xem doc-comment đầu
 /// tệp. Một test đọc hằng số này (`ai_translate_contract.rs`) để một hàng giá không âm thầm
 /// trở thành cũ mà không ai thấy.
-pub const PRICES_AS_OF: &str = "2026-09-22";
+pub const PRICES_AS_OF: &str = "2026-12-12";
 
 /// Một hàng của bảng giá — giá niêm yết trên MỘT TRIỆU token, tách input/output vì hai chiều
 /// hầu như luôn khác giá nhau ở mọi nhà cung cấp tương thích OpenAI.
@@ -37,18 +18,52 @@ struct PriceRow {
     output_usd_per_million_tokens: f64,
 }
 
-/// Bảng giá BUNDLED — chỉ những id kho này đã tự đặt tên hôm nay (`claude-sonnet-5`, mô hình
-/// đứng sau CHÍNH agent đã viết story này). Một id cục bộ (`qwen2.5:14b`, `llama3` —
-/// `aiconfig_contract.rs`) CỐ Ý vắng mặt: đó là quy tắc "mô hình cục bộ" (xem doc-comment
-/// [`estimate_cost_usd`]), không một khoảng trống quên điền.
-///
-/// Giá đọc từ `https://claude.com/pricing`, ngày [`PRICES_AS_OF`]: Sonnet 5 — $2/triệu token
-/// đầu vào, $10/triệu token đầu ra.
-const PRICE_TABLE: &[PriceRow] = &[PriceRow {
-    model_id: "claude-sonnet-5",
-    input_usd_per_million_tokens: 2.0,
-    output_usd_per_million_tokens: 10.0,
-}];
+/// USD per million tokens. A local id (`qwen2.5:14b`, `llama3`) is absent on purpose.
+/// `gemini-3.8-flash` carries the post-promotion price so the cost line never under-reports.
+const PRICE_TABLE: &[PriceRow] = &[
+    PriceRow {
+        model_id: "claude-sonnet-5",
+        input_usd_per_million_tokens: 2.0,
+        output_usd_per_million_tokens: 10.0,
+    },
+    PriceRow {
+        model_id: "claude-sonnet-5-5",
+        input_usd_per_million_tokens: 2.0,
+        output_usd_per_million_tokens: 10.0,
+    },
+    PriceRow {
+        model_id: "gpt-6.1-sol",
+        input_usd_per_million_tokens: 2.0,
+        output_usd_per_million_tokens: 10.0,
+    },
+    PriceRow {
+        model_id: "gemini-3.8-flash",
+        input_usd_per_million_tokens: 1.5,
+        output_usd_per_million_tokens: 7.5,
+    },
+    PriceRow {
+        model_id: "grok-4.7",
+        input_usd_per_million_tokens: 2.0,
+        output_usd_per_million_tokens: 6.0,
+    },
+    PriceRow {
+        model_id: "mistral-large-latest",
+        input_usd_per_million_tokens: 0.5,
+        output_usd_per_million_tokens: 1.5,
+    },
+];
+
+pub fn bundled_price(model_id: &str) -> Option<(f64, f64)> {
+    PRICE_TABLE
+        .iter()
+        .find(|r| r.model_id == model_id)
+        .map(|r| {
+            (
+                r.input_usd_per_million_tokens,
+                r.output_usd_per_million_tokens,
+            )
+        })
+}
 
 /// `(model_id, số token vào, số token ra) -> Option<chi phí USD>` — HÀM THUẦN, không I/O nào.
 /// Nhận hai số token TRẦN (không nhận `TranslateUsage` trọn vẹn — kiểu đó, khai ở

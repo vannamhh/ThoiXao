@@ -131,6 +131,14 @@ describe('groupDomainLogEntries — gộp bản ghi THÔ theo (domain, kind, tie
 })
 
 describe('domainLogKindLabelKey / domainLogReasonKey / domainLogOutcomeLabelKey — khoá LITERAL, khuôn cleanupTierLabelKey', () => {
+  it('price_table có nhãn và lý do riêng, không mượn lý do của một đường dẫn dán', async () => {
+    const { state } = await freshState()
+    expect(state.domainLogKindLabelKey('price_table')).toBe('settings.privacy.kind_price_table')
+    expect(state.domainLogReasonKey('tier1', 'price_table')).toBe('settings.privacy.reason_price_table')
+    expect(state.domainLogReasonKey('tier1', 'page')).toBe(state.domainLogReasonKey('tier1'))
+    expect(state.domainLogReasonKey('tier1', 'price_table')).not.toBe(state.domainLogReasonKey('tier1'))
+  })
+
   it('hai kind ra hai khoá khác nhau, đều khác rỗng', async () => {
     const { state } = await freshState()
     expect(state.domainLogKindLabelKey('page')).not.toBe(state.domainLogKindLabelKey('image'))

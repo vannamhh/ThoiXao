@@ -1438,6 +1438,10 @@ pub fn run() {
             crate::commands::aitranslate::wire::quick_ai_config_test_connection_cancel,
             crate::commands::aitranslate::wire::ai_config_test_connection,
             crate::commands::aitranslate::wire::ai_config_test_connection_cancel,
+            crate::commands::aitranslate::wire::ai_config_list_models,
+            crate::commands::aitranslate::wire::ai_config_list_models_cancel,
+            crate::commands::aitranslate::wire::quick_ai_config_list_models,
+            crate::commands::aitranslate::wire::quick_ai_config_list_models_cancel,
             crate::commands::update::wire::update_check,
             crate::commands::update::wire::update_download,
             crate::commands::update::wire::update_install,
@@ -1892,6 +1896,8 @@ fn open_work_slot(app: &tauri::App) {
     app.manage(crate::commands::aitranslate::AiTranslateGeneration::default());
     app.manage(crate::commands::aitranslate::ConnectionCheckGeneration::default());
     app.manage(crate::commands::aitranslate::QuickConnectionCheckGeneration::default());
+    app.manage(crate::commands::aitranslate::ModelListGeneration::default());
+    app.manage(crate::commands::aitranslate::QuickModelListGeneration::default());
     app.manage(crate::commands::aitranslate::QuickTranslateGeneration::default());
     app.manage(crate::commands::proofread::ProofreadGeneration::default());
     app.manage(crate::commands::convention::ConventionMatcherState::default());

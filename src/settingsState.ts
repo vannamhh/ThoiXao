@@ -164,12 +164,15 @@ export function domainLogKindLabelKey(kind: DomainLogEntryWire['kind']): string 
       return 'settings.privacy.kind_page'
     case 'image':
       return 'settings.privacy.kind_image'
+    case 'price_table':
+      return 'settings.privacy.kind_price_table'
   }
 }
 
 /** Khoá i18n của cột "Vì sao được phép" (hoặc vì sao TỪ CHỐI khi `tier === 'denied'`) —
  * literal. UX-DR42: "mỗi hàng ghi vì sao được phép". */
-export function domainLogReasonKey(tier: DomainLogEntryWire['tier']): string {
+export function domainLogReasonKey(tier: DomainLogEntryWire['tier'], kind?: DomainLogEntryWire['kind']): string {
+  if (kind === 'price_table') return 'settings.privacy.reason_price_table'
   switch (tier) {
     case 'tier1':
       return 'settings.privacy.reason_tier1'

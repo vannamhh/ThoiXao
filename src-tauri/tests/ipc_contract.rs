@@ -2308,6 +2308,35 @@ fn the_aiconfig_key_wires_are_registered() {
 }
 
 #[test]
+fn the_model_list_wires_are_registered() {
+    let lib_rs = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("src")
+        .join("lib.rs");
+    let lib_src = fs::read_to_string(&lib_rs)
+        .unwrap_or_else(|err| panic!("khong doc duoc {}: {err}", lib_rs.display()));
+
+    for wire in [
+        "crate::commands::aitranslate::wire::ai_config_list_models,",
+        "crate::commands::aitranslate::wire::ai_config_list_models_cancel,",
+        "crate::commands::aitranslate::wire::quick_ai_config_list_models,",
+        "crate::commands::aitranslate::wire::quick_ai_config_list_models_cancel,",
+    ] {
+        assert!(
+            lib_src.contains(wire),
+            "`{wire}` phai co mat trong generate_handler! cua lib.rs. Thieu no thi danh sach mo \
+             hinh tra \"command not found\" tren mot ban dung that."
+        );
+    }
+    for state in ["ModelListGeneration", "QuickModelListGeneration"] {
+        assert!(
+            lib_src.contains(&format!("aitranslate::{state}::default()")),
+            "`{state}` phai duoc `manage` trong lib.rs, neu khong lenh liet ke mo hinh tra loi \
+             noi bo ngay lan goi dau."
+        );
+    }
+}
+
+#[test]
 fn the_connection_check_and_shortcut_file_wires_are_registered() {
     let lib_rs = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("src")

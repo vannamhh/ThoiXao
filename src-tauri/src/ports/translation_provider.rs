@@ -217,3 +217,44 @@ pub trait ConnectionCheck {
         should_cancel: &dyn Fn() -> bool,
     ) -> Result<ConnectionCheckOutcome, Self::Error>;
 }
+
+/// One model list request: only an endpoint, plus a key when the provider needs one. No model.
+/// Not `Debug` for the same reason as [`TranslateRequest`].
+pub struct ModelListRequest<'a> {
+    pub endpoint: &'a str,
+    pub api_key: Option<&'a str>,
+}
+
+/// A model id from `GET {endpoint}/models` (a leading `models/` removed), with the per-million
+/// USD price the response itself carries (OpenRouter), `None` when it carries none or not above
+/// zero.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ListedModel {
+    pub id: String,
+    pub input_usd_per_million: Option<f64>,
+    pub output_usd_per_million: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ModelListOutcome {
+    Listed(Vec<ListedModel>),
+    Cancelled,
+}
+
+/// Lists the models behind [`TranslationProvider`]'s endpoint. Shares its transport with
+/// [`ConnectionCheck`] but answers without needing a saved model.
+pub trait ModelListing {
+    type Error: std::error::Error;
+
+    /// Never retries. `should_cancel` is asked between the phases of the call; the whole call is
+    /// also bounded by a fixed timeout.
+    #[expect(
+        async_fn_in_trait,
+        reason = "driven by `block_on` inside `spawn_blocking`, like `translate`"
+    )]
+    async fn list_models(
+        &self,
+        request: ModelListRequest<'_>,
+        should_cancel: &dyn Fn() -> bool,
+    ) -> Result<ModelListOutcome, Self::Error>;
+}

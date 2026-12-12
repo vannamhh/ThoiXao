@@ -31,6 +31,8 @@ import {
   commitAiConfigField,
   runAiConfigTest,
   selectAiConfigProvider,
+  pickAiConfigModel,
+  reloadAiConfigModelList,
   aiConfigPresetConfirm,
   aiConfigFieldWire,
   aiConfigViewTier,
@@ -65,6 +67,7 @@ import { dispatch } from './commands'
 import { focusReturnTargetOnOpen } from './commands/focus'
 import { cancelCapture, captureIsArmed, shortcutDisplayFor, unboundShortcutIds, shortcutTotalCount } from './config/shortcutsState'
 import SettingsQuickAiSection from './SettingsQuickAiSection.vue'
+import AiModelPicker from './AiModelPicker.vue'
 import SettingsGenreSection from './SettingsGenreSection.vue'
 import SettingsGlossarySection from './SettingsGlossarySection.vue'
 import SettingsShortcutsSection from './SettingsShortcutsSection.vue'
@@ -240,6 +243,14 @@ function onCommitAiConfigField(field: AiConfigField): void {
 
 function onSelectAiProvider(provider: (typeof AI_PROVIDERS)[number]): void {
   void selectAiConfigProvider(provider)
+}
+
+function onPickAiModel(id: string): void {
+  void pickAiConfigModel(id)
+}
+
+function onReloadAiModels(): void {
+  void reloadAiConfigModelList()
 }
 
 function onRunAiConfigTest(): void {
@@ -558,6 +569,15 @@ function onDeleteAiConfigKey(): void {
                     {{ tError(aiConfigSaveErrorFor(field)!) }}
                   </p>
                 </form>
+
+                <AiModelPicker
+                  v-if="field === 'model'"
+                  :scope="aiConfigViewTier"
+                  :saved-model="aiConfigValueAtViewTier('model')"
+                  :disabled="aiConfigIsSaving('model')"
+                  @pick="onPickAiModel"
+                  @reload="onReloadAiModels"
+                />
 
                 <form
                   v-if="aiConfigViewTier === 'work' && aiConfigFieldWire(field)?.tier === 'work'"
@@ -902,7 +922,7 @@ function onDeleteAiConfigKey(): void {
                     <td>
                       <span class="set-tag">{{ t(domainLogKindLabelKey(row.kind)) }}</span>
                     </td>
-                    <td>{{ t(domainLogReasonKey(row.tier)) }}</td>
+                    <td>{{ t(domainLogReasonKey(row.tier, row.kind)) }}</td>
                     <!--
                       Story 6.11, mục A (vòng rà đối kháng 3 lớp) — cột MỚI, tách khỏi "Vì sao
                       được phép" (`tier`): một chặng ĐÃ được phép còn có thể tải xong hay

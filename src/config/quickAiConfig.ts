@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import type { IpcError } from '../i18n'
-import type { AiConfigTestOutcome, AiNotReadyReason } from './aiconfig'
+import { isAiModelListOutcome } from './aiconfig'
+import type { AiConfigTestOutcome, AiModelListOutcome, AiNotReadyReason } from './aiconfig'
 
 export type QuickAiConfigField = 'quick_provider' | 'quick_endpoint' | 'quick_model'
 export type QuickAiConfigSource = 'dedicated' | 'main_global' | 'incomplete'
@@ -21,6 +22,8 @@ const CMD_SAVE_KEY = 'quick_ai_config_save_key'
 const CMD_DELETE_KEY = 'quick_ai_config_delete_key'
 const CMD_TEST_CONNECTION = 'quick_ai_config_test_connection'
 const CMD_TEST_CANCEL = 'quick_ai_config_test_connection_cancel'
+const CMD_LIST_MODELS = 'quick_ai_config_list_models'
+const CMD_LIST_MODELS_CANCEL = 'quick_ai_config_list_models_cancel'
 
 const UNKNOWN: IpcError = { code: 'ipc.unknown', message_key: 'err.unknown', params: {}, retryable: false }
 const FIELDS = ['quick_provider', 'quick_endpoint', 'quick_model'] as const
@@ -107,6 +110,24 @@ export async function quickAiConfigTestConnectionCancel(): Promise<IpcError | nu
 export async function quickAiConfigSetAuto(enabled: boolean): Promise<IpcError | null> {
   try {
     await invoke(CMD_SET_AUTO, { tier: 'global', enabled })
+    return null
+  } catch (err) {
+    return ipcError(err)
+  }
+}
+
+export async function quickAiConfigListModels(): Promise<{ outcome: AiModelListOutcome | null; error: IpcError | null }> {
+  try {
+    const value = await invoke<unknown>(CMD_LIST_MODELS)
+    return isAiModelListOutcome(value) ? { outcome: value, error: null } : { outcome: null, error: UNKNOWN }
+  } catch (err) {
+    return { outcome: null, error: ipcError(err) }
+  }
+}
+
+export async function quickAiConfigListModelsCancel(): Promise<IpcError | null> {
+  try {
+    await invoke(CMD_LIST_MODELS_CANCEL)
     return null
   } catch (err) {
     return ipcError(err)

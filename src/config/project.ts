@@ -1614,7 +1614,7 @@ const DOMAIN_LOG_OUTCOMES: readonly DomainLogOutcomeWire[] = [
 export type DomainLogEntryWire = {
   at_epoch_ms: number
   domain: string
-  kind: 'page' | 'image'
+  kind: 'page' | 'image' | 'price_table'
   allowed: boolean
   tier: 'tier1' | 'tier2' | 'denied'
   /** 🔵 THÊM 2026-09-09 (Story 6.11, mục A) — xem [`DomainLogOutcomeWire`]. */
@@ -1631,7 +1631,7 @@ function isDomainLogEntryWireCoreShape(value: unknown): value is Omit<DomainLogE
   return (
     typeof v.at_epoch_ms === 'number' &&
     typeof v.domain === 'string' &&
-    (v.kind === 'page' || v.kind === 'image') &&
+    (v.kind === 'page' || v.kind === 'image' || v.kind === 'price_table') &&
     typeof v.allowed === 'boolean' &&
     (v.tier === 'tier1' || v.tier === 'tier2' || v.tier === 'denied')
   )

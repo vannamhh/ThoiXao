@@ -60,6 +60,9 @@ use std::collections::BTreeSet;
 pub enum ResourceKind {
     Page,
     Image,
+    /// A model price page read by `core::ai::pricefetch` (AD-75). Logged here, never fetched
+    /// through [`Allowlist`]: the import allowlist denies it.
+    PriceTable,
 }
 
 /// Tầng đã CẤP PHÉP một lời gọi — trả về CÙNG quyết định `Allowed`, để nhật ký domain
@@ -135,6 +138,7 @@ impl Allowlist {
                     AllowlistDecision::Denied
                 }
             }
+            ResourceKind::PriceTable => AllowlistDecision::Denied,
         }
     }
 }

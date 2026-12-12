@@ -2563,6 +2563,11 @@ const HANDLER_TABLE = {
   'src/SettingsOverlay.vue::onCommitAiConfigField': { nonCommand: R_SUBMIT_DIRECT },
   'src/SettingsOverlay.vue::onSelectAiConfigTier': { nonCommand: R_SUBMIT_DIRECT },
   'src/SettingsOverlay.vue::onSelectAiProvider': { nonCommand: R_SUBMIT_DIRECT },
+  'src/AiModelPicker.vue::onPick': { nonCommand: R_SUBMIT_DIRECT },
+  'src/AiModelPicker.vue::onReload': { nonCommand: R_SUBMIT_DIRECT },
+  'src/SettingsQuickAiSection.vue::onSelectProvider': { nonCommand: R_SUBMIT_DIRECT },
+  'src/SettingsQuickAiSection.vue::onApplyPreset': { nonCommand: R_SUBMIT_DIRECT },
+  'src/SettingsQuickAiSection.vue::onCancelPreset': { nonCommand: R_SUBMIT_DIRECT },
   'src/SettingsOverlay.vue::onSelectAiChip': { nonCommand: R_SUBMIT_DIRECT },
   'src/SettingsOverlay.vue::onRunAiConfigTest': { nonCommand: R_SUBMIT_DIRECT },
   'src/SettingsOverlay.vue::onCancelAiConfigTest': { nonCommand: R_SUBMIT_DIRECT },
@@ -2932,7 +2937,7 @@ for (const tableKey of danglingHandlerKeys(HANDLER_TABLE, seenHandlerKeys)) {
 }
 
 // Population floor, same reasoning as CLICK_FLOOR: an empty scan must not read as a pass.
-const HANDLER_ATTR_FLOOR = 206
+const HANDLER_ATTR_FLOOR = 221
 {
   const v = judgeFloor(
     HANDLER_ATTR_FLOOR,

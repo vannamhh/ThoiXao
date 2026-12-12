@@ -45,6 +45,8 @@
 
 pub mod batch;
 pub mod client;
+pub mod models;
+pub mod pricefetch;
 pub mod pricing;
 pub mod proofread;
 pub mod rag;

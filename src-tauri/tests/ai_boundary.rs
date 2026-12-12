@@ -63,7 +63,7 @@ use boundary_scan::{code_lines, rel_posix, src_root};
 const AI_DIR: &str = "core/ai";
 
 /// Số tệp `.rs` tối thiểu dưới `core/ai/**` để phép quét là thật.
-const AI_FLOOR: usize = 6;
+const AI_FLOOR: usize = 9;
 
 /// Số tệp `.rs` tối thiểu dưới `src-tauri/src/**` để phép đếm toàn cây là thật.
 const SRC_RS_FLOOR: usize = 144;
@@ -553,6 +553,59 @@ fn line_is_the_approved_ai_batch_import_in_command_file(rel: &str, code: &str) -
         && code.contains(AI_TRANSLATE_BATCH_MARKER)
 }
 
+/// Third import prefix of the translate seam: the model list facade (AD-75). It re-exports the
+/// price-page types, so the command layer never names `core::ai::pricefetch` or `pricing`.
+const AI_TRANSLATE_MODELS_MARKER: &str = "crate::core::ai::models::";
+
+const ALLOWED_AI_MODELS_NAMES_IN_COMMAND_SEAM: [&str; 9] = [
+    "LivePricePages",
+    "ModelListResult",
+    "ModelListRun",
+    "PRICES_AS_OF",
+    "PriceFetchLog",
+    "PriceFetchOutcome",
+    "PricePageReader",
+    "PriceSource",
+    "PriceStatus",
+];
+
+fn line_is_the_approved_ai_models_import_in_command_file(rel: &str, code: &str) -> bool {
+    is_the_approved_ai_translate_command_file(rel) && code.contains(AI_TRANSLATE_MODELS_MARKER)
+}
+
+#[test]
+fn commands_aitranslate_rs_names_nothing_beyond_the_allowed_ai_models_surface() {
+    let files = all_rust_sources();
+    let Some((_, text)) = files
+        .iter()
+        .find(|(rel, _)| is_the_approved_ai_translate_command_file(rel))
+    else {
+        panic!("`{AI_TRANSLATE_SEAM_COMMAND_FILE}` is missing from the scanned tree");
+    };
+    let mut names = names_after_anchor(&joined_code(text), AI_TRANSLATE_MODELS_MARKER);
+    assert!(
+        !names.is_empty(),
+        "the scan found no `core::ai::models` name in `{AI_TRANSLATE_SEAM_COMMAND_FILE}`: a blind scan, not a clean tree"
+    );
+    names.retain(|name| name != "run_model_list");
+    let violations: Vec<&String> = names
+        .iter()
+        .filter(|name| !ALLOWED_AI_MODELS_NAMES_IN_COMMAND_SEAM.contains(&name.as_str()))
+        .collect();
+    assert!(
+        violations.is_empty(),
+        "names outside {ALLOWED_AI_MODELS_NAMES_IN_COMMAND_SEAM:?} (plus `run_model_list`) taken from `core::ai::models`: {violations:?}"
+    );
+}
+
+#[test]
+fn the_models_names_scan_catches_a_seeded_forbidden_name() {
+    let seeded = "use crate::core::ai::models::{LivePricePages, assemble_model_list};\n";
+    let names = names_after_anchor(&joined_code(seeded), AI_TRANSLATE_MODELS_MARKER);
+    assert_eq!(names, vec!["LivePricePages", "assemble_model_list"]);
+    assert!(!ALLOWED_AI_MODELS_NAMES_IN_COMMAND_SEAM.contains(&"assemble_model_list"));
+}
+
 #[test]
 fn commands_aiprompt_rs_names_nothing_beyond_the_allowed_ai_batch_surface() {
     let files = all_rust_sources();
@@ -989,6 +1042,14 @@ fn no_file_outside_core_ai_names_a_bare_dependency_on_the_ai_module() {
             if line_is_the_approved_ai_batch_import_in_command_file(rel, &code) {
                 let remainder =
                     line_with_marker_occurrences_removed(&code, AI_TRANSLATE_BATCH_MARKER);
+                if let Some(needle) = line_names_a_forbidden_ai_dependency(&remainder) {
+                    violations.push(format!("{rel}:{line}  {needle}  |  {code}"));
+                }
+                continue;
+            }
+            if line_is_the_approved_ai_models_import_in_command_file(rel, &code) {
+                let remainder =
+                    line_with_marker_occurrences_removed(&code, AI_TRANSLATE_MODELS_MARKER);
                 if let Some(needle) = line_names_a_forbidden_ai_dependency(&remainder) {
                     violations.push(format!("{rel}:{line}  {needle}  |  {code}"));
                 }

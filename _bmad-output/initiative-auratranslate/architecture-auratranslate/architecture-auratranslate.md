@@ -2281,6 +2281,8 @@ graph TD
 - **Rule:**
   1. **Chỗ đặt.** `core/ai/pricefetch/`, module Rust thường, không trait hoá; AD-2 vẫn ba port. `fetch` chỉ chạm mạng; mỗi hãng một hàm thuần `parse_<hãng>` chỉ đọc byte, ra danh sách `(model_id, USD vào, USD ra)` cho 1M token. Dùng `reqwest` và crate đã có trong §Stack, không thêm phụ thuộc.
   2. **Allowlist cố định lúc build**, mỗi hãng một cặp `(host, path)`: `platform.claude.com/docs/en/about-claude/pricing`, `developers.openai.com/api/docs/pricing`, `ai.google.dev/gemini-api/docs/pricing`, `docs.x.ai/docs/models`. Chuyển hướng ra ngoài cặp ⇒ từ chối. Không gửi khoá API, cookie hay dữ liệu Tác phẩm; User-Agent là tên chung. Trần 10 s và 4 MiB.
+
+     🔵 2026-12-12: hai cặp Gemini và xAI ở trên là URL đã chuyển hướng: `ai.google.dev/gemini-api/docs/pricing` trả 301 sang `aistudio.google.com/docs/pricing`, `docs.x.ai/docs/models` trả 301 rồi 308 tới `docs.grok.com/developers/models`. Số đo gốc dùng `curl -L` nên không thấy. Ice chọn gọi thẳng URL đích: allowlist nay là `aistudio.google.com/docs/pricing` và `docs.grok.com/developers/models`; luật từ chối chuyển hướng giữ nguyên.
   3. **OpenRouter** lấy giá từ chính response `/models` ở điểm (1), không gọi thêm. **Mistral** không đọc trang (giá do JavaScript vẽ) và dùng bảng đóng gói. Ollama, LM Studio, Endpoint khác không có giá.
   4. **Chỉ theo cú bấm:** một lượt đọc giá cho mỗi lần người dùng tải danh sách mô hình. Mở Cài đặt, `ai_config_get` hay mở Tác phẩm không gọi `fetch`. Không làm mới định kỳ.
   5. **Đọc trượt phải hiện ra.** Mô hình không có trên trang ⇒ "chưa có giá". Bộ đọc ra 0 hàng cho cả trang ⇒ câu riêng "Không đọc được bảng giá của <hãng>", khác lỗi mạng. Giá ≤ 0 hoặc không phải số ⇒ `None`. Không chỗ nào hiện 0 thay cho "không biết".

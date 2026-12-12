@@ -57,8 +57,9 @@
 //! khoá đã lộ, không nhắm kiểu lỗi của module này.
 
 use crate::ports::translation_provider::{
-    ConnectionCheck, ConnectionCheckOutcome, ConnectionCheckRequest, TranslateOutcome,
-    TranslateRequest, TranslateUsage, TranslationProvider,
+    ConnectionCheck, ConnectionCheckOutcome, ConnectionCheckRequest, ListedModel, ModelListOutcome,
+    ModelListRequest, ModelListing, TranslateOutcome, TranslateRequest, TranslateUsage,
+    TranslationProvider,
 };
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
@@ -632,6 +633,58 @@ struct ModelList {
 #[derive(Deserialize)]
 struct ModelEntry {
     id: String,
+    #[serde(default)]
+    pricing: Option<ModelEntryPricing>,
+}
+
+#[derive(Deserialize)]
+struct ModelEntryPricing {
+    #[serde(default)]
+    prompt: Option<serde_json::Value>,
+    #[serde(default)]
+    completion: Option<serde_json::Value>,
+}
+
+/// OpenRouter prices per token as a decimal string; per million tokens, rounded to the cent of a
+/// cent. Not a number, or not above zero (`-1` marks routed models, `0` free ones), is unknown.
+fn per_million_usd(value: Option<&serde_json::Value>) -> Option<f64> {
+    let per_token = match value? {
+        serde_json::Value::String(text) => text.trim().parse::<f64>().ok()?,
+        serde_json::Value::Number(number) => number.as_f64()?,
+        _ => return None,
+    };
+    let per_million = (per_token * 1_000_000.0 * 10_000.0).round() / 10_000.0;
+    (per_million.is_finite() && per_million > 0.0).then_some(per_million)
+}
+
+/// Reads an OpenAI-style `{"data":[{"id":..}]}` model list into ids with a leading `models/`
+/// removed (Gemini lists ids that way), keeping the price a response carries.
+pub fn parse_model_list(body: &[u8]) -> Result<Vec<ListedModel>, OpenAiClientError> {
+    let list: ModelList =
+        serde_json::from_slice(body).map_err(|e| OpenAiClientError::MalformedEvent {
+            detail: e.to_string(),
+        })?;
+    Ok(list
+        .data
+        .into_iter()
+        .map(|entry| {
+            let (input, output) = entry.pricing.as_ref().map_or((None, None), |p| {
+                (
+                    per_million_usd(p.prompt.as_ref()),
+                    per_million_usd(p.completion.as_ref()),
+                )
+            });
+            ListedModel {
+                id: entry
+                    .id
+                    .strip_prefix("models/")
+                    .unwrap_or(&entry.id)
+                    .to_owned(),
+                input_usd_per_million: input,
+                output_usd_per_million: output,
+            }
+        })
+        .collect())
 }
 
 /// Reads an OpenAI-style `{"data":[{"id":..}]}` model list. Gemini lists ids as `models/<id>`; the
@@ -661,6 +714,70 @@ pub fn check_model_list(
     })
 }
 
+/// `GET {endpoint}/models` with the 10 s timeout, a 4 MiB cap and `Authorization: Bearer`. `None`
+/// when cancelled.
+async fn get_model_list_body(
+    endpoint: &str,
+    api_key: Option<&str>,
+    should_cancel: &dyn Fn() -> bool,
+) -> Result<Option<Vec<u8>>, OpenAiClientError> {
+    if should_cancel() {
+        return Ok(None);
+    }
+    let client = reqwest::Client::builder()
+        .timeout(CONNECTION_CHECK_TIMEOUT)
+        .build()
+        .map_err(|e| OpenAiClientError::ClientBuildFailed {
+            detail: e.to_string(),
+        })?;
+
+    let mut builder = client
+        .get(models_url(endpoint))
+        .header(reqwest::header::ACCEPT, "application/json");
+    if let Some(key) = api_key {
+        let mut auth_value = reqwest::header::HeaderValue::from_str(&format!("Bearer {key}"))
+            .map_err(|e| OpenAiClientError::ApiKeyHeaderInvalid {
+                detail: e.to_string(),
+            })?;
+        auth_value.set_sensitive(true);
+        builder = builder.header(reqwest::header::AUTHORIZATION, auth_value);
+    }
+
+    let mut response = builder
+        .send()
+        .await
+        .map_err(|e| OpenAiClientError::RequestFailed {
+            detail: e.to_string(),
+        })?;
+    if !response.status().is_success() {
+        let status = response.status().as_u16();
+        let provider_message = read_provider_message(&mut response, api_key.unwrap_or("")).await;
+        return Err(OpenAiClientError::NonSuccessStatus {
+            status,
+            provider_message,
+        });
+    }
+
+    let mut body: Vec<u8> = Vec::new();
+    loop {
+        if should_cancel() {
+            return Ok(None);
+        }
+        let chunk = response
+            .chunk()
+            .await
+            .map_err(|e| OpenAiClientError::ReadFailed {
+                detail: e.to_string(),
+            })?;
+        let Some(bytes) = chunk else { break };
+        body.extend_from_slice(&bytes);
+        if body.len() > MAX_MODEL_LIST_BYTES {
+            return Err(OpenAiClientError::BufferOverflow { size: body.len() });
+        }
+    }
+    Ok(Some(body))
+}
+
 impl ConnectionCheck for OpenAiChatClient {
     type Error = OpenAiClientError;
 
@@ -669,62 +786,25 @@ impl ConnectionCheck for OpenAiChatClient {
         request: ConnectionCheckRequest<'_>,
         should_cancel: &dyn Fn() -> bool,
     ) -> Result<ConnectionCheckOutcome, Self::Error> {
-        if should_cancel() {
-            return Ok(ConnectionCheckOutcome::Cancelled);
+        match get_model_list_body(request.endpoint, request.api_key, should_cancel).await? {
+            Some(body) => check_model_list(&body, request.model),
+            None => Ok(ConnectionCheckOutcome::Cancelled),
         }
-        let client = reqwest::Client::builder()
-            .timeout(CONNECTION_CHECK_TIMEOUT)
-            .build()
-            .map_err(|e| OpenAiClientError::ClientBuildFailed {
-                detail: e.to_string(),
-            })?;
+    }
+}
 
-        let mut builder = client
-            .get(models_url(request.endpoint))
-            .header(reqwest::header::ACCEPT, "application/json");
-        if let Some(key) = request.api_key {
-            let mut auth_value = reqwest::header::HeaderValue::from_str(&format!("Bearer {key}"))
-                .map_err(|e| OpenAiClientError::ApiKeyHeaderInvalid {
-                detail: e.to_string(),
-            })?;
-            auth_value.set_sensitive(true);
-            builder = builder.header(reqwest::header::AUTHORIZATION, auth_value);
-        }
+impl ModelListing for OpenAiChatClient {
+    type Error = OpenAiClientError;
 
-        let mut response = builder
-            .send()
-            .await
-            .map_err(|e| OpenAiClientError::RequestFailed {
-                detail: e.to_string(),
-            })?;
-        if !response.status().is_success() {
-            let status = response.status().as_u16();
-            let provider_message =
-                read_provider_message(&mut response, request.api_key.unwrap_or("")).await;
-            return Err(OpenAiClientError::NonSuccessStatus {
-                status,
-                provider_message,
-            });
+    async fn list_models(
+        &self,
+        request: ModelListRequest<'_>,
+        should_cancel: &dyn Fn() -> bool,
+    ) -> Result<ModelListOutcome, Self::Error> {
+        match get_model_list_body(request.endpoint, request.api_key, should_cancel).await? {
+            Some(body) => parse_model_list(&body).map(ModelListOutcome::Listed),
+            None => Ok(ModelListOutcome::Cancelled),
         }
-
-        let mut body: Vec<u8> = Vec::new();
-        loop {
-            if should_cancel() {
-                return Ok(ConnectionCheckOutcome::Cancelled);
-            }
-            let chunk = response
-                .chunk()
-                .await
-                .map_err(|e| OpenAiClientError::ReadFailed {
-                    detail: e.to_string(),
-                })?;
-            let Some(bytes) = chunk else { break };
-            body.extend_from_slice(&bytes);
-            if body.len() > MAX_MODEL_LIST_BYTES {
-                return Err(OpenAiClientError::BufferOverflow { size: body.len() });
-            }
-        }
-        check_model_list(&body, request.model)
     }
 }
 

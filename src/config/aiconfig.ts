@@ -95,6 +95,8 @@ const CMD_SAVE_KEY = 'ai_config_save_key'
 const CMD_DELETE_KEY = 'ai_config_delete_key'
 const CMD_TEST_CONNECTION = 'ai_config_test_connection'
 const CMD_TEST_CONNECTION_CANCEL = 'ai_config_test_connection_cancel'
+const CMD_LIST_MODELS = 'ai_config_list_models'
+const CMD_LIST_MODELS_CANCEL = 'ai_config_list_models_cancel'
 
 /**
  * Đọc năm trường, hai tầng đã phân giải, cộng `workTierAvailable` và `keyConfigured`. Không
@@ -272,5 +274,97 @@ export async function aiConfigTestConnectionCancel(): Promise<void> {
     await invoke(CMD_TEST_CONNECTION_CANCEL)
   } catch (err) {
     console.warn(`[aiconfig] không huỷ được lượt thử kết nối: ${String(err)}`)
+  }
+}
+
+export type AiModelPriceSource = 'page' | 'openrouter' | 'bundled'
+export type AiModelPriceStatus = 'read' | 'unreadable' | 'network_error' | 'not_applicable'
+
+export type AiListedModel = {
+  id: string
+  input_usd_per_million: number | null
+  output_usd_per_million: number | null
+  price_source: AiModelPriceSource | null
+  price_as_of: string | null
+  recommended: boolean
+}
+
+/** Mirrors the Rust `ModelListWire` tagged by `kind`; rows arrive filtered, priced and sorted. */
+export type AiModelListOutcome =
+  | {
+      kind: 'listed'
+      models: AiListedModel[]
+      saved_model_listed: boolean | null
+      price_status: AiModelPriceStatus
+      price_host: string | null
+      price_read_at: number | null
+    }
+  | { kind: 'not_configured' }
+  | { kind: 'cancelled' }
+
+const PRICE_SOURCES: readonly unknown[] = ['page', 'openrouter', 'bundled']
+const PRICE_STATUSES: readonly unknown[] = ['read', 'unreadable', 'network_error', 'not_applicable']
+
+function isNullableNumber(value: unknown): boolean {
+  return value === null || (typeof value === 'number' && Number.isFinite(value))
+}
+
+function isListedModel(value: unknown): value is AiListedModel {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as Record<string, unknown>
+  return (
+    typeof v.id === 'string' &&
+    isNullableNumber(v.input_usd_per_million) &&
+    isNullableNumber(v.output_usd_per_million) &&
+    (v.price_source === null || PRICE_SOURCES.includes(v.price_source)) &&
+    (v.price_as_of === null || typeof v.price_as_of === 'string') &&
+    typeof v.recommended === 'boolean'
+  )
+}
+
+export function isAiModelListOutcome(value: unknown): value is AiModelListOutcome {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as Record<string, unknown>
+  if (v.kind === 'not_configured' || v.kind === 'cancelled') return true
+  return (
+    v.kind === 'listed' &&
+    Array.isArray(v.models) &&
+    v.models.every(isListedModel) &&
+    (v.saved_model_listed === null || typeof v.saved_model_listed === 'boolean') &&
+    PRICE_STATUSES.includes(v.price_status) &&
+    (v.price_host === null || typeof v.price_host === 'string') &&
+    isNullableNumber(v.price_read_at)
+  )
+}
+
+/**
+ * Lists the models of the SAVED configuration of `tier` (`GET {endpoint}/models`) with prices.
+ * Never throws. `outcome: null, error: null` == no IPC bridge.
+ */
+export async function aiConfigListModels(
+  tier: AiConfigTierWire,
+): Promise<{ outcome: AiModelListOutcome | null; error: IpcError | null }> {
+  try {
+    const wire = await invoke<unknown>(CMD_LIST_MODELS, { tier })
+    if (isAiModelListOutcome(wire)) return { outcome: wire, error: null }
+    console.error(`[aiconfig] \`${CMD_LIST_MODELS}\` trả về hình dạng lạ.`)
+    return { outcome: null, error: UNKNOWN_IPC_ERROR }
+  } catch (err) {
+    if (isIpcError(err)) return { outcome: null, error: err }
+    if (hasIpcBridge()) {
+      console.error(`[aiconfig] \`${CMD_LIST_MODELS}\` trượt bằng một lỗi không phải IpcError: ${String(err)}`)
+      return { outcome: null, error: UNKNOWN_IPC_ERROR }
+    }
+    console.info(`[aiconfig] không gọi được \`${CMD_LIST_MODELS}\` — chạy ngoài Tauri? ${String(err)}`)
+    return { outcome: null, error: null }
+  }
+}
+
+/** Cancels only the running model list, never a translate run or a connection test. Never throws. */
+export async function aiConfigListModelsCancel(): Promise<void> {
+  try {
+    await invoke(CMD_LIST_MODELS_CANCEL)
+  } catch (err) {
+    console.warn(`[aiconfig] không huỷ được lượt tải danh sách mô hình: ${String(err)}`)
   }
 }

@@ -273,3 +273,130 @@ describe('saved automatic quick translation', () => {
     await saving
   })
 })
+
+describe('quick provider buttons and model list', () => {
+  const listedReply = {
+    kind: 'listed',
+    models: [
+      { id: 'gemini-3.8-flash', input_usd_per_million: 0.75, output_usd_per_million: 3.75, price_source: 'page', price_as_of: null, recommended: true },
+      { id: 'other', input_usd_per_million: null, output_usd_per_million: null, price_source: null, price_as_of: null, recommended: false },
+    ],
+    saved_model_listed: false,
+    price_status: 'read',
+    price_host: 'aistudio.google.com',
+    price_read_at: 1_700_000_000_000,
+  }
+  const listCalls = () => invokeMock.mock.calls.filter(([name]) => String(name).includes('list_models') && !String(name).endsWith('_cancel'))
+
+  function answer(keyConfigured: boolean | null) {
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'quick_ai_config_get') return { ...wire, key_configured: keyConfigured }
+      if (command === 'quick_ai_config_list_models') return listedReply
+      return null
+    })
+  }
+
+  it('mounting the section lists nothing and shows one button per provider instead of a provider input', async () => {
+    const { component } = await fresh()
+    answer(true)
+    invokeMock.mockClear()
+    const wrapper = mount(component, { attachTo: document.body })
+    await flushPromises()
+    expect(listCalls()).toHaveLength(0)
+    expect(wrapper.find('[data-quick-ai-field="quick_provider"]').exists()).toBe(false)
+    const { AI_PROVIDERS } = await import('../../src/config/aiProviderPresets')
+    expect(wrapper.findAll('[data-quick-ai-provider]').map(b => b.attributes('data-quick-ai-provider'))).toEqual([...AI_PROVIDERS])
+    expect(wrapper.find('[data-quick-ai-field="quick_endpoint"]').exists()).toBe(true)
+    expect(wrapper.find('[data-quick-ai-field="quick_model"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('M7: a pending preset confirmation closes when the view tier switches to Work', async () => {
+    const { component, main } = await fresh()
+    answer(true)
+    const wrapper = mount(component, { attachTo: document.body })
+    await flushPromises()
+    await wrapper.get('[data-quick-ai-provider="gemini"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-quick-ai-preset-confirm]').exists()).toBe(true)
+    main.selectAiConfigViewTier('work')
+    await flushPromises()
+    expect(wrapper.find('[data-quick-ai-preset-confirm]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('M1: a provider button confirms before overwriting, then writes only provider, endpoint and model and lists nothing for a cloud provider', async () => {
+    const { component } = await fresh()
+    answer(true)
+    const wrapper = mount(component, { attachTo: document.body })
+    await flushPromises()
+    invokeMock.mockClear()
+    await wrapper.get('[data-quick-ai-provider="gemini"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-quick-ai-preset-confirm]').attributes('data-quick-ai-preset-provider')).toBe('gemini')
+    expect(invokeMock).not.toHaveBeenCalled()
+    await wrapper.get('[data-quick-ai-preset-apply]').trigger('click')
+    await flushPromises()
+    const saves = invokeMock.mock.calls.filter(([name]) => name === 'quick_ai_config_save_fields')
+    expect(saves).toHaveLength(1)
+    const sent = (saves[0]?.[1] as { fields: { field: string; value: string }[] }).fields
+    expect(sent.map(f => f.field)).toEqual(['quick_provider', 'quick_endpoint', 'quick_model'])
+    expect(sent.find(f => f.field === 'quick_model')?.value).toBe('gemini-3.8-flash')
+    expect(listCalls()).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('cancelling the confirmation writes nothing and lists nothing', async () => {
+    const { component } = await fresh()
+    answer(true)
+    const wrapper = mount(component, { attachTo: document.body })
+    await flushPromises()
+    invokeMock.mockClear()
+    await wrapper.get('[data-quick-ai-provider="gemini"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-quick-ai-preset-cancel]').trigger('click')
+    await flushPromises()
+    expect(invokeMock).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-quick-ai-preset-confirm]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('picking a listed model writes only `quick_model`', async () => {
+    const { component, state } = await fresh()
+    answer(true)
+    const wrapper = mount(component, { attachTo: document.body })
+    await flushPromises()
+    await wrapper.get('[data-model-reload]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-model-saved-missing]').text()).toContain('small')
+    invokeMock.mockClear()
+    await wrapper.get('[data-model-id="gemini-3.8-flash"]').trigger('click')
+    await flushPromises()
+    expect(invokeMock.mock.calls.filter(([name]) => name === 'quick_ai_config_save_fields')).toEqual([
+      ['quick_ai_config_save_fields', { tier: 'global', fields: [{ field: 'quick_model', value: 'gemini-3.8-flash' }] }],
+    ])
+    expect(state.quickAiConfigDrafts.value.quick_provider).toBe('ollama')
+    wrapper.unmount()
+  })
+
+  it('M7: at Work scope the provider buttons, the list rows and the reload button are all off', async () => {
+    const { component, main } = await fresh()
+    answer(true)
+    const wrapper = mount(component, { attachTo: document.body })
+    await flushPromises()
+    await wrapper.get('[data-model-reload]').trigger('click')
+    await flushPromises()
+    main.selectAiConfigViewTier('work')
+    await flushPromises()
+    invokeMock.mockClear()
+    for (const button of [...wrapper.findAll('[data-quick-ai-provider]'), ...wrapper.findAll('[data-model-reload]'), ...wrapper.findAll('[data-model-id]')]) {
+      expect(button.attributes('disabled') !== undefined || button.element.closest('fieldset[disabled]') !== null).toBe(true)
+    }
+    expect(wrapper.findAll('[data-model-id]').length).toBeGreaterThan(0)
+    await wrapper.get('[data-quick-ai-provider="gemini"]').trigger('click')
+    await wrapper.get('[data-model-reload]').trigger('click')
+    await flushPromises()
+    expect(invokeMock).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+})

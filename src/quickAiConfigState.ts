@@ -1,5 +1,8 @@
 import { computed, readonly, ref } from 'vue'
 import { aiConfigViewTier } from './aiConfigState'
+import { clearAiModelList, loadAiModelList } from './aiModelListState'
+import { AI_PROVIDER_PRESETS } from './config/aiProviderPresets'
+import type { AiProvider } from './config/aiProviderPresets'
 import type { IpcError } from './i18n'
 import { quickAiConfigGet, quickAiConfigSetAuto, quickAiConfigSaveFields, quickAiConfigSaveKey, quickAiConfigDeleteKey, quickAiConfigTestConnection, quickAiConfigTestConnectionCancel } from './config/quickAiConfig'
 import type { QuickAiConfigField, QuickAiConfigWire } from './config/quickAiConfig'
@@ -110,6 +113,7 @@ export async function commitQuickAiConfigDrafts(): Promise<void> {
       savedRevision.value += 1
       readinessSequence += 1
       for (const field of fields) stored.value[field.field] = field.value
+      if (fields.some(field => field.field === 'quick_provider' || field.field === 'quick_endpoint')) clearAiModelList('quick')
       if (fields.some(field => (field.field === 'quick_endpoint' || field.field === 'quick_model') && field.value.trim() === '')) {
         autoEnabled.value = false
         autoEligible.value = false
@@ -139,6 +143,7 @@ export async function saveQuickAiConfigKey(): Promise<void> {
   }
   keyBusy.value = false
   await loadQuickAiConfigSection()
+  if (error === null) void loadAiModelList('quick')
 }
 
 export async function deleteQuickAiConfigKey(): Promise<void> {
@@ -152,6 +157,7 @@ export async function deleteQuickAiConfigKey(): Promise<void> {
   if (error === null) {
     invalidateQuickAiConfigTest()
     savedRevision.value += 1
+    clearAiModelList('quick')
   }
   keyBusy.value = false
   await loadQuickAiConfigSection()
@@ -197,6 +203,90 @@ export async function cancelQuickAiConfigTest(): Promise<void> {
   if (error !== null) { testError.value = error; testStatus.value = 'error' }
 }
 
+export type QuickAiPresetChange = { field: 'quick_endpoint' | 'quick_model'; oldValue: string; newValue: string }
+export type QuickAiPresetConfirm = { provider: AiProvider; changes: QuickAiPresetChange[] }
+const presetConfirm = ref<QuickAiPresetConfirm | null>(null)
+export const quickAiPresetConfirm = readonly(presetConfirm)
+
+const LOCAL_PROVIDERS: readonly AiProvider[] = ['ollama', 'lmstudio']
+
+async function applyQuickAiPreset(provider: AiProvider): Promise<void> {
+  const preset = AI_PROVIDER_PRESETS[provider]
+  const fields: { field: QuickAiConfigField; value: string }[] = [{ field: 'quick_provider', value: provider }]
+  if (preset.endpoint !== '') fields.push({ field: 'quick_endpoint', value: preset.endpoint })
+  if (preset.model !== '') fields.push({ field: 'quick_model', value: preset.model })
+  const mine = sequence
+  saving.value = true
+  clearAiModelList('quick')
+  const error = await quickAiConfigSaveFields(fields)
+  if (mine !== sequence) return
+  saveError.value = error
+  if (error === null) {
+    invalidateQuickAiConfigTest()
+    savedRevision.value += 1
+    readinessSequence += 1
+    for (const field of fields) { stored.value[field.field] = field.value; drafts.value[field.field] = field.value }
+    await loadQuickAiConfigSection()
+    if (LOCAL_PROVIDERS.includes(provider)) void loadAiModelList('quick')
+  }
+  saving.value = false
+}
+
+/** Picks a provider button; stored endpoint or model that differ from the preset open a confirmation first. */
+export async function selectQuickAiProvider(provider: AiProvider): Promise<void> {
+  if (inFlightSave !== null) await inFlightSave
+  if (quickAiConfigLocked.value || saving.value) return
+  const preset = AI_PROVIDER_PRESETS[provider]
+  const changes: QuickAiPresetChange[] = []
+  for (const [field, key] of [['quick_endpoint', 'endpoint'], ['quick_model', 'model']] as const) {
+    const newValue = preset[key]
+    const oldValue = stored.value[field].trim()
+    if (newValue !== '' && oldValue !== '' && oldValue !== newValue) changes.push({ field, oldValue, newValue })
+  }
+  if (changes.length > 0) {
+    presetConfirm.value = { provider, changes }
+    return
+  }
+  presetConfirm.value = null
+  await applyQuickAiPreset(provider)
+}
+
+export async function confirmQuickAiPreset(): Promise<void> {
+  const pending = presetConfirm.value
+  if (pending === null || quickAiConfigLocked.value) return
+  presetConfirm.value = null
+  await applyQuickAiPreset(pending.provider)
+}
+
+export function cancelQuickAiPreset(): void {
+  presetConfirm.value = null
+}
+
+/** Writes only `quick_model`. */
+export async function pickQuickAiModel(id: string): Promise<void> {
+  if (inFlightSave !== null) await inFlightSave
+  if (quickAiConfigLocked.value || saving.value) return
+  const mine = sequence
+  saving.value = true
+  const error = await quickAiConfigSaveFields([{ field: 'quick_model', value: id }])
+  if (mine !== sequence) return
+  saveError.value = error
+  if (error === null) {
+    invalidateQuickAiConfigTest()
+    savedRevision.value += 1
+    readinessSequence += 1
+    stored.value.quick_model = id
+    drafts.value.quick_model = id
+    await loadQuickAiConfigSection()
+  }
+  saving.value = false
+}
+
+export function reloadQuickAiModelList(): Promise<void> {
+  if (quickAiConfigLocked.value) return Promise.resolve()
+  return loadAiModelList('quick')
+}
+
 export function flushQuickAiConfigDrafts(): void {
   void commitQuickAiConfigDrafts()
   keyDraft.value = ''
@@ -204,11 +294,13 @@ export function flushQuickAiConfigDrafts(): void {
 }
 
 export function resetQuickAiConfig(): void {
+  clearAiModelList('quick')
   void cancelQuickAiConfigTest()
   sequence += 1
   readSequence += 1
   readinessSequence += 1
   testSequence += 1
+  presetConfirm.value = null
   drafts.value = emptyDrafts()
   stored.value = emptyDrafts()
   config.value = null

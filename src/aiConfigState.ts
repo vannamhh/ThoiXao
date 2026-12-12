@@ -13,6 +13,9 @@ import {
   aiConfigTestConnectionCancel,
 } from './config/aiconfig'
 import type { AiConfigField, AiConfigFieldWire, AiNotReadyReason } from './config/aiconfig'
+import { clearAiModelList, loadAiModelList } from './aiModelListState'
+import { AI_PROVIDERS, AI_PROVIDER_PRESETS } from './config/aiProviderPresets'
+import type { AiProvider } from './config/aiProviderPresets'
 
 const MAX_TOKENS_LIMIT = 4294967295
 const PROVIDER_DEFAULT = 'default'
@@ -27,90 +30,8 @@ export const AI_CONFIG_FIELDS: readonly AiConfigField[] = [
   'system_prompt',
 ]
 
-export const AI_PROVIDERS = [
-  'anthropic',
-  'openai',
-  'gemini',
-  'openrouter',
-  'mistral',
-  'xai',
-  'ollama',
-  'lmstudio',
-  'custom',
-] as const
-export type AiProvider = (typeof AI_PROVIDERS)[number]
-
-type AiProviderPreset = {
-  endpoint: string
-  model: string
-  temperature: string
-  maxTokens: string
-  keyPlaceholder: string
-}
-
-/**
- * Picking a provider writes `provider` plus each non-empty value here; an empty value is never written.
- * `temperature` / `maxTokens` hold a number or `default` (the field is then not sent to the provider).
- */
-export const AI_PROVIDER_PRESETS: Record<AiProvider, AiProviderPreset> = {
-  anthropic: {
-    endpoint: 'https://api.anthropic.com/v1',
-    model: 'claude-sonnet-5-5',
-    temperature: 'default',
-    maxTokens: '8192',
-    keyPlaceholder: 'sk-ant-…',
-  },
-  openai: {
-    endpoint: 'https://api.openai.com/v1',
-    model: 'gpt-6.1-sol',
-    temperature: 'default',
-    maxTokens: 'default',
-    keyPlaceholder: 'sk-…',
-  },
-  gemini: {
-    endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    model: 'gemini-3.8-flash',
-    temperature: 'default',
-    maxTokens: 'default',
-    keyPlaceholder: 'AIza…',
-  },
-  openrouter: {
-    endpoint: 'https://openrouter.ai/api/v1',
-    model: '',
-    temperature: 'default',
-    maxTokens: 'default',
-    keyPlaceholder: 'sk-or-…',
-  },
-  mistral: {
-    endpoint: 'https://api.mistral.ai/v1',
-    model: 'mistral-large-latest',
-    temperature: '0.2',
-    maxTokens: 'default',
-    keyPlaceholder: '',
-  },
-  xai: {
-    endpoint: 'https://api.x.ai/v1',
-    model: 'grok-4.7',
-    temperature: 'default',
-    maxTokens: 'default',
-    keyPlaceholder: 'xai-…',
-  },
-  ollama: {
-    endpoint: 'http://localhost:11434/v1',
-    model: '',
-    temperature: '0.2',
-    maxTokens: 'default',
-    keyPlaceholder: '',
-  },
-  lmstudio: {
-    endpoint: 'http://localhost:1234/v1',
-    model: '',
-    temperature: '0.2',
-    maxTokens: 'default',
-    keyPlaceholder: '',
-  },
-  custom: { endpoint: '', model: '', temperature: '', maxTokens: '', keyPlaceholder: '' },
-}
+export { AI_PROVIDERS, AI_PROVIDER_PRESETS } from './config/aiProviderPresets'
+export type { AiProvider } from './config/aiProviderPresets'
 
 export const AI_CHIP_FIELDS = ['temperature', 'max_tokens'] as const
 export type AiChipField = (typeof AI_CHIP_FIELDS)[number]
@@ -235,6 +156,8 @@ export function resetAiConfigViewTier(): void {
 export function selectAiConfigViewTier(tier: AiConfigViewTier): void {
   presetConfirm.value = null
   if (tier === 'work' && !workIsOpen.value) return
+  clearAiModelList('global')
+  clearAiModelList('work')
   tierChoice.value = tier
   closeCustom()
   drafts.value = draftsForTier(effectiveTier())
@@ -455,6 +378,7 @@ export async function saveAiConfigField(field: AiConfigField): Promise<void> {
     return
   }
 
+  if (field === 'provider' || field === 'endpoint') clearAiModelList(effectiveTier())
   await reloadAiConfigSection([field])
 }
 
@@ -514,6 +438,7 @@ export async function clearAiConfigOverride(field: AiConfigField): Promise<void>
     return
   }
 
+  if (field === 'provider' || field === 'endpoint') clearAiModelList(effectiveTier())
   await reloadAiConfigSection([field])
 }
 
@@ -544,6 +469,7 @@ export async function saveAiConfigKey(): Promise<void> {
   keyOutcome.value = 'saved'
   keyDraft.value = ''
   await reloadAiConfigSection([])
+  void loadAiModelList(effectiveTier())
 }
 
 /**
@@ -565,6 +491,8 @@ export async function deleteAiConfigKey(): Promise<void> {
     return
   }
   keyOutcome.value = 'deleted'
+  clearAiModelList('global')
+  clearAiModelList('work')
 
   await reloadAiConfigSection([])
 }
@@ -577,6 +505,8 @@ export async function deleteAiConfigKey(): Promise<void> {
  * bị gỡ vì 0 chỗ gọi — ở đây hàm vẫn giữ lại làm chỗ cắm sẵn, đúng luật của cổng).
  */
 export function resetAiConfigSection(): void {
+  clearAiModelList('global')
+  clearAiModelList('work')
   sequence += 1
   writtenSinceRead = new Set()
   readinessSequence += 1
@@ -706,6 +636,8 @@ export function commitAiConfigField(field: AiConfigField): Promise<void> {
 /** Non-null while the in-page overwrite confirmation is open; nothing is written until it is applied. */
 export const aiConfigPresetConfirm: DeepReadonly<Ref<AiConfigPresetConfirm | null>> = readonly(presetConfirm)
 
+const LOCAL_PROVIDERS: readonly AiProvider[] = ['ollama', 'lmstudio']
+
 async function applyAiConfigPreset(provider: AiProvider): Promise<void> {
   const preset = AI_PROVIDER_PRESETS[provider]
   const fields: { field: AiConfigField; value: string }[] = [{ field: 'provider', value: provider }]
@@ -726,7 +658,9 @@ async function applyAiConfigPreset(provider: AiProvider): Promise<void> {
     saveErrors.value = { ...saveErrors.value, provider: err }
     return
   }
+  clearAiModelList(effectiveTier())
   await reloadAiConfigSection(fields.map((f) => f.field))
+  if (LOCAL_PROVIDERS.includes(provider)) void loadAiModelList(effectiveTier())
 }
 
 /**
@@ -794,6 +728,7 @@ export async function clearAllAiConfigOverrides(): Promise<void> {
     saving.value = { ...saving.value, [field]: false }
     if (err !== null) saveErrors.value = { ...saveErrors.value, [field]: err }
   }
+  if (overridden.includes('provider') || overridden.includes('endpoint')) clearAiModelList(effectiveTier())
   await reloadAiConfigSection(overridden)
 }
 
@@ -863,4 +798,15 @@ export function resetAiConfigTest(): void {
   testState.value = 'idle'
   testModelCount.value = 0
   testError.value = null
+}
+
+/** Writes only `model` at the viewed tier. */
+export function pickAiConfigModel(id: string): Promise<void> {
+  drafts.value = { ...drafts.value, model: id }
+  return trackSave(saveAiConfigField('model'))
+}
+
+/** The reload button: lists the SAVED configuration of the viewed tier again. */
+export function reloadAiConfigModelList(): Promise<void> {
+  return loadAiModelList(effectiveTier())
 }
