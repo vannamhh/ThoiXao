@@ -11,6 +11,8 @@ import {
   setQuickAiConfigDraft, setQuickAiConfigKeyDraft, discardQuickAiConfigKeyDraft, commitQuickAiConfigDrafts,
 } from './quickAiConfigState'
 import type { QuickAiConfigField } from './config/quickAiConfig'
+import { keyStatusLine } from './config/keyProvider'
+import type { KeyStatus } from './config/keyProvider'
 import AiModelPicker from './AiModelPicker.vue'
 import { AI_PROVIDERS } from './config/aiProviderPresets'
 import type { AiProvider } from './config/aiProviderPresets'
@@ -54,9 +56,10 @@ function fieldLabel(field: QuickAiConfigField): string {
     case 'quick_model': return 'settings.ai_config.field_model'
   }
 }
-function keyStatus(): string {
-  const configured = quickAiConfig.value?.key_configured
-  return configured === true ? 'settings.ai_config.key_status_configured' : configured === false ? 'settings.ai_config.key_status_not_configured' : 'settings.ai_config.key_status_unknown'
+function keyStatus(): KeyStatus {
+  const config = quickAiConfig.value
+  const provider = config === null || config === undefined || config.source === 'main_global' ? '' : fieldValue('quick_provider')
+  return keyStatusLine(config?.key_configured ?? null, config?.key_provider, provider, fieldValue('quick_endpoint'), t)
 }
 function configStatus(): string {
   switch (quickAiConfig.value?.source) {
@@ -114,7 +117,7 @@ watch(quickAiConfigLocked, (locked) => {
       <span>{{ t('settings.ai_config.key_label') }}</span>
       <input class="ui-field" type="password" autocomplete="new-password" :value="quickAiConfigKeyDraft" :disabled="quickAiConfigLocked || quickAiConfigKeyBusy" data-quick-ai-key @input="onKeyInput" />
     </label>
-    <p data-quick-ai-key-status>{{ t(keyStatus()) }}</p>
+    <p data-quick-ai-key-status>{{ t(keyStatus().key, keyStatus().params) }}</p>
     <p v-if="quickAiConfigKeyError !== null" role="alert">{{ tError(quickAiConfigKeyError) }}</p>
     <div class="quick-ai-actions">
       <button class="ui-btn ui-btn--lg" type="button" :disabled="quickAiConfigLocked || quickAiConfigKeyBusy || quickAiConfigKeyDraft === ''" @click="dispatch('settings.quick_ai.key_save')">{{ t('settings.ai_config.key_save') }}</button>

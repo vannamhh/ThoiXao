@@ -240,7 +240,7 @@ pub fn prepare_proofread_call_with_key(
 
     let price_per_million =
         crate::commands::aitranslate::price_for_call(global, &provider, &endpoint, &model);
-    let Some(api_key) = key.api_key(&provider)? else {
+    let Some(api_key) = key.api_key(global, &provider, &endpoint)? else {
         return Ok(ProofreadPrepareOutcome::NotConfigured);
     };
 

@@ -11,6 +11,10 @@
 //! 3. Không `sleep` dài.
 //! 4. Không ca nào treo khi nó trượt.
 
+#[path = "support/key_provider.rs"]
+mod key_provider_support;
+use key_provider_support::bind_main_key;
+
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -252,7 +256,12 @@ fn reset_key_to_not_configured() {
     // nhưng KHÔNG được là điểm cài đặt DUY NHẤT: ba helper kia cũng tự cài, để không ca tương
     // lai nào tái tạo lỗ này chỉ vì nó quên gọi qua `reset_key_to_not_configured` trước.
     install_mock_keychain_store_once();
-    ai_config_delete_key(AiConfigTier::Global).expect("dat lai trang thai khoa that bai");
+    let scratch = temp_dir("reset-key");
+    let global = open_global(&scratch);
+    ai_config_delete_key(Some(&global), AiConfigTier::Global)
+        .expect("dat lai trang thai khoa that bai");
+    drop(global);
+    cleanup_dir(&scratch);
 }
 
 fn temp_dir(tag: &str) -> PathBuf {
@@ -918,7 +927,8 @@ fn saving_a_key_flips_status_to_configured_and_never_returns_the_value() {
     let global = open_global(&root);
     reset_key_to_not_configured();
 
-    ai_config_save_key(AiConfigTier::Global, "sk-vua-luu-mot-khoa").expect("luu khoa that bai");
+    ai_config_save_key(Some(&global), AiConfigTier::Global, "sk-vua-luu-mot-khoa")
+        .expect("luu khoa that bai");
 
     let result = ai_config_get(Some(&global), None).expect("doc ai_config that bai");
     assert_eq!(
@@ -955,7 +965,7 @@ fn saving_an_empty_or_whitespace_key_is_rejected_before_any_keychain_call() {
         // thụ ở đây -- nó còn nguyên cho lượt "xả" ngay dưới vòng lặp.
         inject_one_shot_keychain_error();
 
-        let err = ai_config_save_key(AiConfigTier::Global, bad)
+        let err = ai_config_save_key(Some(&global), AiConfigTier::Global, bad)
             .err()
             .unwrap_or_else(|| panic!("gia tri {bad:?} phai bi tu choi"));
         assert_eq!(
@@ -993,8 +1003,9 @@ fn overwriting_an_existing_key_replaces_the_value_in_place_with_a_single_entry()
     let global = open_global(&root);
     reset_key_to_not_configured();
 
-    ai_config_save_key(AiConfigTier::Global, "sk-truoc").expect("luu lan dau that bai");
-    ai_config_save_key(AiConfigTier::Global, "sk-sau").expect("ghi de that bai");
+    ai_config_save_key(Some(&global), AiConfigTier::Global, "sk-truoc")
+        .expect("luu lan dau that bai");
+    ai_config_save_key(Some(&global), AiConfigTier::Global, "sk-sau").expect("ghi de that bai");
 
     let result = ai_config_get(Some(&global), None).expect("doc ai_config that bai");
     assert_eq!(
@@ -1026,9 +1037,10 @@ fn deleting_the_key_returns_status_to_not_configured() {
     let root = temp_dir("key-delete");
     let global = open_global(&root);
     reset_key_to_not_configured();
-    ai_config_save_key(AiConfigTier::Global, "sk-se-bi-xoa").expect("luu khoa that bai");
+    ai_config_save_key(Some(&global), AiConfigTier::Global, "sk-se-bi-xoa")
+        .expect("luu khoa that bai");
 
-    ai_config_delete_key(AiConfigTier::Global).expect("xoa khoa that bai");
+    ai_config_delete_key(Some(&global), AiConfigTier::Global).expect("xoa khoa that bai");
 
     let result = ai_config_get(Some(&global), None).expect("doc ai_config that bai");
     assert_eq!(
@@ -1051,7 +1063,7 @@ fn deleting_a_key_that_does_not_exist_is_treated_as_success() {
     let global = open_global(&root);
     reset_key_to_not_configured();
 
-    ai_config_delete_key(AiConfigTier::Global).expect(
+    ai_config_delete_key(Some(&global), AiConfigTier::Global).expect(
         "xoa mot khoa khong ton tai phai la THANH CONG (hau trang thai la trang thai yeu cau)",
     );
 
@@ -1084,8 +1096,12 @@ fn saving_the_key_while_a_work_is_open_still_writes_only_the_global_entry() {
     )
     .expect("luu provider tang Work that bai");
 
-    ai_config_save_key(AiConfigTier::Global, "sk-mot-khoa-cho-moi-tac-pham")
-        .expect("luu khoa that bai");
+    ai_config_save_key(
+        Some(&global),
+        AiConfigTier::Global,
+        "sk-mot-khoa-cho-moi-tac-pham",
+    )
+    .expect("luu khoa that bai");
 
     let with_work = ai_config_get(Some(&global), Some(&opened)).expect("doc khi Tac pham dang mo");
     assert_eq!(
@@ -1123,13 +1139,15 @@ fn a_work_tier_key_request_is_refused_at_the_command_layer_with_zero_keychain_in
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     reset_key_to_not_configured();
+    let root = temp_dir("key-work-refused");
+    let global = open_global(&root);
 
     // Bơm lỗi TRƯỚC mỗi lượt gọi: nếu tầng lệnh lỡ chạm keychain trước khi tu choi tang,
     // ca se quan sat duoc `keychain_unavailable` thay vi `key_is_global` -- day la cach
     // CHUNG MINH "khong doc, khong ghi gi" ma khong can go bo mock (mock la dung chung ca
     // nhi phan, xem doc-comment KEYCHAIN_KEY_TEST_LOCK).
     inject_one_shot_keychain_error();
-    let err_save = ai_config_save_key(AiConfigTier::Work, "sk-khong-duoc-ghi")
+    let err_save = ai_config_save_key(Some(&global), AiConfigTier::Work, "sk-khong-duoc-ghi")
         .expect_err("yeu cau tang Work phai bi tu choi");
     assert_eq!(
         err_save.message_key(),
@@ -1139,14 +1157,14 @@ fn a_work_tier_key_request_is_refused_at_the_command_layer_with_zero_keychain_in
     );
 
     inject_one_shot_keychain_error();
-    let err_delete = ai_config_delete_key(AiConfigTier::Work)
+    let err_delete = ai_config_delete_key(Some(&global), AiConfigTier::Work)
         .expect_err("yeu cau xoa tang Work phai bi tu choi");
     assert_eq!(err_delete.message_key(), MessageKey::AiConfigKeyIsGlobal);
 
     // Xac nhan loi bom van con nguyen (chua bi tieu thu boi hai loi tu choi tren) -- lan
     // cham THAT dau tien (tang Global) phai nhan dung loi keychain_unavailable, chung minh
     // co che bom loi hoat dong dung nhu mo ta, khong phai mot phep do vo hieu.
-    let err_real_touch = ai_config_save_key(AiConfigTier::Global, "sk-se-that-bai")
+    let err_real_touch = ai_config_save_key(Some(&global), AiConfigTier::Global, "sk-se-that-bai")
         .expect_err("lan cham that dau tien phai that bai vi loi da bom");
     assert_eq!(
         err_real_touch.message_key(),
@@ -1154,6 +1172,7 @@ fn a_work_tier_key_request_is_refused_at_the_command_layer_with_zero_keychain_in
     );
 
     reset_key_to_not_configured();
+    cleanup_dir(&root);
 }
 
 // Hàng 9 — keychain từ chối trả lời (lượt ghi/xoá): hành động thất bại, màn hình vẫn dùng được
@@ -1167,7 +1186,7 @@ fn keychain_refusing_to_answer_fails_the_action_but_keeps_the_section_usable() {
     reset_key_to_not_configured();
 
     inject_one_shot_keychain_error();
-    let err = ai_config_save_key(AiConfigTier::Global, "sk-that-bai")
+    let err = ai_config_save_key(Some(&global), AiConfigTier::Global, "sk-that-bai")
         .expect_err("keychain tu choi tra loi phai lam hanh dong that bai");
     assert_eq!(err.message_key(), MessageKey::AiConfigKeychainUnavailable);
     assert!(
@@ -1248,10 +1267,11 @@ fn errors_around_a_configured_key_never_carry_the_key_value_or_a_prefix_of_it() 
     reset_key_to_not_configured();
 
     const SECRET: &str = "sk-mot-chuoi-danh-dau-rat-rieng-987654321";
-    ai_config_save_key(AiConfigTier::Global, SECRET).expect("luu khoa that bai");
+    ai_config_save_key(Some(&global), AiConfigTier::Global, SECRET).expect("luu khoa that bai");
 
     inject_one_shot_keychain_error();
-    let err = ai_config_delete_key(AiConfigTier::Global).expect_err("phai that bai vi loi da bom");
+    let err = ai_config_delete_key(Some(&global), AiConfigTier::Global)
+        .expect_err("phai that bai vi loi da bom");
     assert_eq!(err.message_key(), MessageKey::AiConfigKeychainUnavailable);
 
     let err_debug = format!("{err:?}");
@@ -1290,7 +1310,7 @@ fn saving_a_key_leaves_no_trace_on_disk_in_global_db_or_project_db() {
     reset_key_to_not_configured();
 
     const SECRET: &str = "sk-kiem-tra-khong-lot-ra-dia-135790";
-    ai_config_save_key(AiConfigTier::Global, SECRET).expect("luu khoa that bai");
+    ai_config_save_key(Some(&global), AiConfigTier::Global, SECRET).expect("luu khoa that bai");
 
     // Đóng CẢ HAI kho trước khi đọc bytes trên đĩa — WAL/SHM chỉ được đọc đáng tin khi
     // không còn kết nối nào mở (cùng luật 4 luật đầu tệp: "Drop Store/OpenWork TRUOC khi
@@ -1361,7 +1381,7 @@ fn ready_is_true_false_or_none_by_endpoint_model_and_key() {
         "du endpoint + mo hinh nhung chua co khoa"
     );
 
-    ai_config_save_key(AiConfigTier::Global, "sk-ready").expect("luu khoa");
+    ai_config_save_key(Some(&global), AiConfigTier::Global, "sk-ready").expect("luu khoa");
     assert_eq!(ready(&global), Some(true), "du ca ba");
 
     inject_one_shot_keychain_error();
@@ -1450,7 +1470,7 @@ fn not_ready_lists_each_unmet_condition_and_agrees_with_ready() {
     inject_one_shot_keychain_error();
     assert_eq!(read(&global, None), (None, vec![]));
 
-    ai_config_save_key(AiConfigTier::Global, "sk-not-ready").expect("luu khoa");
+    ai_config_save_key(Some(&global), AiConfigTier::Global, "sk-not-ready").expect("luu khoa");
     assert_eq!(read(&global, None), (Some(true), vec![]));
     reset_key_to_not_configured();
 
@@ -1540,7 +1560,7 @@ fn test_connection_without_endpoint_or_model_or_key_invites_configuration_and_op
         "Ollama khong can khoa"
     );
     save(AiConfigField::Provider, "openai");
-    ai_config_save_key(AiConfigTier::Global, "sk-test").expect("luu khoa");
+    ai_config_save_key(Some(&global), AiConfigTier::Global, "sk-test").expect("luu khoa");
     match prep(&global) {
         ConnectionCheckPrep::Ready(p) => assert_eq!(p.api_key.as_deref(), Some("sk-test")),
         ConnectionCheckPrep::NotConfigured => panic!("co du ba thu ma van moi cau hinh"),
@@ -1872,20 +1892,28 @@ fn quick_configuration_is_global_and_keys_are_isolated_with_unknown_denials() {
     let dir = temp_dir("quick-accounts");
     let global = open_global(&dir);
     reset_key_to_not_configured();
-    quick_ai_config_delete_key(AiConfigTier::Global).unwrap();
+    quick_ai_config_delete_key(Some(&global), AiConfigTier::Global).unwrap();
     quick_fields(&global, "https://quick.example/v1", "quick-model");
     assert!(matches!(
         prepare_context_reference_call(Some(&global), None, "句", QuickTranslateTrigger::Manual)
             .unwrap(),
         QuickPrepareOutcome::NotConfigured
     ));
-    ai_config_save_key(AiConfigTier::Global, "main-secret").unwrap();
+    ai_config_save_field(
+        Some(&global),
+        None,
+        AiConfigTier::Global,
+        AiConfigField::Provider,
+        "openai",
+    )
+    .unwrap();
+    ai_config_save_key(Some(&global), AiConfigTier::Global, "main-secret").unwrap();
     assert!(matches!(
         prepare_context_reference_call(Some(&global), None, "句", QuickTranslateTrigger::Manual)
             .unwrap(),
         QuickPrepareOutcome::NotConfigured
     ));
-    quick_ai_config_save_key(AiConfigTier::Global, "quick-secret").unwrap();
+    quick_ai_config_save_key(Some(&global), AiConfigTier::Global, "quick-secret").unwrap();
     let prepared = match prepare_context_reference_call(
         Some(&global),
         None,
@@ -1906,7 +1934,8 @@ fn quick_configuration_is_global_and_keys_are_isolated_with_unknown_denials() {
     assert_eq!(wire.key_configured, None);
     assert_eq!(wire.ready, None);
     deny_quick_key();
-    let error = quick_ai_config_save_key(AiConfigTier::Global, "replacement-secret").unwrap_err();
+    let error = quick_ai_config_save_key(Some(&global), AiConfigTier::Global, "replacement-secret")
+        .unwrap_err();
     assert_eq!(error.code(), "ai_config.keychain_unavailable");
     assert!(!format!("{error:?}").contains("secret"));
     deny_quick_key();
@@ -1919,13 +1948,13 @@ fn quick_configuration_is_global_and_keys_are_isolated_with_unknown_denials() {
     );
     deny_quick_key();
     assert!(quick_ai_config_save_fields(None, AiConfigTier::Work, &[]).is_err());
-    assert!(quick_ai_config_save_key(AiConfigTier::Work, "x").is_err());
-    assert!(quick_ai_config_delete_key(AiConfigTier::Work).is_err());
+    assert!(quick_ai_config_save_key(Some(&global), AiConfigTier::Work, "x").is_err());
+    assert!(quick_ai_config_delete_key(Some(&global), AiConfigTier::Work).is_err());
     assert!(
-        quick_ai_config_delete_key(AiConfigTier::Global).is_err(),
+        quick_ai_config_delete_key(Some(&global), AiConfigTier::Global).is_err(),
         "Work calls must not consume the denial"
     );
-    quick_ai_config_delete_key(AiConfigTier::Global).unwrap();
+    quick_ai_config_delete_key(Some(&global), AiConfigTier::Global).unwrap();
     assert_eq!(read_raw_mock_key_value().unwrap(), "main-secret");
     quick_fields(&global, "", "");
     ai_config_save_field(
@@ -2010,14 +2039,14 @@ fn partial_quick_configuration_rejects_before_either_key_read_or_fallback() {
                 read_raw_mock_key_value(),
                 Err(keyring_core::Error::Invalid(_, _))
             ),
-            "main account was read"
+            "main account was read by the status read"
         );
         assert!(
-            matches!(
+            !matches!(
                 quick_entry().get_password(),
                 Err(keyring_core::Error::Invalid(_, _))
             ),
-            "quick account was read"
+            "the status read of an incomplete configuration must ask the quick account"
         );
     }
     drop(global);
@@ -2077,9 +2106,11 @@ fn configured_status_asks_the_store_to_search_and_never_reads_the_secret() {
     let root = temp_dir("key-search-only");
     let global = open_global(&root);
     reset_key_to_not_configured();
-    quick_ai_config_delete_quick_key();
-    ai_config_save_key(AiConfigTier::Global, "sk-main").expect("luu khoa chinh that bai");
-    quick_ai_config_save_key(AiConfigTier::Global, "sk-quick").expect("luu khoa nhanh that bai");
+    quick_ai_config_delete_quick_key(&global);
+    ai_config_save_key(Some(&global), AiConfigTier::Global, "sk-main")
+        .expect("luu khoa chinh that bai");
+    quick_ai_config_save_key(Some(&global), AiConfigTier::Global, "sk-quick")
+        .expect("luu khoa nhanh that bai");
 
     let reads_before = SECRET_READS.load(Ordering::SeqCst);
     let searches_before = SEARCHES.load(Ordering::SeqCst);
@@ -2098,14 +2129,14 @@ fn configured_status_asks_the_store_to_search_and_never_reads_the_secret() {
         "phep kiem da cau hinh khong duoc doc bi mat"
     );
 
-    quick_ai_config_delete_quick_key();
+    quick_ai_config_delete_quick_key(&global);
     drop(global);
     cleanup_dir(&root);
 }
 
 #[cfg(target_os = "macos")]
-fn quick_ai_config_delete_quick_key() {
-    thoixao_lib::commands::aiconfig::quick_ai_config_delete_key(AiConfigTier::Global)
+fn quick_ai_config_delete_quick_key(global: &Store) {
+    thoixao_lib::commands::aiconfig::quick_ai_config_delete_key(Some(global), AiConfigTier::Global)
         .expect("xoa khoa nhanh that bai");
 }
 
@@ -2153,6 +2184,7 @@ fn a_key_only_under_the_legacy_service_is_returned_and_moved_to_the_new_service(
     let global = open_global(&root);
     clear_both_services();
     configure_main_provider(&global);
+    bind_main_key(&global);
     entry_in_service(LEGACY_KEYCHAIN_SERVICE)
         .set_password("sk-cu")
         .expect("dat khoa cu");
@@ -2192,6 +2224,7 @@ fn a_failed_write_or_delete_while_moving_the_key_still_returns_it() {
     let global = open_global(&root);
     clear_both_services();
     configure_main_provider(&global);
+    bind_main_key(&global);
 
     entry_in_service(LEGACY_KEYCHAIN_SERVICE)
         .set_password("sk-cu")
@@ -2243,6 +2276,7 @@ fn a_denied_legacy_read_is_a_keychain_error_that_writes_and_deletes_nothing() {
     let global = open_global(&root);
     clear_both_services();
     configure_main_provider(&global);
+    bind_main_key(&global);
     entry_in_service(LEGACY_KEYCHAIN_SERVICE)
         .set_password("sk-cu")
         .expect("dat khoa cu");
@@ -2310,7 +2344,7 @@ fn configured_and_delete_cover_both_services() {
     #[cfg(not(target_os = "macos"))]
     let _ = reads_before;
 
-    ai_config_delete_key(AiConfigTier::Global).expect("xoa khi chi co service cu");
+    ai_config_delete_key(Some(&global), AiConfigTier::Global).expect("xoa khi chi co service cu");
     assert!(matches!(
         entry_in_service(LEGACY_KEYCHAIN_SERVICE).get_password(),
         Err(keyring_core::Error::NoEntry)
@@ -2328,7 +2362,7 @@ fn configured_and_delete_cover_both_services() {
     entry_in_service(LEGACY_KEYCHAIN_SERVICE)
         .set_password("sk-cu")
         .expect("dat khoa cu");
-    ai_config_delete_key(AiConfigTier::Global).expect("xoa ca hai");
+    ai_config_delete_key(Some(&global), AiConfigTier::Global).expect("xoa ca hai");
     for service in [KEYCHAIN_SERVICE, LEGACY_KEYCHAIN_SERVICE] {
         assert!(matches!(
             entry_in_service(service).get_password(),

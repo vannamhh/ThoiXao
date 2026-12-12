@@ -96,6 +96,7 @@ const workIsOpen = ref(false)
  * `false` — hai trạng thái khác nhau, xem `config/aiconfig.ts::AiConfigGetWire`.
  */
 const keyConfigured = ref<boolean | null>(null)
+const keyProvider = ref<string | null>(null)
 /** Giá trị THÔ đang gõ dở cho khoá — không bao giờ được nạp từ một lượt đọc (Rust không bao
  * giờ trả khoá qua IPC); chỉ tồn tại từ lúc người dùng gõ tới lúc lưu thành công (khi đó bị
  * vứt) hoặc tới lúc rời màn (bị `resetAiConfigSection` vứt). */
@@ -170,6 +171,7 @@ export const aiConfigLoading: DeepReadonly<Ref<boolean>> = readonly(loading)
 export const aiConfigLoadError: DeepReadonly<Ref<IpcError | null>> = readonly(loadError)
 export const aiConfigWorkIsOpen: DeepReadonly<Ref<boolean>> = readonly(workIsOpen)
 export const aiConfigKeyConfigured: DeepReadonly<Ref<boolean | null>> = readonly(keyConfigured)
+export const aiConfigKeyProvider: DeepReadonly<Ref<string | null>> = readonly(keyProvider)
 /** Rust's `ready` verdict: `unknown` = not read yet or the read failed; `key_unchecked` = endpoint and model set but the keychain cannot be asked. */
 export const aiConfigReadiness: DeepReadonly<Ref<AiConfigReadiness>> = readonly(readiness)
 /** Unmet conditions behind `unconfigured`, in Rust's order; empty otherwise. */
@@ -343,6 +345,7 @@ async function reloadAiConfigSection(written: readonly AiConfigField[]): Promise
 
   workIsOpen.value = result.workTierAvailable
   keyConfigured.value = result.keyConfigured
+  keyProvider.value = result.keyProvider
   resolvedFields.value = result.fields
   defaultSystemPrompt.value = result.defaultSystemPrompt
   const stored = draftsForTier(effectiveTier())
@@ -530,6 +533,7 @@ export function resetAiConfigSection(): void {
   workIsOpen.value = false
   tierChoice.value = null
   keyConfigured.value = null
+  keyProvider.value = null
   keyDraft.value = ''
   keyBusy.value = false
   keyError.value = null

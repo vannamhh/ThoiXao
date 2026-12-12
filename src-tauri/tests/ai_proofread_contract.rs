@@ -1,6 +1,10 @@
 //! Batched proofread scan: prepare layer, run seam with a counting fake provider, and the
 //! read-only guarantee over the whole Chapter.
 
+#[path = "support/key_provider.rs"]
+mod key_provider_support;
+use key_provider_support::{bind_main_key, scratch_global};
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -50,8 +54,12 @@ fn install_mock_keychain_once() {
 fn set_key(value: Option<&str>) {
     install_mock_keychain_once();
     match value {
-        Some(v) => ai_config_save_key(AiConfigTier::Global, v).expect("save key"),
-        None => ai_config_delete_key(AiConfigTier::Global).expect("delete key"),
+        Some(v) => {
+            ai_config_save_key(Some(&scratch_global()), AiConfigTier::Global, v).expect("save key")
+        }
+        None => {
+            ai_config_delete_key(Some(&scratch_global()), AiConfigTier::Global).expect("delete key")
+        }
     }
 }
 
@@ -63,6 +71,7 @@ fn configure(global: &Store) {
     )
     .expect("endpoint");
     write_field(global, AiConfigField::Model, "gpt-test").expect("model");
+    bind_main_key(global);
 }
 
 fn open_work(root: &std::path::Path, text: &str) -> OpenWork {

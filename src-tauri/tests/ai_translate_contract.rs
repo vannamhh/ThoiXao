@@ -43,6 +43,10 @@
 //! CHẠM/KHẲNG ĐỊNH trạng thái khoá giữ [`KEYCHAIN_KEY_TEST_LOCK`] xuyên suốt đời ca — kho chỉ
 //! có ĐÚNG MỘT credential dùng chung, và `cargo test` chạy song song theo mặc định.
 
+#[path = "support/key_provider.rs"]
+mod key_provider_support;
+use key_provider_support::{bind_main_key, scratch_global};
+
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -206,12 +210,14 @@ fn inject_one_shot_keychain_error() {
 
 fn reset_key_to_not_configured() {
     install_mock_keychain_store_once();
-    ai_config_delete_key(AiConfigTier::Global).expect("dat lai trang thai khoa that bai");
+    ai_config_delete_key(Some(&scratch_global()), AiConfigTier::Global)
+        .expect("dat lai trang thai khoa that bai");
 }
 
 fn save_key(value: &str) {
     install_mock_keychain_store_once();
-    ai_config_save_key(AiConfigTier::Global, value).expect("luu khoa API that bai");
+    ai_config_save_key(Some(&scratch_global()), AiConfigTier::Global, value)
+        .expect("luu khoa API that bai");
 }
 
 // ═════════════════════════════════════════════════════════════════════════════════
@@ -729,6 +735,7 @@ fn translate_a_segment_sends_the_string_the_producer_recorded_byte_for_byte() {
     )
     .expect("ghi endpoint");
     write_field(&global, AiConfigField::Model, "gpt-test").expect("ghi model");
+    bind_main_key(&global);
     prompt_set_create(
         Some(&global),
         Some(&open),
@@ -848,6 +855,7 @@ fn provider_not_configured_when_no_key_is_saved() {
     )
     .expect("ghi endpoint");
     write_field(&global, AiConfigField::Model, "gpt-test").expect("ghi model");
+    bind_main_key(&global);
 
     let segment_id = first_segment_id(&open);
     let record = fresh_record();
@@ -887,6 +895,7 @@ fn keychain_refusing_to_answer_surfaces_the_existing_ai_config_keychain_unavaila
     )
     .expect("ghi endpoint");
     write_field(&global, AiConfigField::Model, "gpt-test").expect("ghi model");
+    bind_main_key(&global);
 
     inject_one_shot_keychain_error();
 
@@ -943,6 +952,7 @@ fn segment_cut_from_translation_is_refused_before_the_request_is_built() {
     )
     .expect("ghi endpoint");
     write_field(&global, AiConfigField::Model, "gpt-test").expect("ghi model");
+    bind_main_key(&global);
     prompt_set_create(
         Some(&global),
         Some(&open),
@@ -1027,6 +1037,7 @@ fn segment_not_in_chapter_reuses_the_existing_ai_prompt_segment_not_in_chapter_k
     )
     .expect("ghi endpoint");
     write_field(&global, AiConfigField::Model, "gpt-test").expect("ghi model");
+    bind_main_key(&global);
     prompt_set_create(
         Some(&global),
         Some(&open),
@@ -1077,6 +1088,7 @@ fn a_blank_temperature_and_max_tokens_does_not_yield_not_configured() {
     )
     .expect("ghi endpoint");
     write_field(&global, AiConfigField::Model, "gpt-test").expect("ghi model");
+    bind_main_key(&global);
     // Temperature/MaxTokens CÓ Ý không ghi gì -- đúng trạng thái "chưa đặt" thật, cùng
     // `aiConfigState.ts:69`'s giá trị khởi tạo rỗng.
     prompt_set_create(
@@ -1138,6 +1150,7 @@ fn an_explicit_default_at_either_tier_leaves_temperature_and_max_tokens_unsent()
     )
     .expect("ghi endpoint");
     write_field(&global, AiConfigField::Model, "gpt-test").expect("ghi model");
+    bind_main_key(&global);
     write_field(&global, AiConfigField::Temperature, "0.3").expect("ghi temperature");
     write_field(&global, AiConfigField::MaxTokens, "4096").expect("ghi max_tokens");
     prompt_set_create(
@@ -1218,6 +1231,7 @@ fn assemble_only_and_translate_write_an_identical_record_differing_only_in_the_s
     )
     .expect("ghi endpoint");
     write_field(&global, AiConfigField::Model, "gpt-test").expect("ghi model");
+    bind_main_key(&global);
     prompt_set_create(
         Some(&global),
         Some(&open),
@@ -1329,6 +1343,7 @@ fn a_record_replaced_mid_flight_by_a_newer_assemble_is_left_unstamped() {
     )
     .expect("ghi endpoint");
     write_field(&global, AiConfigField::Model, "gpt-test").expect("ghi model");
+    bind_main_key(&global);
     prompt_set_create(
         Some(&global),
         Some(&open),
@@ -2701,6 +2716,7 @@ fn resend_fixture(tag: &str, configure: bool) -> ResendFixture {
         )
         .expect("ghi endpoint");
         write_field(&global, AiConfigField::Model, "gpt-test").expect("ghi model");
+        bind_main_key(&global);
     }
     prompt_set_create(
         Some(&global),
@@ -3002,6 +3018,7 @@ fn configure_endpoint(global: &Store) {
     )
     .expect("ghi endpoint");
     write_field(global, AiConfigField::Model, "gpt-test").expect("ghi model");
+    bind_main_key(global);
 }
 
 fn create_plain_set(global: &Store, open: &OpenWork) {

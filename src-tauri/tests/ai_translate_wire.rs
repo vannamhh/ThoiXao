@@ -4,6 +4,10 @@
 //! Guards the two `mark_prompt_as_sent` call sites that no pure-function case reaches:
 //! the single-run `Done` branch and the batch `last_sent` block.
 
+#[path = "support/key_provider.rs"]
+mod key_provider_support;
+use key_provider_support::{bind_main_key, scratch_global};
+
 use std::fs;
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -62,8 +66,10 @@ fn install_mock_keychain_store_once() {
 
 fn save_key(value: &str) {
     install_mock_keychain_store_once();
-    ai_config_delete_key(AiConfigTier::Global).expect("dat lai trang thai khoa that bai");
-    ai_config_save_key(AiConfigTier::Global, value).expect("luu khoa API that bai");
+    ai_config_delete_key(Some(&scratch_global()), AiConfigTier::Global)
+        .expect("dat lai trang thai khoa that bai");
+    ai_config_save_key(Some(&scratch_global()), AiConfigTier::Global, value)
+        .expect("luu khoa API that bai");
 }
 
 const USAGE_CHUNK: &str = "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":11,\"completion_tokens\":7,\"total_tokens\":18}}\n\n";
@@ -190,6 +196,7 @@ impl Harness {
             spawn_counted_sse_server(connections, with_usage, fixed_reply);
         write_field(&global, AiConfigField::Endpoint, &endpoint).expect("ghi endpoint");
         write_field(&global, AiConfigField::Model, "gpt-wire").expect("ghi model");
+        bind_main_key(&global);
 
         let open =
             create_work_from_text(&work_dir, tag, "en", "", text.to_owned()).expect("tao Tac pham");
@@ -486,7 +493,8 @@ fn a_cancel_arriving_during_batch_prepare_is_not_overwritten() {
 
 fn clear_key() {
     install_mock_keychain_store_once();
-    ai_config_delete_key(AiConfigTier::Global).expect("dat lai trang thai khoa that bai");
+    ai_config_delete_key(Some(&scratch_global()), AiConfigTier::Global)
+        .expect("dat lai trang thai khoa that bai");
 }
 
 #[test]

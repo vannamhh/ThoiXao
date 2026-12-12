@@ -743,6 +743,10 @@ message_keys! {
     /// 4.3: "the key is stored and read at the Global tier only"); bị chặn TẠI TẦNG LỆNH,
     /// không chỉ ẩn ở UI.
     AiConfigKeyIsGlobal => "err.ai_config.key_is_global" [],
+    /// The stored key belongs to another provider than the one being called.
+    AiConfigKeyProviderMismatch => "err.ai_config.key_provider_mismatch" ["key_provider", "provider"],
+    /// A key stored before provider records existed: its provider is unknown.
+    AiConfigKeyProviderUnknown => "err.ai_config.key_provider_unknown" ["provider"],
     /// Connection check: the provider answered 401 or 403 to the saved key.
     AiConfigTestKeyRejected => "err.ai_config.test_key_rejected" [],
     /// Connection check: the provider answered 404 to the model-list request.

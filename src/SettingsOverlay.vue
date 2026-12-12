@@ -43,6 +43,7 @@ import {
   aiConfigKeyBusy,
   aiConfigKeyOutcome,
   aiConfigKeyConfigured,
+  aiConfigKeyProvider,
   aiConfigKeyDraft,
   aiConfigKeyError,
   aiConfigLoadError,
@@ -60,6 +61,8 @@ import {
   setAiConfigKeyDraft,
 } from './aiConfigState'
 import type { AiChipChoice, AiChipField } from './aiConfigState'
+import { keyStatusLine } from './config/keyProvider'
+import type { KeyStatus } from './config/keyProvider'
 import type { AiConfigField } from './config/aiconfig'
 import { aiUsageVisible, aiUsageVisibleSaveError, setAiUsageVisible } from './aiUsageVisibleState'
 import { providerMessageOf, t, tError } from './i18n'
@@ -322,10 +325,8 @@ function onClearAiConfigOverride(field: AiConfigField): void {
  * một trạng thái RIÊNG, không được vẽ như `false` ("chưa cấu hình"). Khác `aiConfigStatusKey`
  * ở trên: khoá API không có khái niệm tầng để phân biệt ghi đè/kế thừa.
  */
-function aiConfigKeyStatusKey(): string {
-  const configured = aiConfigKeyConfigured.value
-  if (configured === null) return 'settings.ai_config.key_status_unknown'
-  return configured ? 'settings.ai_config.key_status_configured' : 'settings.ai_config.key_status_not_configured'
+function aiConfigKeyStatus(): KeyStatus {
+  return keyStatusLine(aiConfigKeyConfigured.value, aiConfigKeyProvider.value, aiConfigValueAtViewTier('provider'), aiConfigValueAtViewTier('endpoint'), t)
 }
 
 function onAiConfigKeyInput(event: Event): void {
@@ -725,7 +726,7 @@ function onDeleteAiConfigKey(): void {
                       'mark-unknown': aiConfigKeyConfigured === null,
                     }"
                   >
-                    {{ t(aiConfigKeyStatusKey()) }}
+                    {{ t(aiConfigKeyStatus().key, aiConfigKeyStatus().params) }}
                   </span>
                 </p>
 

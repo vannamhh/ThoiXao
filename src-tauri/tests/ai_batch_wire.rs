@@ -2,6 +2,10 @@
 //! `MockRuntime` app against a loopback SSE server that answers each connection from a script.
 //! Every case reads the events a webview would get on the one `Channel`.
 
+#[path = "support/key_provider.rs"]
+mod key_provider_support;
+use key_provider_support::{bind_main_key, scratch_global};
+
 use std::fs;
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -56,8 +60,8 @@ fn save_key(value: &str) {
         assert!(keyring::Entry::store_status().is_ok());
         keyring_core::set_default_store(keyring_core::mock::Store::new().expect("mock store"));
     });
-    ai_config_delete_key(AiConfigTier::Global).expect("reset key");
-    ai_config_save_key(AiConfigTier::Global, value).expect("save key");
+    ai_config_delete_key(Some(&scratch_global()), AiConfigTier::Global).expect("reset key");
+    ai_config_save_key(Some(&scratch_global()), AiConfigTier::Global, value).expect("save key");
 }
 
 // ── Scripted loopback server ─────────────────────────────────────────────────────────
@@ -313,6 +317,7 @@ impl Harness {
         let (endpoint, accepted, bodies) = spawn_server(connections, responder, Arc::clone(&hook));
         write_field(&global, AiConfigField::Endpoint, &endpoint).expect("endpoint");
         write_field(&global, AiConfigField::Model, "gpt-wire").expect("model");
+        bind_main_key(&global);
         let open = create_work_from_text(&work_dir, tag, "en", "", text.to_owned()).expect("work");
         prompt_set_create(
             Some(&global),

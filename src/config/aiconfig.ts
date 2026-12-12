@@ -58,6 +58,8 @@ type AiConfigGetWire = {
    * `commands/aiconfig.rs::AiConfigGetWire.key_configured`: `null` là một trạng thái THỨ BA,
    * không phải "chưa cấu hình" (`false`). */
   key_configured: boolean | null
+  /** Raw record of the provider the stored key belongs to (`xai`, `custom|host`); absent for a key saved before records existed. */
+  key_provider?: string | null
   /** Rust's verdict for a translate call: `null` only when the key cannot be asked. */
   ready: boolean | null
   not_ready: AiNotReadyReason[]
@@ -111,6 +113,7 @@ export async function aiConfigGet(): Promise<{
   defaultSystemPrompt: string
   workTierAvailable: boolean
   keyConfigured: boolean | null
+  keyProvider: string | null
   ready: boolean | null
   notReady: AiNotReadyReason[]
   error: IpcError | null
@@ -122,18 +125,19 @@ export async function aiConfigGet(): Promise<{
       defaultSystemPrompt: typeof wire.default_system_prompt === 'string' ? wire.default_system_prompt : '',
       workTierAvailable: wire.work_tier_available,
       keyConfigured: wire.key_configured,
+      keyProvider: typeof wire.key_provider === 'string' ? wire.key_provider : null,
       ready: wire.ready,
       notReady: wire.not_ready,
       error: null,
     }
   } catch (err) {
-    if (isIpcError(err)) return { fields: null, defaultSystemPrompt: '', workTierAvailable: false, keyConfigured: null, ready: null, notReady: [], error: err }
+    if (isIpcError(err)) return { fields: null, defaultSystemPrompt: '', workTierAvailable: false, keyConfigured: null, keyProvider: null, ready: null, notReady: [], error: err }
     if (hasIpcBridge()) {
       console.error(`[aiconfig] \`${CMD_GET}\` trượt bằng một lỗi không phải IpcError: ${String(err)}`)
-      return { fields: null, defaultSystemPrompt: '', workTierAvailable: false, keyConfigured: null, ready: null, notReady: [], error: UNKNOWN_IPC_ERROR }
+      return { fields: null, defaultSystemPrompt: '', workTierAvailable: false, keyConfigured: null, keyProvider: null, ready: null, notReady: [], error: UNKNOWN_IPC_ERROR }
     }
     console.info(`[aiconfig] không gọi được \`${CMD_GET}\` — chạy ngoài Tauri? ${String(err)}`)
-    return { fields: null, defaultSystemPrompt: '', workTierAvailable: false, keyConfigured: null, ready: null, notReady: [], error: null }
+    return { fields: null, defaultSystemPrompt: '', workTierAvailable: false, keyConfigured: null, keyProvider: null, ready: null, notReady: [], error: null }
   }
 }
 

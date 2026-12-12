@@ -22,6 +22,9 @@
 //! `src-tauri/**/*.rs`.
 
 use crate::commands::project::OpenWork;
+use crate::core::aiconfig::store::{
+    KeyProviderSlot, clear_key_provider, key_provider_record, read_key_provider, write_key_provider,
+};
 use crate::core::aiconfig::{
     AiConfigField, AiConfigKeyError, AiConfigStoreError, AiConfigTier, DEFAULT_SYSTEM_PROMPT,
     ResolvedField, clear_field, keychain, resolve_two_tiers, validate_field, validate_key,
@@ -147,6 +150,7 @@ pub struct AiConfigGetWire {
     /// hình". Khoá là Global-only nên trường này không đi qua [`AiConfigFieldWire`]/
     /// `shadowed` — nó không có khái niệm tầng để mà che.
     pub key_configured: Option<bool>,
+    pub key_provider: Option<String>,
     /// Same verdict a translate call reaches (`call_readiness`): `Some(false)` when
     /// endpoint or model is empty or the key is absent, `None` when the key cannot be asked.
     pub ready: Option<bool>,
@@ -230,9 +234,21 @@ pub fn ai_config_get_with_key(
         fields,
         default_system_prompt: DEFAULT_SYSTEM_PROMPT,
         key_configured,
+        key_provider: saved_key_provider(global_store, KeyProviderSlot::Main, key_configured),
         ready,
         not_ready,
     })
+}
+
+fn saved_key_provider(
+    global: &Store,
+    slot: KeyProviderSlot,
+    key_configured: Option<bool>,
+) -> Option<String> {
+    if key_configured != Some(true) {
+        return None;
+    }
+    read_key_provider(global, slot).ok().flatten()
 }
 
 /// Ghi (hoặc thay) khoá API — **hàm thuần**. Chỉ tầng [`AiConfigTier::Global`] được chấp
@@ -245,13 +261,51 @@ pub fn ai_config_get_with_key(
 /// - `tier != Global` ⇒ `ai_config.key_is_global` — **không đọc, không ghi gì**;
 /// - giá trị rỗng/toàn khoảng trắng ⇒ `ai_config.key_invalid_value` — **0 lượt ghi keychain**;
 /// - keychain từ chối trả lời ⇒ `ai_config.keychain_unavailable` (retryable).
-pub fn ai_config_save_key(tier: AiConfigTier, value: &str) -> Result<(), IpcError> {
+pub fn ai_config_save_key(
+    global: Option<&Store>,
+    tier: AiConfigTier,
+    value: &str,
+) -> Result<(), IpcError> {
     if tier != AiConfigTier::Global {
         return Err(AiConfigKeyError::TierNotGlobal.into());
     }
     let validated = validate_key(value).map_err(AiConfigKeyError::from)?;
+    let global = global.ok_or_else(store_is_missing)?;
+    let record = global_key_provider_record(global, "provider", "endpoint")?;
+    clear_key_provider(global, KeyProviderSlot::Main)?;
     keychain::set(&validated).map_err(AiConfigKeyError::from)?;
+    write_record_if_known(global, KeyProviderSlot::Main, &record)?;
     Ok(())
+}
+
+fn write_record_if_known(
+    global: &Store,
+    slot: KeyProviderSlot,
+    record: &str,
+) -> Result<(), IpcError> {
+    if record.is_empty() {
+        return Ok(());
+    }
+    write_key_provider(global, slot, record)?;
+    Ok(())
+}
+
+fn global_key_provider_record(
+    global: &Store,
+    provider_key: &str,
+    endpoint_key: &str,
+) -> Result<String, IpcError> {
+    let resolved = resolve_two_tiers(&ScopeResolver::global_only(), global, None)?;
+    let value = |key: &str| {
+        resolved
+            .get(key)
+            .map(|f| f.value.as_str())
+            .unwrap_or_default()
+    };
+    Ok(key_provider_record(
+        value(provider_key),
+        value(endpoint_key),
+    ))
 }
 
 /// Xoá khoá API — **hàm thuần**. Chỉ tầng [`AiConfigTier::Global`] được chấp nhận, cùng lý
@@ -261,11 +315,13 @@ pub fn ai_config_save_key(tier: AiConfigTier, value: &str) -> Result<(), IpcErro
 /// # Lỗi
 /// - `tier != Global` ⇒ `ai_config.key_is_global` — **không đọc, không ghi gì**;
 /// - keychain từ chối trả lời ⇒ `ai_config.keychain_unavailable` (retryable).
-pub fn ai_config_delete_key(tier: AiConfigTier) -> Result<(), IpcError> {
+pub fn ai_config_delete_key(global: Option<&Store>, tier: AiConfigTier) -> Result<(), IpcError> {
     if tier != AiConfigTier::Global {
         return Err(AiConfigKeyError::TierNotGlobal.into());
     }
+    let global = global.ok_or_else(store_is_missing)?;
     keychain::delete().map_err(AiConfigKeyError::from)?;
+    clear_key_provider(global, KeyProviderSlot::Main)?;
     Ok(())
 }
 
@@ -412,6 +468,7 @@ pub struct QuickAiConfigGetWire {
     pub auto_eligible: bool,
     pub fields: Vec<QuickAiConfigFieldWire>,
     pub key_configured: Option<bool>,
+    pub key_provider: Option<String>,
     pub source: crate::core::aiconfig::QuickConfigSource,
     pub ready: Option<bool>,
     pub not_ready: Vec<AiNotReadyReason>,
@@ -436,13 +493,14 @@ pub fn quick_ai_config_get(global: Option<&Store>) -> Result<QuickAiConfigGetWir
         })
         .collect();
     let (key_configured, ready, not_ready) = if source == QuickConfigSource::Incomplete {
+        let key_configured = keychain::configured_account(keychain::KeyAccount::Quick).ok();
         let (ready, reasons) = call_readiness(
             value("quick_provider"),
             value("quick_endpoint"),
             value("quick_model"),
-            None,
+            key_configured,
         );
-        (None, ready, reasons)
+        (key_configured, ready, reasons)
     } else {
         let key_configured = keychain::configured_account(keychain::KeyAccount::Quick).ok();
         let (provider, endpoint, model, selected_key) = if source == QuickConfigSource::MainGlobal {
@@ -467,11 +525,13 @@ pub fn quick_ai_config_get(global: Option<&Store>) -> Result<QuickAiConfigGetWir
     let auto_enabled = crate::core::scope::store::load_global_config(global)?
         .quick_translate_auto()
         && auto_eligible;
+    let key_provider = saved_key_provider(global, KeyProviderSlot::Quick, key_configured);
     Ok(QuickAiConfigGetWire {
         auto_enabled,
         auto_eligible,
         fields,
         key_configured,
+        key_provider,
         source,
         ready,
         not_ready,
@@ -537,21 +597,34 @@ pub fn quick_ai_config_set_auto(
     Ok(())
 }
 
-pub fn quick_ai_config_save_key(tier: AiConfigTier, value: &str) -> Result<(), IpcError> {
+pub fn quick_ai_config_save_key(
+    global: Option<&Store>,
+    tier: AiConfigTier,
+    value: &str,
+) -> Result<(), IpcError> {
     if tier != AiConfigTier::Global {
         return Err(AiConfigKeyError::TierNotGlobal.into());
     }
     let validated = validate_key(value).map_err(AiConfigKeyError::from)?;
+    let global = global.ok_or_else(store_is_missing)?;
+    let record = global_key_provider_record(global, "quick_provider", "quick_endpoint")?;
+    clear_key_provider(global, KeyProviderSlot::Quick)?;
     keychain::set_account(keychain::KeyAccount::Quick, &validated)
         .map_err(AiConfigKeyError::from)?;
+    write_record_if_known(global, KeyProviderSlot::Quick, &record)?;
     Ok(())
 }
 
-pub fn quick_ai_config_delete_key(tier: AiConfigTier) -> Result<(), IpcError> {
+pub fn quick_ai_config_delete_key(
+    global: Option<&Store>,
+    tier: AiConfigTier,
+) -> Result<(), IpcError> {
     if tier != AiConfigTier::Global {
         return Err(AiConfigKeyError::TierNotGlobal.into());
     }
+    let global = global.ok_or_else(store_is_missing)?;
     keychain::delete_account(keychain::KeyAccount::Quick).map_err(AiConfigKeyError::from)?;
+    clear_key_provider(global, KeyProviderSlot::Quick)?;
     Ok(())
 }
 
@@ -588,13 +661,24 @@ pub mod wire {
     }
 
     #[tauri::command(async)]
-    pub fn quick_ai_config_save_key(tier: AiConfigTier, value: String) -> Result<(), IpcError> {
-        super::quick_ai_config_save_key(tier, &value)
+    pub fn quick_ai_config_save_key(
+        app: tauri::AppHandle,
+        tier: AiConfigTier,
+        value: String,
+    ) -> Result<(), IpcError> {
+        use tauri::Manager as _;
+        let global = app.try_state::<Store>();
+        super::quick_ai_config_save_key(global.as_deref(), tier, &value)
     }
 
     #[tauri::command(async)]
-    pub fn quick_ai_config_delete_key(tier: AiConfigTier) -> Result<(), IpcError> {
-        super::quick_ai_config_delete_key(tier)
+    pub fn quick_ai_config_delete_key(
+        app: tauri::AppHandle,
+        tier: AiConfigTier,
+    ) -> Result<(), IpcError> {
+        use tauri::Manager as _;
+        let global = app.try_state::<Store>();
+        super::quick_ai_config_delete_key(global.as_deref(), tier)
     }
 
     use super::{AiConfigField, AiConfigGetWire, AiConfigTier};
@@ -682,13 +766,21 @@ pub mod wire {
 
     /// Async: the OS keychain write can wait on an unlock prompt.
     #[tauri::command(async)]
-    pub fn ai_config_save_key(tier: AiConfigTier, value: String) -> Result<(), IpcError> {
-        super::ai_config_save_key(tier, &value)
+    pub fn ai_config_save_key(
+        app: tauri::AppHandle,
+        tier: AiConfigTier,
+        value: String,
+    ) -> Result<(), IpcError> {
+        use tauri::Manager as _;
+        let global = app.try_state::<Store>();
+        super::ai_config_save_key(global.as_deref(), tier, &value)
     }
 
     /// Async: the OS keychain delete can wait on an unlock prompt.
     #[tauri::command(async)]
-    pub fn ai_config_delete_key(tier: AiConfigTier) -> Result<(), IpcError> {
-        super::ai_config_delete_key(tier)
+    pub fn ai_config_delete_key(app: tauri::AppHandle, tier: AiConfigTier) -> Result<(), IpcError> {
+        use tauri::Manager as _;
+        let global = app.try_state::<Store>();
+        super::ai_config_delete_key(global.as_deref(), tier)
     }
 }

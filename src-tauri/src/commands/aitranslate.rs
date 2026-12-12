@@ -73,6 +73,7 @@ use crate::core::ai::models::{
     now_epoch_ms, price_for_model, result_from_stored_row, run_model_list, save_stored_list,
     stored_row_from_result,
 };
+use crate::core::aiconfig::store::{KeyProviderSlot, key_provider_record, read_key_provider};
 use crate::core::aiconfig::{
     AiConfigField, AiConfigKeyError, AiConfigStoreError, AiConfigTier, PROVIDER_DEFAULT, keychain,
     resolve_two_tiers,
@@ -492,7 +493,7 @@ pub fn prepare_translate_call_with_key(
         return Err(segment_is_omitted(segment_id));
     }
 
-    let Some(api_key) = key.api_key(&provider)? else {
+    let Some(api_key) = key.api_key(global, &provider, &endpoint)? else {
         return Ok(PrepareOutcome::NotConfigured);
     };
 
@@ -568,7 +569,7 @@ pub fn prepare_resend_call_with_key(
     else {
         return Ok((segment_id, PrepareOutcome::NotConfigured));
     };
-    let Some(api_key) = key.api_key(&provider)? else {
+    let Some(api_key) = key.api_key(global, &provider, &endpoint)? else {
         return Ok((segment_id, PrepareOutcome::NotConfigured));
     };
     let price_per_million = price_for_call(global, &provider, &endpoint, &model);
@@ -733,7 +734,7 @@ pub fn prepare_translate_operation_with_key(
     let (api_key, context) = if plan.is_empty() {
         (String::new(), None)
     } else {
-        let Some(api_key) = key.api_key(&provider)? else {
+        let Some(api_key) = key.api_key(global, &provider, &endpoint)? else {
             return Ok(PrepareOperationOutcome::NotConfigured);
         };
         let context = prepare_operation_prompt(global, Some(open_work), prompt_set_name)?;
@@ -1169,15 +1170,26 @@ pub fn resolve_quick_call_config(
     }))
 }
 
-fn read_quick_api_key(config: &ResolvedQuickCallConfig) -> Result<Option<String>, IpcError> {
+fn read_quick_api_key(
+    global: Option<&Store>,
+    config: &ResolvedQuickCallConfig,
+) -> Result<Option<String>, IpcError> {
     if !config.dedicated {
-        return read_api_key(&config.provider);
+        return read_api_key(global, &config.provider, &config.endpoint);
     }
     if !provider_needs_key(&config.provider) {
         return Ok(Some(String::new()));
     }
     match keychain::read_account(keychain::KeyAccount::Quick) {
-        Ok(Some(secret)) => Ok(Some(secret.expose_secret().to_owned())),
+        Ok(Some(secret)) => {
+            check_key_provider(
+                global,
+                KeyProviderSlot::Quick,
+                &config.provider,
+                &config.endpoint,
+            )?;
+            Ok(Some(secret.expose_secret().to_owned()))
+        }
         Ok(None) => Ok(None),
         Err(_) => Err(keychain_unavailable()),
     }
@@ -1189,7 +1201,7 @@ pub fn prepare_quick_connection_check(
     let Some(config) = resolve_quick_call_config(global)? else {
         return Ok(ConnectionCheckPrep::NotConfigured);
     };
-    let Some(api_key) = read_quick_api_key(&config)? else {
+    let Some(api_key) = read_quick_api_key(global, &config)? else {
         return Ok(ConnectionCheckPrep::NotConfigured);
     };
     Ok(ConnectionCheckPrep::Ready(PreparedConnectionCheck {
@@ -1227,7 +1239,7 @@ pub fn prepare_quick_call(
     if trigger == QuickTranslateTrigger::Auto && !config.dedicated {
         return Ok(QuickPrepareOutcome::AutoOff);
     }
-    let Some(api_key) = read_quick_api_key(&config)? else {
+    let Some(api_key) = read_quick_api_key(global, &config)? else {
         return Ok(QuickPrepareOutcome::NotConfigured);
     };
     let price_per_million =
@@ -1792,8 +1804,43 @@ fn keychain_unavailable() -> IpcError {
 
 /// The key to send for `provider`: empty for a local runtime (nothing is stored or read), the
 /// stored key otherwise. `None` is "no key stored".
-pub(crate) fn read_api_key(provider: &str) -> Result<Option<String>, IpcError> {
-    ApiKeySource::keychain().api_key(provider)
+pub(crate) fn read_api_key(
+    global: Option<&Store>,
+    provider: &str,
+    endpoint: &str,
+) -> Result<Option<String>, IpcError> {
+    ApiKeySource::keychain().api_key(global, provider, endpoint)
+}
+
+/// Refuses to hand a stored key to a provider other than the one it was saved for.
+fn check_key_provider(
+    global: Option<&Store>,
+    slot: KeyProviderSlot,
+    provider: &str,
+    endpoint: &str,
+) -> Result<(), IpcError> {
+    let global = global.ok_or_else(store_is_missing)?;
+    let wanted = key_provider_record(provider, endpoint);
+    let mut params = std::collections::BTreeMap::new();
+    params.insert("provider".to_owned(), wanted.clone());
+    match read_key_provider(global, slot)? {
+        Some(saved) if saved == wanted => Ok(()),
+        Some(saved) => {
+            params.insert("key_provider".to_owned(), saved);
+            Err(IpcError::new(
+                "ai_config.key_provider_mismatch",
+                MessageKey::AiConfigKeyProviderMismatch,
+                params,
+                false,
+            ))
+        }
+        None => Err(IpcError::new(
+            "ai_config.key_provider_unknown",
+            MessageKey::AiConfigKeyProviderUnknown,
+            params,
+            false,
+        )),
+    }
 }
 
 fn read_stored_api_key() -> Result<Option<String>, IpcError> {
@@ -1834,18 +1881,27 @@ impl ApiKeySource {
 
     /// The key to send for `provider`: empty for a local runtime (nothing is stored or read),
     /// the stored key otherwise. `None` is "no key stored".
-    pub(crate) fn api_key(&mut self, provider: &str) -> Result<Option<String>, IpcError> {
+    pub(crate) fn api_key(
+        &mut self,
+        global: Option<&Store>,
+        provider: &str,
+        endpoint: &str,
+    ) -> Result<Option<String>, IpcError> {
         if !provider_needs_key(provider) {
             return Ok(Some(String::new()));
         }
-        match &mut self.0 {
-            KeySourceMode::Keychain => read_stored_api_key(),
+        let key = match &mut self.0 {
+            KeySourceMode::Keychain => read_stored_api_key()?,
             KeySourceMode::Deferred { wanted } => {
                 *wanted = true;
-                Err(internal_failure_error())
+                return Err(internal_failure_error());
             }
-            KeySourceMode::Read(read) => read.clone(),
+            KeySourceMode::Read(read) => read.clone()?,
+        };
+        if key.is_some() {
+            check_key_provider(global, KeyProviderSlot::Main, provider, endpoint)?;
         }
+        Ok(key)
     }
 }
 
@@ -1923,7 +1979,7 @@ pub fn prepare_connection_check_with_key(
         return Ok(ConnectionCheckPrep::NotConfigured);
     }
     let api_key = if provider_needs_key(&provider) {
-        match key.api_key(&provider)? {
+        match key.api_key(global, &provider, &endpoint)? {
             Some(key) => Some(key),
             None => return Ok(ConnectionCheckPrep::NotConfigured),
         }
@@ -2133,7 +2189,7 @@ pub fn prepare_model_list_with_key(
         return Ok(ModelListPrep::NotConfigured);
     }
     let api_key = if provider_needs_key(&provider) {
-        match key.api_key(&provider)? {
+        match key.api_key(global, &provider, &endpoint)? {
             Some(key) => Some(key),
             None => return Ok(ModelListPrep::NotConfigured),
         }
@@ -2170,7 +2226,7 @@ pub fn prepare_quick_model_list(global: Option<&Store>) -> Result<ModelListPrep,
     if config.endpoint.trim().is_empty() {
         return Ok(ModelListPrep::NotConfigured);
     }
-    let Some(api_key) = read_quick_api_key(&config)? else {
+    let Some(api_key) = read_quick_api_key(Some(global), &config)? else {
         return Ok(ModelListPrep::NotConfigured);
     };
     Ok(ModelListPrep::Ready(PreparedModelList {
@@ -2854,7 +2910,7 @@ pub fn resolve_call_settings_with_key(
     else {
         return Ok(None);
     };
-    let Some(api_key) = key.api_key(&provider)? else {
+    let Some(api_key) = key.api_key(global, &provider, &endpoint)? else {
         return Ok(None);
     };
     let price_per_million = price_for_call(global, &provider, &endpoint, &model);

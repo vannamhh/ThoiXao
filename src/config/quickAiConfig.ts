@@ -8,6 +8,7 @@ export type QuickAiConfigSource = 'dedicated' | 'main_global' | 'incomplete'
 export type QuickAiConfigWire = {
   fields: { field: QuickAiConfigField; value: string }[]
   key_configured: boolean | null
+  key_provider?: string | null
   source: QuickAiConfigSource
   auto_enabled: boolean
   auto_eligible: boolean
@@ -43,6 +44,7 @@ function isWire(value: unknown): value is QuickAiConfigWire {
   return Array.isArray(fields) && fields.length === FIELDS.length &&
     FIELDS.every((field) => fields.filter((f: unknown) => typeof f === 'object' && f !== null && 'field' in f && f.field === field && 'value' in f && typeof f.value === 'string').length === 1) &&
     (v.key_configured === null || typeof v.key_configured === 'boolean') &&
+    (v.key_provider === undefined || v.key_provider === null || typeof v.key_provider === 'string') &&
     typeof v.auto_enabled === 'boolean' && typeof v.auto_eligible === 'boolean' &&
     (v.ready === null || typeof v.ready === 'boolean') &&
     typeof v.source === 'string' && ['dedicated', 'main_global', 'incomplete'].includes(v.source) &&

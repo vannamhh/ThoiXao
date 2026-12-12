@@ -36,7 +36,9 @@ pub struct ResolvedField {
 /// dạng `BTreeMap` mà `ScopeResolver::apply_override` đòi ở tham số `global`/`work`.
 fn load_ai_config_rows(store: &Store) -> Result<BTreeMap<String, String>, StoreError> {
     store.read(|conn: ReadHandle<'_>| {
-        let mut stmt = conn.prepare("SELECT key, value FROM ai_config ORDER BY key")?;
+        let mut stmt = conn.prepare(
+            "SELECT key, value FROM ai_config WHERE key NOT IN ('api_key_provider', 'quick_api_key_provider') ORDER BY key",
+        )?;
         let mut rows = stmt.query([])?;
 
         let mut out = BTreeMap::new();
@@ -112,6 +114,80 @@ pub fn write_field(store: &Store, field: AiConfigField, value: &str) -> Result<(
     })?;
 
     Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyProviderSlot {
+    Main,
+    Quick,
+}
+
+impl KeyProviderSlot {
+    fn row(self) -> &'static str {
+        match self {
+            Self::Main => "api_key_provider",
+            Self::Quick => "quick_api_key_provider",
+        }
+    }
+}
+
+pub fn key_provider_record(provider: &str, endpoint: &str) -> String {
+    let id = provider.trim().to_ascii_lowercase();
+    if id == "custom"
+        && let Some(host) = endpoint_host(endpoint)
+    {
+        return format!("custom|{host}");
+    }
+    id
+}
+
+fn endpoint_host(endpoint: &str) -> Option<String> {
+    crate::core::webimport::assets::host_of(endpoint.trim()).map(|host| host.to_ascii_lowercase())
+}
+
+pub fn write_key_provider(
+    store: &Store,
+    slot: KeyProviderSlot,
+    record: &str,
+) -> Result<(), StoreError> {
+    let (key, value) = (slot.row(), record.to_owned());
+    store.write(move |tx: &Transaction<'_>| {
+        tx.execute(
+            "INSERT INTO ai_config (key, value, updated_at)
+             VALUES (?1, ?2, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+             ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+            (key, &value),
+        )?;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+pub fn clear_key_provider(store: &Store, slot: KeyProviderSlot) -> Result<(), StoreError> {
+    let key = slot.row();
+    store.write(move |tx: &Transaction<'_>| {
+        tx.execute("DELETE FROM ai_config WHERE key = ?1", [key])?;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+/// Reads `global.db` only; `None` is "no record" (a key saved before records existed).
+pub fn read_key_provider(
+    store: &Store,
+    slot: KeyProviderSlot,
+) -> Result<Option<String>, StoreError> {
+    let key = slot.row();
+    store.read(move |conn: ReadHandle<'_>| {
+        match conn.query_row("SELECT value FROM ai_config WHERE key = ?1", [key], |row| {
+            row.get::<_, String>(0)
+        }) {
+            Ok(value) if value.is_empty() => Ok(None),
+            Ok(value) => Ok(Some(value)),
+            Err(SqlError::QueryReturnedNoRows) => Ok(None),
+            Err(error) => Err(error),
+        }
+    })
 }
 
 /// All rows or none: the caller has already validated every value.

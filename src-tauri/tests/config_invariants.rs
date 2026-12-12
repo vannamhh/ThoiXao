@@ -1635,12 +1635,12 @@ fn blocking_wire_cases() -> &'static [BlockingWireCase] {
         ),
         (
             "src/commands/aiconfig.rs",
-            "pub fn quick_ai_config_save_key(tier: AiConfigTier, value: String)",
+            "pub fn quick_ai_config_save_key(\n        app: tauri::AppHandle,",
             "writes the OS keychain and may wait for permission",
         ),
         (
             "src/commands/aiconfig.rs",
-            "pub fn quick_ai_config_delete_key(tier: AiConfigTier) -> Result<(), IpcError> {\n        super::quick_ai_config_delete_key(tier)",
+            "pub fn quick_ai_config_delete_key(\n        app: tauri::AppHandle,",
             "deletes from the OS keychain and may wait for permission",
         ),
         (
@@ -2047,12 +2047,12 @@ fn blocking_wire_cases() -> &'static [BlockingWireCase] {
         ),
         (
             "src/commands/aiconfig.rs",
-            "pub fn ai_config_save_key(tier: AiConfigTier, value: String)",
+            "pub fn ai_config_save_key(\n        app: tauri::AppHandle,",
             "ghi keychain he dieu hanh, co the cho hop thoai mo khoa/cap quyen -- Story 11.7 lo B",
         ),
         (
             "src/commands/aiconfig.rs",
-            "pub fn ai_config_delete_key(tier: AiConfigTier) -> Result<(), IpcError> {\n        super::ai_config_delete_key(tier)",
+            "pub fn ai_config_delete_key(app: tauri::AppHandle, tier: AiConfigTier)",
             "xoa khoi keychain he dieu hanh, cung ly do `ai_config_save_key` -- Story 11.7 lo B",
         ),
         (

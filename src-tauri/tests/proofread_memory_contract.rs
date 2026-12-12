@@ -1,6 +1,10 @@
 //! "Not an error" memory of the proofreader (FR84, AD-53 rule 7): signature, survival across
 //! merging and splitting, the scan filter, the list/remove/clear commands and the scan count.
 
+#[path = "support/key_provider.rs"]
+mod key_provider_support;
+use key_provider_support::{bind_main_key, scratch_global};
+
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -237,7 +241,8 @@ fn remembered_of(
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     assert!(keyring::Entry::store_status().is_ok());
     keyring_core::set_default_store(keyring_core::mock::Store::new().expect("mock store"));
-    ai_config_save_key(AiConfigTier::Global, "sk-memory").expect("save key");
+    ai_config_save_key(Some(&scratch_global()), AiConfigTier::Global, "sk-memory")
+        .expect("save key");
     let global =
         Store::open(StoreSpec::global(temp_dir("global").join("global.db"))).expect("global");
     write_field(
@@ -247,6 +252,7 @@ fn remembered_of(
     )
     .expect("endpoint");
     write_field(&global, AiConfigField::Model, "gpt-test").expect("model");
+    bind_main_key(&global);
     let segs = read_open_chapter_segments(Some(open))
         .expect("chapter")
         .segments;
@@ -256,7 +262,7 @@ fn remembered_of(
         .map(|s| s.id)
         .collect();
     let out = prepare_proofread_call(Some(&global), Some(open), &filled).expect("prepare");
-    let _ = ai_config_delete_key(AiConfigTier::Global);
+    let _ = ai_config_delete_key(Some(&scratch_global()), AiConfigTier::Global);
     match out {
         ProofreadPrepareOutcome::Ready(run) => (run.remembered, run.remembered_ids),
         ProofreadPrepareOutcome::NotConfigured => panic!("expected Ready"),

@@ -11,6 +11,7 @@
  */
 import catalog from './vi.json'
 import { createResolver } from './resolve'
+import { keyRecordLabel } from '../config/keyProviderLabel'
 import type { MessageParams } from './resolve'
 
 export type { MessageCatalog, MessageParams, Translate } from './resolve'
@@ -86,7 +87,15 @@ export function tError(err: IpcError, params?: MessageParams): string {
     }
     return t(FALLBACK_KEY)
   }
-  return t(key, params ?? err.params)
+  const given = params ?? err.params
+  if (key === 'err.ai_config.key_provider_mismatch' || key === 'err.ai_config.key_provider_unknown') {
+    const labelled: Record<string, string> = { ...given }
+    for (const name of ['provider', 'key_provider']) {
+      if (typeof labelled[name] === 'string') labelled[name] = keyRecordLabel(labelled[name], t)
+    }
+    return t(key, labelled)
+  }
+  return t(key, given)
 }
 
 /**
