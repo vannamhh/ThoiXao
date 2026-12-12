@@ -2288,6 +2288,12 @@ graph TD
   5. **Đọc trượt phải hiện ra.** Mô hình không có trên trang ⇒ "chưa có giá". Bộ đọc ra 0 hàng cho cả trang ⇒ câu riêng "Không đọc được bảng giá của <hãng>", khác lỗi mạng. Giá ≤ 0 hoặc không phải số ⇒ `None`. Không chỗ nào hiện 0 thay cho "không biết".
   6. **Bảng đóng gói `pricing.rs` ở lại làm dự phòng**, giữ `PRICES_AS_OF`; khi không có giá đọc được thì danh sách hiện giá bảng kèm ngày của bảng. `estimate_cost_usd` (dòng chi phí sau lượt dịch) vẫn chỉ đọc bảng đóng gói.
   7. **Giá đọc được chỉ nhớ trong bộ nhớ của phiên**, không ghi đĩa, hiện kèm "Giá đọc lúc HH:MM từ <host>".
+
+     🔵 2026-12-12 (Ice, sau khi dùng thử): thay mục 6 và 7.
+     - **Lưu.** Kết quả một lượt tải (id đã lọc, giá, nguồn giá, thời điểm đọc) ghi vào `global.db`, khoá theo `(provider, endpoint)`, lượt sau ghi đè lượt trước. Đây là dữ liệu dẫn xuất (không vào danh sách nội dung người dùng của AD-50); xoá thì chỉ mất bản lưu.
+     - **Hiện.** Mở Cài đặt đọc bản lưu của `(provider, endpoint)` đang hiệu lực, không gọi mạng, và ghi "Cập nhật lúc <ngày giờ>".
+     - **Tải mới** chỉ khi người dùng bấm Cập nhật, hoặc ngay sau khi lưu khoá thành công mà `(provider, endpoint)` đó chưa có bản lưu. Lỗi khi tải mới giữ nguyên bản lưu cũ.
+     - **Dòng chi phí.** Tầng `commands` tra giá của `(provider, model)` trong bản lưu trước, rồi tới bảng đóng gói, và đưa giá đã tra vào lượt gọi; `client` không tự đọc bảng nào. Không tra được thì chi phí là `None`, không phải 0.
   8. **Nhật ký "Đã gọi ra mạng"** ghi mỗi lượt `fetch` với loại riêng "Bảng giá", cùng các cột như đường nhập URL.
 - **Hệ quả:**
   - Bốn bộ đọc HTML gãy khi hãng đổi giao diện; Rule 5 làm chỗ gãy lộ ra, sửa vẫn cần một bản phát hành.

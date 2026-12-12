@@ -183,6 +183,7 @@
 - source_plan: `_bmad-output/initiative-auratranslate/plan-chon-nha-cung-cap-va-mo-hinh-chi-nhap-khoa.md`
   summary: Dòng chi phí sau lượt dịch (`estimate_cost_usd`) vẫn đọc bảng đóng gói, nên có thể khác giá vừa đọc ở danh sách mô hình; cần ghi giá đọc được xuống `global.db` kèm `fetched_at` (một migration) rồi cho `estimate_cost_usd` đọc giá đó trước.
   evidence: AD-75 Rule 6, câu hỏi mở 2 của `ad-brief-gia-mo-hinh-tu-trang-hang/`, Ice chọn để sau ngày 2026-12-12. Chủ: Sofia.
+  → 🔵 2026-12-12: Ice chọn làm cùng lượt lưu danh sách mô hình xuống `global.db` (AD-75 🔵 mục 6–7), plan `plan-luu-danh-sach-mo-hinh-va-gia.md`. Chủ: Ice.
 
 ## Deferred from: build chọn nhà cung cấp và mô hình chỉ nhập khoá (2026-12-12)
 
