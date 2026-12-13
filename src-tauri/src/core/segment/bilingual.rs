@@ -194,6 +194,23 @@ pub struct BilingualMismatch {
     pub proposed_cuts: Vec<usize>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BilingualPreviewStatus {
+    Paired,
+    Mismatch,
+    Skipped,
+    Unlinked,
+}
+
+/// One row as the import will write it; `pairs` is empty for `Mismatch` and `Skipped`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BilingualPreviewRow {
+    pub chapter_index: usize,
+    pub row_number: usize,
+    pub status: BilingualPreviewStatus,
+    pub pairs: Vec<(String, String)>,
+}
+
 // ═════════════════════════════════════════════════════════════════════════════════
 // Story 6.17 (FR116) — quy nhóm lại câu đích trong một hàng lệch cặp, TRƯỚC khi ghi
 // ═════════════════════════════════════════════════════════════════════════════════

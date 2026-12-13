@@ -76,6 +76,7 @@ function candidateFor(label: string, preview: string | null): Record<string, unk
     pair_count: 0,
     skipped_target_sentence_count: 0,
     mismatches: [],
+    rows: [],
     chapters: preview === null ? null : chaptersFor(preview),
   }
 }
@@ -189,6 +190,7 @@ describe('previewBilingualImportFromFile — hình dạng dây THẬT (không mo
           pair_count: 0,
           skipped_target_sentence_count: 0,
           mismatches: [],
+          rows: [],
           // thieu `chapters` han
         },
       ],
@@ -223,6 +225,7 @@ describe('previewBilingualImportFromFile — hình dạng dây THẬT (không mo
           pair_count: 0,
           skipped_target_sentence_count: 0,
           mismatches: [],
+          rows: [],
           chapters: badChapters,
         },
       ],
@@ -254,6 +257,7 @@ describe('previewBilingualImportFromFile — hình dạng dây THẬT (không mo
           pair_count: 0,
           skipped_target_sentence_count: 0,
           mismatches: [],
+          rows: [],
           chapters: badChapters,
         },
       ],
@@ -267,6 +271,33 @@ describe('previewBilingualImportFromFile — hình dạng dây THẬT (không mo
 
     expect(result.preview).toBeNull()
     expect(result.error).not.toBeNull()
+  })
+
+  it('candidates[].rows VẮNG MẶT hoặc có trạng thái lạ làm CẢ payload bị bác', async () => {
+    const { previewBilingualImportFromFile } = await import('../../src/config/project')
+    const missing = validWirePreview()
+    delete (missing.candidates as Record<string, unknown>[])[1].rows
+    mockInvoke.mockResolvedValue(missing)
+    expect((await previewBilingualImportFromFile('/tmp/a.csv', 'en', null, 0, 1, false, null)).preview).toBeNull()
+
+    const odd = validWirePreview()
+    ;(odd.candidates as Record<string, unknown>[])[1].rows = [
+      { chapter_index: 0, row_number: 1, status: 'weird', pairs: [] },
+    ]
+    mockInvoke.mockResolvedValue(odd)
+    expect((await previewBilingualImportFromFile('/tmp/a.csv', 'en', null, 0, 1, false, null)).preview).toBeNull()
+  })
+
+  it('candidates[].rows hợp lệ đi qua guard thật', async () => {
+    const payload = validWirePreview()
+    ;(payload.candidates as Record<string, unknown>[])[1].rows = [
+      { chapter_index: 0, row_number: 1, status: 'paired', pairs: [{ source: 'a', target: 'b' }] },
+      { chapter_index: 0, row_number: 2, status: 'mismatch', pairs: [] },
+    ]
+    mockInvoke.mockResolvedValue(payload)
+    const { previewBilingualImportFromFile } = await import('../../src/config/project')
+    const result = await previewBilingualImportFromFile('/tmp/a.csv', 'en', null, 0, 1, false, null)
+    expect(result.preview?.candidates[1]?.rows).toHaveLength(2)
   })
 
   it('gửi đúng camelCase args cho invoke, `chapterPattern: null` không bị đúc thành object rỗng', async () => {

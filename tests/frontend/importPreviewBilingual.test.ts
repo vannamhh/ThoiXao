@@ -18,6 +18,7 @@ import type {
   BilingualEncodingCandidateWire,
   BilingualMismatchWire,
   BilingualRegroupingInput,
+  BilingualRowWire,
   ChapterSplitPreviewEntryWire,
   ChapterSplitPreviewWire,
 } from '../../src/config/project'
@@ -132,6 +133,7 @@ function candidate(over: Partial<BilingualEncodingCandidateWire> = {}): Bilingua
     pair_count: 1,
     skipped_target_sentence_count: 0,
     mismatches: [],
+    rows: [],
     // **THÊM Story 6.16b** — `null` mặc định (đường KHÔNG có mẫu tách/chưa dựng khối tách
     // Chương); ca nào cần chip/danh sách Chương thật tự truyền `chapters: chaptersWire(...)`.
     chapters: null,
@@ -2046,6 +2048,123 @@ describe('Giữ khối đoạn — Chưa dịch / Bỏ thay cho đề xuất má
     expect(state.bilingualImportPreviewActiveMismatchHeld.value).toBe(true)
     expect(wrapper.findAll('[data-bip-mark="dropped"]')[2]!.text()).toBe('Giữ lại')
     wrapper.unmount()
+    state.resetBilingualImportPreview()
+  })
+})
+
+describe('BilingualImportPreviewOverlay.vue — bảng đủ mọi hàng (FR115, FR116)', () => {
+  function tableRows(): BilingualRowWire[] {
+    const rows: BilingualRowWire[] = []
+    for (let i = 1; i <= 38; i += 1) {
+      rows.push({
+        chapter_index: 0,
+        row_number: i,
+        status: 'paired',
+        pairs: [{ source: `Nguon ${i}`, target: `Dich ${i}` }],
+      })
+    }
+    rows.push({ chapter_index: 0, row_number: 39, status: 'mismatch', pairs: [] })
+    return rows
+  }
+
+  it('hiện đủ 39 hàng theo thứ tự, khung sửa nằm đúng chỗ hàng lệch cuối', async () => {
+    const { state, BilingualImportPreviewOverlay } = await freshOverlay()
+    previewMock.mockResolvedValue({
+      preview: preview({ candidates: [candidate({ rows: tableRows(), mismatches: [mismatch({ row_number: 39 })] })] }),
+      error: null,
+    })
+    await state.openBilingualImportPreview('Ten', 'en', '', '/tmp/39.csv')
+    const wrapper = mount(BilingualImportPreviewOverlay, { attachTo: document.body })
+
+    const plain = wrapper.findAll('[data-bip-row]')
+    expect(plain).toHaveLength(38)
+    expect(plain.every((r) => r.attributes('data-status') === 'paired')).toBe(true)
+    expect(plain[37]!.text()).toContain('Nguon 38')
+    const frame = wrapper.get('.bip-mismatch-focus')
+    expect(frame.element.previousElementSibling).toBe(plain[37]!.element.parentElement)
+
+    wrapper.unmount()
+    state.resetBilingualImportPreview()
+  })
+
+  it('không hàng lệch: bảng vẫn hiện đủ hàng, không có khung sửa', async () => {
+    const { state, BilingualImportPreviewOverlay } = await freshOverlay()
+    previewMock.mockResolvedValue({
+      preview: preview({ candidates: [candidate({ rows: tableRows().slice(0, 38) })] }),
+      error: null,
+    })
+    await state.openBilingualImportPreview('Ten', 'en', '', '/tmp/sach.csv')
+    const wrapper = mount(BilingualImportPreviewOverlay, { attachTo: document.body })
+    expect(wrapper.findAll('[data-bip-row]')).toHaveLength(38)
+    expect(wrapper.find('.bip-mismatch-focus').exists()).toBe(false)
+    wrapper.unmount()
+    state.resetBilingualImportPreview()
+  })
+
+  it('bấm một hàng lệch chưa chọn chuyển khung sửa tới hàng đó', async () => {
+    const { state, BilingualImportPreviewOverlay } = await freshOverlay()
+    const rows: BilingualRowWire[] = [
+      { chapter_index: 0, row_number: 1, status: 'mismatch', pairs: [] },
+      { chapter_index: 0, row_number: 2, status: 'paired', pairs: [{ source: 'A', target: 'B' }] },
+      { chapter_index: 0, row_number: 3, status: 'mismatch', pairs: [] },
+    ]
+    previewMock.mockResolvedValue({
+      preview: preview({
+        candidates: [candidate({ rows, mismatches: [mismatch({ row_number: 1 }), mismatch({ row_number: 3 })] })],
+      }),
+      error: null,
+    })
+    await state.openBilingualImportPreview('Ten', 'en', '', '/tmp/lech.csv')
+    const wrapper = mount(BilingualImportPreviewOverlay, { attachTo: document.body })
+
+    expect(state.bilingualImportPreviewActiveMismatch.value?.row_number).toBe(1)
+    const unselected = wrapper.get('[data-bip-row][data-status="mismatch"]')
+    expect(unselected.attributes('data-row-number')).toBe('3')
+    await unselected.get('button').trigger('mousedown', { button: 0 })
+    expect(state.bilingualImportPreviewActiveMismatch.value?.row_number).toBe(3)
+    expect(wrapper.find('[data-bip-row][data-row-number="3"]').exists()).toBe(false)
+    expect(wrapper.find('[data-bip-row][data-row-number="1"]').exists()).toBe(true)
+
+    wrapper.unmount()
+    state.resetBilingualImportPreview()
+  })
+
+  it('nhấn Space trên nút Lệch của hàng chưa chọn chuyển khung sửa tới hàng đó', async () => {
+    const { state, BilingualImportPreviewOverlay } = await freshOverlay()
+    const rows: BilingualRowWire[] = [
+      { chapter_index: 0, row_number: 1, status: 'mismatch', pairs: [] },
+      { chapter_index: 0, row_number: 3, status: 'mismatch', pairs: [] },
+    ]
+    previewMock.mockResolvedValue({
+      preview: preview({
+        candidates: [candidate({ rows, mismatches: [mismatch({ row_number: 1 }), mismatch({ row_number: 3 })] })],
+      }),
+      error: null,
+    })
+    await state.openBilingualImportPreview('Ten', 'en', '', '/tmp/lech.csv')
+    const wrapper = mount(BilingualImportPreviewOverlay, { attachTo: document.body })
+    await wrapper.get('[data-bip-row][data-row-number="3"] button').trigger('keydown', { key: ' ', code: 'Space' })
+    expect(state.bilingualImportPreviewActiveMismatch.value?.row_number).toBe(3)
+    wrapper.unmount()
+    state.resetBilingualImportPreview()
+  })
+
+  it('đổi ứng viên bảng mã đổi bảng theo `rows` của ứng viên đó, không gọi lại Rust', async () => {
+    const state = await freshState()
+    previewMock.mockResolvedValue({
+      preview: preview({
+        candidates: [
+          candidate({ encoding: 'UTF-8', rows: tableRows().slice(0, 3) }),
+          candidate({ encoding: 'UTF-16', label: 'UTF-16', rows: tableRows().slice(0, 5) }),
+        ],
+      }),
+      error: null,
+    })
+    await state.openBilingualImportPreview('Ten', 'en', '', '/tmp/a.csv')
+    expect(state.bilingualImportPreviewRows.value).toHaveLength(3)
+    state.selectBilingualEncoding('UTF-16')
+    expect(state.bilingualImportPreviewRows.value).toHaveLength(5)
+    expect(rebuildMock).not.toHaveBeenCalled()
     state.resetBilingualImportPreview()
   })
 })

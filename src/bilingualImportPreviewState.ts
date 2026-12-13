@@ -36,6 +36,7 @@ import type {
   BilingualImportEncodingPreviewResult,
   BilingualMismatchWire,
   BilingualRegroupingInput,
+  BilingualRowWire,
   ChapterPatternInput,
   ChapterPatternKindWire,
   CreatedWork,
@@ -218,6 +219,34 @@ export function focusFirstBilingualMismatch(): void {
 export const bilingualImportPreviewMismatches = computed<readonly BilingualMismatchWire[]>(() => {
   return bilingualImportPreviewSelectedCandidate.value?.mismatches ?? []
 })
+
+/** Every row of the selected candidate in file order; empty before a preview loads. */
+export const bilingualImportPreviewRows = computed<readonly BilingualRowWire[]>(() => {
+  return bilingualImportPreviewSelectedCandidate.value?.rows ?? []
+})
+
+/** Rows around the focused row, which the overlay draws as the edit frame. Without a focused row
+ * every row is `before`. */
+export const bilingualImportPreviewRowsAroundFocus = computed<{
+  before: readonly BilingualRowWire[]
+  after: readonly BilingualRowWire[]
+}>(() => {
+  const rows = bilingualImportPreviewRows.value
+  const focused = bilingualImportPreviewActiveMismatch.value?.row_number ?? null
+  if (focused === null) return { before: rows, after: [] }
+  const at = rows.findIndex((r) => r.row_number === focused)
+  if (at === -1) return { before: rows, after: [] }
+  return { before: rows.slice(0, at), after: rows.slice(at + 1) }
+})
+
+/** Moves the edit frame to a listed mismatched row; any other row is ignored. */
+export function focusBilingualMismatchRow(rowNumber: number): void {
+  if (!bilingualImportPreviewMismatches.value.some((m) => m.row_number === rowNumber)) return
+  activeMismatchRow.value = rowNumber
+  caretPosition.value = 0
+  heldRow.value = null
+  holdArmed.value = false
+}
 
 /** The focused row: the listed row matching `activeMismatchRow`, else the held row when it is the
  * target (returned even when `mismatches` is empty), else the first listed row. `null` only when

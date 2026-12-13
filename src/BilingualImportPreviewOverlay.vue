@@ -7,6 +7,7 @@ import { focusReturnTargetOnOpen } from './commands/focus'
 import { takeRecordedImportOpener } from './importOpener'
 import SelectMenu from './SelectMenu.vue'
 import DocxShapeSwitch from './importPreview/DocxShapeSwitch.vue'
+import BilingualRowsTable from './importPreview/BilingualRowsTable.vue'
 import { switchDocxPreviewShape } from './modes/libraryImport'
 import {
   bilingualImportPreviewDocxSwitchBusy,
@@ -26,6 +27,8 @@ import {
   bilingualImportPreviewCanImportUnlinked,
   bilingualImportPreviewEmptySourceMismatchCount,
   bilingualImportPreviewMismatchFocusSignal,
+  bilingualImportPreviewRows,
+  bilingualImportPreviewRowsAroundFocus,
   bilingualImportPreviewPendingGenre,
   bilingualImportPreviewPendingName,
   bilingualImportPreviewPendingSourceLang,
@@ -438,6 +441,12 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
     el.focus()
   })
 })
+watch(
+  () => bilingualImportPreviewActiveMismatch.value?.row_number ?? null,
+  () => {
+    void nextTick(() => mismatchFocus.value?.scrollIntoView({ block: 'nearest' }))
+  },
+)
 </script>
 
 <template>
@@ -767,6 +776,14 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
               }}
             </p>
 
+            <h3 v-if="bilingualImportPreviewRows.length > 0" class="bip-rows-heading">
+              {{ t('mode.library.preview.bilingual_rows_heading') }}
+            </h3>
+            <BilingualRowsTable
+              :rows="bilingualImportPreviewRowsAroundFocus.before"
+              :disabled="bilingualImportPreviewConfirming"
+            />
+
             <div
               v-if="bilingualImportPreviewActiveMismatch !== null"
               ref="mismatchFocus"
@@ -935,6 +952,11 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
 
               <p v-if="!bilingualImportPreviewParagraphBlocks" class="bip-mismatch-hint">{{ t('mode.library.preview.bilingual_keyboard_hint') }}</p>
             </div>
+
+            <BilingualRowsTable
+              :rows="bilingualImportPreviewRowsAroundFocus.after"
+              :disabled="bilingualImportPreviewConfirming"
+            />
           </template>
         </section>
         </div>
@@ -1342,6 +1364,15 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
 
 .bip-chapters-review-cause {
   color: var(--color-on-surface-variant);
+}
+
+.bip-rows-heading {
+  margin: 0;
+  font-family: var(--face-ui-md);
+  font-size: var(--font-ui-md);
+  font-weight: var(--weight-ui-md-strong);
+  line-height: var(--leading-ui-md);
+  color: var(--color-on-surface);
 }
 
 .bip-mismatch-focus {

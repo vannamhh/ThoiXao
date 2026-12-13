@@ -193,3 +193,9 @@
   evidence: mọi test dùng fake HTTP hoặc fixture; không agent nào có khoá thật. Chủ: Ice.
   → 🔵 2026-12-12: thêm bước của `plan-luu-danh-sach-mo-hinh-va-gia.md`: đóng rồi mở lại app, danh sách hiện ngay với "Cập nhật lúc …" và nhật ký không có hàng mới; dịch một câu, dòng chi phí khớp giá đọc từ trang; khoá sai cho Gemini báo "Nhà cung cấp từ chối khoá API". Chủ: Ice.
   → 🔵 2026-12-13: thêm bước của `plan-khoa-gan-voi-nha-cung-cap.md`: lần đầu mở Cài đặt sau bản này, khoá cũ báo "Chưa biết khoá đã lưu là của hãng nào"; dán khoá xAI ở Dịch nhanh, Lưu khoá ⇒ danh sách tự tải; chọn lại OpenAI ⇒ dòng dưới ô khoá báo "Khoá đã lưu là của xAI" và Tải danh sách không ghi hàng mới vào nhật ký mạng. Keychain thật chỉ kiểm được bằng tay. Chủ: Ice.
+
+## Deferred from: build xem trước song ngữ hiện đủ hàng (2026-12-14)
+
+- source_plan: `_bmad-output/initiative-auratranslate/plan-xem-truoc-song-ngu-hien-du-hang.md`
+  summary: Bảng xem trước song ngữ nay vẽ mọi hàng của bảng mà không cuộn ảo; chưa đo thời gian vẽ và thời gian dựng lại sau mỗi lượt đổi cột/quy nhóm với ~2000 hàng trong WKWebView thật.
+  evidence: chỉ đo được trên tệp 39 hàng của Ice; một `.docx` cả cuốn có thể có hàng nghìn hàng, mỗi lượt `rebuild` vẽ lại cả bảng. Chưa rõ mức nặng (chưa đo, có thể là trung bình). Thứ chốt được: mở một bảng ~2000 hàng trong app thật và đo thời gian tới lúc vẽ xong. Chủ: Ice.

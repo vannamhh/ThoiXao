@@ -73,8 +73,8 @@
 //! (AD-11 giữ MỘT writer duy nhất nối tiếp; CPU trong closure ghi chặn MỌI lượt ghi khác).
 
 use super::bilingual::{
-    BilingualMismatch, BilingualRegrouping, BilingualRow, BilingualSegment, BilingualUnit,
-    MismatchedRowPolicy,
+    BilingualMismatch, BilingualPreviewRow, BilingualPreviewStatus, BilingualRegrouping,
+    BilingualRow, BilingualSegment, BilingualUnit, MismatchedRowPolicy,
 };
 use super::chapterpattern::ChapterPattern;
 use super::import::{ImportError, ImportedChapter};
@@ -537,6 +537,9 @@ pub struct PipelineOutput {
     /// và biến mất cùng hàng đó ngay khi nó được giải quyết. `0` cho mọi hình dạng khác
     /// [`PipelineShape::Bilingual`].
     pub bilingual_skipped_target_sentence_count: usize,
+    /// Every row with content, in file order across all Chapters, with the pairs the import
+    /// will write. Empty for every shape other than [`PipelineShape::Bilingual`].
+    pub bilingual_preview_rows: Vec<BilingualPreviewRow>,
 }
 
 /// Xem [`PipelineOutput::bilingual_sample_rows`].
@@ -702,6 +705,7 @@ struct BilingualChapterGroup {
     rows: Vec<BilingualRow>,
     /// Điền bởi [`split_segments_step`] — chỉ mang hàng CẶP ĐƯỢC, theo đúng thứ tự hàng.
     segments: Vec<BilingualSegment>,
+    preview_rows: Vec<BilingualPreviewRow>,
     /// **THÊM (Story 6.16b)** — báo cáo làm sạch CỦA CHÍNH Chương này, gộp từ
     /// `Flow::bilingual_row_cleanup_reports` của mọi hàng thuộc nhóm (cùng lý lẽ Decision 2:
     /// tổng qua HAI cột, không phân theo cột). `None` khi nhóm 0 hàng, HOẶC khi ÍT NHẤT một
@@ -1294,6 +1298,10 @@ pub fn run_import_with_order(
     // đã lưu.
     if let Some(groups) = flow.bilingual_chapters {
         let bilingual_row_count: usize = groups.iter().map(|g| g.rows.len()).sum();
+        let bilingual_preview_rows: Vec<BilingualPreviewRow> = groups
+            .iter()
+            .flat_map(|g| g.preview_rows.iter().cloned())
+            .collect();
         let bilingual_sample_rows: Vec<Vec<String>> = groups
             .first()
             .map(|g| {
@@ -1345,6 +1353,7 @@ pub fn run_import_with_order(
             bilingual_row_count,
             bilingual_sample_rows,
             bilingual_skipped_target_sentence_count,
+            bilingual_preview_rows,
         });
     }
 
@@ -1430,6 +1439,7 @@ pub fn run_import_with_order(
         bilingual_row_count: 0,
         bilingual_sample_rows: Vec::new(),
         bilingual_skipped_target_sentence_count: 0,
+        bilingual_preview_rows: Vec::new(),
     })
 }
 
@@ -1935,6 +1945,7 @@ fn split_bilingual_chapters(
             title: None,
             rows,
             segments: Vec::new(),
+            preview_rows: Vec::new(),
             cleanup_report,
             joined_line_count,
         }]);
@@ -1991,6 +2002,7 @@ fn split_bilingual_chapters(
                         title: None,
                         rows: vec![row],
                         segments: Vec::new(),
+                        preview_rows: Vec::new(),
                         cleanup_report: cleanup_measured,
                         joined_line_count: joined_measured,
                     })
@@ -2012,6 +2024,7 @@ fn split_bilingual_chapters(
             title,
             rows: vec![row],
             segments: Vec::new(),
+            preview_rows: Vec::new(),
             cleanup_report: cleanup_measured,
             joined_line_count: joined_measured,
         });
@@ -2028,6 +2041,7 @@ fn split_bilingual_chapters(
             title: None,
             rows: Vec::new(),
             segments: Vec::new(),
+            preview_rows: Vec::new(),
             cleanup_report: None,
             joined_line_count: None,
         });
@@ -2264,9 +2278,22 @@ fn split_segments_step(
                 // `split_source_text`.
                 let every_unit_ends_a_paragraph = unit == BilingualUnit::Paragraph;
                 let push_pairs = |segments: &mut Vec<BilingualSegment>,
+                                  preview_rows: &mut Vec<BilingualPreviewRow>,
                                   pairs: Vec<(String, String)>,
                                   unlinked: bool| {
                     let n = pairs.len();
+                    if n > 0 {
+                        preview_rows.push(BilingualPreviewRow {
+                            chapter_index,
+                            row_number: row.row_number,
+                            status: if unlinked {
+                                BilingualPreviewStatus::Unlinked
+                            } else {
+                                BilingualPreviewStatus::Paired
+                            },
+                            pairs: pairs.clone(),
+                        });
+                    }
                     for (i, (s, t)) in pairs.into_iter().enumerate() {
                         segments.push(BilingualSegment {
                             source_text: s,
@@ -2283,6 +2310,7 @@ fn split_segments_step(
                 if untranslated_block {
                     push_pairs(
                         &mut group.segments,
+                        &mut group.preview_rows,
                         derived
                             .source_sentences
                             .into_iter()
@@ -2296,6 +2324,7 @@ fn split_segments_step(
                 if derived.source_sentences.len() == derived.target_sentences.len() {
                     push_pairs(
                         &mut group.segments,
+                        &mut group.preview_rows,
                         derived
                             .source_sentences
                             .into_iter()
@@ -2328,13 +2357,19 @@ fn split_segments_step(
 
                 match resolution {
                     Some(super::bilingual::RegroupResolution::Paired(pairs)) => {
-                        push_pairs(&mut group.segments, pairs, false);
+                        push_pairs(&mut group.segments, &mut group.preview_rows, pairs, false);
                     }
                     Some(super::bilingual::RegroupResolution::PairedDropping(pairs, dropped)) => {
-                        push_pairs(&mut group.segments, pairs, false);
+                        push_pairs(&mut group.segments, &mut group.preview_rows, pairs, false);
                         skipped_target_sentence_count += dropped;
                     }
                     Some(super::bilingual::RegroupResolution::Skipped) => {
+                        group.preview_rows.push(BilingualPreviewRow {
+                            chapter_index,
+                            row_number: row.row_number,
+                            status: BilingualPreviewStatus::Skipped,
+                            pairs: Vec::new(),
+                        });
                         skipped_target_sentence_count += derived.target_sentences.len();
                     }
                     None if mismatched_rows == MismatchedRowPolicy::ImportUnlinked
@@ -2351,6 +2386,7 @@ fn split_segments_step(
                         }
                         push_pairs(
                             &mut group.segments,
+                            &mut group.preview_rows,
                             derived.source_sentences.into_iter().zip(targets).collect(),
                             true,
                         );
@@ -2363,8 +2399,15 @@ fn split_segments_step(
                         } else {
                             " "
                         };
+                        let source_text = derived.source_sentences.join(joiner);
+                        group.preview_rows.push(BilingualPreviewRow {
+                            chapter_index,
+                            row_number: row.row_number,
+                            status: BilingualPreviewStatus::Unlinked,
+                            pairs: vec![(source_text.clone(), derived.target_line.clone())],
+                        });
                         group.segments.push(BilingualSegment {
-                            source_text: derived.source_sentences.join(joiner),
+                            source_text,
                             target_text: derived.target_line,
                             is_paragraph_end: true,
                             unlinked: true,
@@ -2383,6 +2426,12 @@ fn split_segments_step(
                             unit,
                         );
                         let target_sentence_count = derived.target_sentences.len();
+                        group.preview_rows.push(BilingualPreviewRow {
+                            chapter_index,
+                            row_number: row.row_number,
+                            status: BilingualPreviewStatus::Mismatch,
+                            pairs: Vec::new(),
+                        });
                         mismatches.push(BilingualMismatch {
                             chapter_index,
                             row_number: row.row_number,

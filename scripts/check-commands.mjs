@@ -2491,6 +2491,7 @@ const HANDLER_TABLE = {
   'src/BilingualImportPreviewOverlay.vue::disarmBilingualCutHold': { nonCommand: R_CURSOR_IMPORTED },
   'src/BilingualImportPreviewOverlay.vue::onAimCutTarget': { nonCommand: R_CURSOR_LOCAL },
   'src/BilingualImportPreviewOverlay.vue::onAimMark': { nonCommand: R_CURSOR_LOCAL },
+  'src/importPreview/BilingualRowsTable.vue::onFocusRow': { nonCommand: R_CURSOR_IMPORTED },
   'src/BilingualImportPreviewOverlay.vue::keepPanelFocus': { nonCommand: R_POINTER_FOCUS },
   'src/GlossaryImportOverlay.vue::trapTab': { nonCommand: R_FOCUS_TRAP },
   'src/GlossaryManageOverlay.vue::onEscape': { ids: ['glossary.manage.close'] },

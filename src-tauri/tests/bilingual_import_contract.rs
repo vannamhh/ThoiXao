@@ -1132,6 +1132,12 @@ fn the_bilingual_import_encoding_preview_wire_shape_keeps_snake_case_field_names
                 initial_cuts: vec![],
                 proposed_cuts: vec![4],
             }],
+            rows: vec![thoixao_lib::commands::project::BilingualRowWire {
+                chapter_index: 0,
+                row_number: 1,
+                status: "mismatch",
+                pairs: Vec::new(),
+            }],
             chapters: None,
         }],
         sample_rows: vec![vec!["a".to_owned(), "b".to_owned()]],
@@ -1196,6 +1202,7 @@ fn the_bilingual_import_encoding_preview_wire_shape_keeps_snake_case_field_names
             &"pair_count".to_owned(),
             &"skipped_target_sentence_count".to_owned(),
             &"mismatches".to_owned(),
+            &"rows".to_owned(),
             &"chapters".to_owned(),
         ]),
         "src/config/project.ts::BilingualEncodingCandidateWire doc dung tung ten truong nay"
@@ -2549,6 +2556,7 @@ fn a_table_parse_failure_on_a_non_selected_candidate_leaves_its_chapters_none_ot
         utf16.chapters.is_none(),
         "UTF-16LE giai ma ASCII ra chuoi khong con dau phay -- table-parse phai that bai, chapters phai None"
     );
+    assert!(utf16.rows.is_empty(), "ung vien loi khong mang hang nao");
 
     cleanup(&root);
 }
@@ -3822,6 +3830,12 @@ fn block_mode_with_an_empty_target_cell_writes_one_untranslated_segment() {
             .mismatches
             .is_empty()
     );
+    let block = block_preview(&shape, &[], BilingualUnit::Paragraph);
+    let first_row = &selected_candidate(&block).rows[0];
+    assert_eq!(first_row.status, "paired");
+    assert_eq!(first_row.pairs.len(), 1);
+    assert_eq!(first_row.pairs[0].source, "Only source here. And more.");
+    assert_eq!(first_row.pairs[0].target, "");
     let opened = confirm_block(&root, shape, Vec::new(), BilingualUnit::Paragraph)
         .expect("xac nhan phai thanh cong");
     let chapters = read_chapters(&opened.store);
@@ -4645,5 +4659,186 @@ fn block_mode_import_unlinked_still_refuses_an_empty_source_cell() {
     let path = write_file(&root, "rong-nguon.csv", ",Chi co ban dich.\n".as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le");
     assert!(confirm_block_unlinked(&root, shape, "en").is_err());
+    cleanup(&root);
+}
+
+fn sentence_preview(
+    shape: &thoixao_lib::core::segment::pipeline::PipelineShape,
+    regroupings: &[BilingualRegrouping],
+    pattern: Option<&ChapterPattern>,
+) -> thoixao_lib::commands::project::BilingualImportEncodingPreview {
+    preview_bilingual_import(
+        shape,
+        "en",
+        &[],
+        pattern,
+        0,
+        1,
+        false,
+        regroupings,
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong")
+}
+
+fn row_summary(
+    rows: &[thoixao_lib::commands::project::BilingualRowWire],
+) -> Vec<(usize, usize, &'static str, usize)> {
+    rows.iter()
+        .map(|r| (r.chapter_index, r.row_number, r.status, r.pairs.len()))
+        .collect()
+}
+
+#[test]
+fn preview_rows_list_every_row_in_file_order_with_only_the_last_one_mismatched() {
+    let root = temp_dir("rows-39");
+    let mut csv = String::new();
+    for i in 1..=38 {
+        csv.push_str(&format!("Nguon {i}.,Dich {i}.\n"));
+    }
+    csv.push_str("A one. A two.,D mot.\n");
+    let path = write_file(&root, "39-hang.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+
+    let preview = sentence_preview(&shape, &[], None);
+    let rows = &selected_candidate(&preview).rows;
+    assert_eq!(rows.len(), 39);
+    assert!(
+        rows[..38]
+            .iter()
+            .all(|r| r.status == "paired" && r.pairs.len() == 1)
+    );
+    assert_eq!(rows[37].pairs[0].source, "Nguon 38.");
+    assert_eq!(rows[37].pairs[0].target, "Dich 38.");
+    assert_eq!(rows[38].status, "mismatch");
+    assert!(rows[38].pairs.is_empty());
+    let row_numbers: Vec<usize> = rows.iter().map(|r| r.row_number).collect();
+    assert!(row_numbers.windows(2).all(|w| w[0] < w[1]));
+    assert_eq!(
+        selected_candidate(&preview).mismatches[0].row_number,
+        rows[38].row_number
+    );
+
+    cleanup(&root);
+}
+
+#[test]
+fn preview_rows_show_a_row_with_no_mismatch_and_omit_rows_with_both_cells_empty() {
+    let root = temp_dir("rows-clean");
+    let path = write_file(
+        &root,
+        "sach.csv",
+        "A one.,D mot.\n,\nB one.,D hai.\n".as_bytes(),
+    );
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+
+    let preview = sentence_preview(&shape, &[], None);
+    let candidate = selected_candidate(&preview);
+    assert!(candidate.mismatches.is_empty());
+    assert_eq!(candidate.rows.len(), 2);
+    assert!(candidate.rows.iter().all(|r| r.status == "paired"));
+
+    cleanup(&root);
+}
+
+#[test]
+fn a_regrouped_row_becomes_paired_with_its_regrouped_pairs_and_a_skipped_row_has_none() {
+    let root = temp_dir("rows-regroup");
+    let path = write_file(
+        &root,
+        "quy-nhom.csv",
+        "A one.,D mot.\nB one. B two.,D hai. D ba. D bon.\n,Chi dich.\n".as_bytes(),
+    );
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+
+    let first = sentence_preview(&shape, &[], None);
+    let mismatches = &selected_candidate(&first).mismatches;
+    let skip_target = mismatches
+        .iter()
+        .find(|m| m.source_sentences.is_empty())
+        .expect("hang nguon rong lech cap");
+    let skip = skip_regrouping(skip_target);
+
+    let preview = sentence_preview(&shape, std::slice::from_ref(&skip), None);
+    let rows = &selected_candidate(&preview).rows;
+    let skipped = rows
+        .iter()
+        .find(|r| r.row_number == skip_target.row_number)
+        .expect("hang bo qua con trong bang");
+    assert_eq!(skipped.status, "skipped");
+    assert!(skipped.pairs.is_empty());
+
+    let other = mismatches
+        .iter()
+        .find(|m| !m.source_sentences.is_empty())
+        .expect("hang lech thu hai");
+    let regroup = cuts_regrouping(other, other.proposed_cuts.clone());
+    let preview = sentence_preview(&shape, &[skip, regroup], None);
+    let rows = &selected_candidate(&preview).rows;
+    let regrouped = rows
+        .iter()
+        .find(|r| r.row_number == other.row_number)
+        .expect("hang quy nhom");
+    assert_eq!(regrouped.status, "paired");
+    assert_eq!(regrouped.pairs.len(), other.source_sentences.len());
+    assert!(selected_candidate(&preview).mismatches.is_empty());
+
+    cleanup(&root);
+}
+
+#[test]
+fn preview_rows_carry_the_chapter_index_and_keep_file_order_across_chapters() {
+    let root = temp_dir("rows-chapters");
+    let csv = "CHUONG MOT,CHAPTER ONE\nA one.,D mot.\nA two.,D hai.\n\
+               CHUONG HAI,CHAPTER TWO\nB one.,D ba.\n";
+    let path = write_file(&root, "nhieu-chuong.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let pattern = ChapterPattern::literal("CHUONG");
+
+    let preview = sentence_preview(&shape, &[], Some(&pattern));
+    let summary = row_summary(&selected_candidate(&preview).rows);
+    let chapter_indexes: Vec<usize> = summary.iter().map(|r| r.0).collect();
+    assert_eq!(chapter_indexes, vec![0, 0, 0, 1, 1]);
+    let row_numbers: Vec<usize> = summary.iter().map(|r| r.1).collect();
+    assert!(row_numbers.windows(2).all(|w| w[0] < w[1]));
+
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_preview_rows_list_all_39_rows_and_a_dropped_piece_leaves_the_regrouped_pairs() {
+    let root = temp_dir("rows-39-block");
+    let mut csv = String::new();
+    for i in 1..=38 {
+        csv.push_str(&format!("Nguon {i}.,Dich {i}.\n"));
+    }
+    csv.push_str("Nguon 39.,\"Con tiep.\nDich tu: url.\"\n");
+    let path = write_file(&root, "39-hang-khoi.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+
+    let first = block_preview(&shape, &[], BilingualUnit::Paragraph);
+    let rows = &selected_candidate(&first).rows;
+    assert_eq!(rows.len(), 39);
+    assert!(rows[..38].iter().all(|r| r.status == "paired"));
+    assert_eq!(rows[37].pairs[0].source, "Nguon 38.");
+    assert_eq!(rows[37].pairs[0].target, "Dich 38.");
+    assert_eq!(rows[38].status, "mismatch");
+    let mismatch = &selected_candidate(&first).mismatches[0];
+    assert_eq!(mismatch.row_number, rows[38].row_number);
+
+    let regroup = marked_regrouping(mismatch, Vec::new(), vec![1]);
+    let second = block_preview(
+        &shape,
+        std::slice::from_ref(&regroup),
+        BilingualUnit::Paragraph,
+    );
+    let row = &selected_candidate(&second).rows[38];
+    assert_eq!(row.status, "paired");
+    assert_eq!(row.pairs.len(), 1);
+    assert_eq!(row.pairs[0].source, "Nguon 39.");
+    assert_eq!(row.pairs[0].target, "Con tiep.");
+    assert!(selected_candidate(&second).mismatches.is_empty());
+
     cleanup(&root);
 }

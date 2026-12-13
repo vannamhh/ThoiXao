@@ -52,6 +52,46 @@ impl From<&crate::core::segment::bilingual::BilingualMismatch> for BilingualMism
     }
 }
 
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct BilingualPairWire {
+    pub source: String,
+    pub target: String,
+}
+
+/// One row of the preview table; `pairs` is empty for `mismatch` and `skipped` (a mismatch's
+/// text travels in `mismatches`).
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct BilingualRowWire {
+    pub chapter_index: usize,
+    pub row_number: usize,
+    pub status: &'static str,
+    pub pairs: Vec<BilingualPairWire>,
+}
+
+impl From<&crate::core::segment::bilingual::BilingualPreviewRow> for BilingualRowWire {
+    fn from(r: &crate::core::segment::bilingual::BilingualPreviewRow) -> Self {
+        use crate::core::segment::bilingual::BilingualPreviewStatus as S;
+        BilingualRowWire {
+            chapter_index: r.chapter_index,
+            row_number: r.row_number,
+            status: match r.status {
+                S::Paired => "paired",
+                S::Mismatch => "mismatch",
+                S::Skipped => "skipped",
+                S::Unlinked => "unlinked",
+            },
+            pairs: r
+                .pairs
+                .iter()
+                .map(|(source, target)| BilingualPairWire {
+                    source: source.clone(),
+                    target: target.clone(),
+                })
+                .collect(),
+        }
+    }
+}
+
 /// Một lượt quy nhóm trên dây — Story 6.17 (FR116). `kind`/`cuts` tách rời (không một enum
 /// gắn thẻ) — cùng khuôn phẳng [`ChapterPatternWire`] đã theo cho `kind`. `cuts` bị bỏ qua khi
 /// `kind == Skip` (webview gửi `[]`).
@@ -113,6 +153,7 @@ pub struct BilingualEncodingCandidateWire {
     /// [`crate::core::segment::pipeline::PipelineOutput::bilingual_skipped_target_sentence_count`]).
     pub skipped_target_sentence_count: usize,
     pub mismatches: Vec<BilingualMismatchWire>,
+    pub rows: Vec<BilingualRowWire>,
     /// **THÊM (Story 6.16b)** — khối tách Chương (tầng 4, Story 6.6/6.10), tính bằng CHÍNH
     /// [`build_chapter_split_preview_wire`] mà đường tệp/dán tay/URL đã dùng (§Approach spec
     /// 6.16b: "reuse, do not rebuild") — không một hàng rào Tukey thứ hai. `broken_item_count`
@@ -408,6 +449,11 @@ fn bilingual_candidate_wire(
                     .iter()
                     .map(BilingualMismatchWire::from)
                     .collect(),
+                rows: o
+                    .bilingual_preview_rows
+                    .iter()
+                    .map(BilingualRowWire::from)
+                    .collect(),
                 chapters: Some(build_chapter_split_preview_wire(&o.chapters, 0, &[], false)),
             }
         }
@@ -420,6 +466,7 @@ fn bilingual_candidate_wire(
             pair_count: 0,
             skipped_target_sentence_count: 0,
             mismatches: Vec::new(),
+            rows: Vec::new(),
             chapters: None,
         },
     }

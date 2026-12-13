@@ -459,6 +459,7 @@ describe('an existing Work locks Name, Ngôn ngữ nguồn and Thể loại on e
           pair_count: 1,
           skipped_target_sentence_count: 0,
           mismatches: [],
+          rows: [],
           chapters: null,
         },
       ],

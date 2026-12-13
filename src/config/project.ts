@@ -783,6 +783,17 @@ export type BilingualRegroupingInput = {
   dropped_targets?: number[]
 }
 
+export type BilingualRowStatusWire = 'paired' | 'mismatch' | 'skipped' | 'unlinked'
+
+/** One row of the preview table, in file order — matches `commands::project::BilingualRowWire`.
+ * `pairs` is empty for `mismatch` and `skipped`; a mismatch's text lives in `mismatches`. */
+export type BilingualRowWire = {
+  chapter_index: number
+  row_number: number
+  status: BilingualRowStatusWire
+  pairs: { source: string; target: string }[]
+}
+
 /** Kết quả chạy TRỌN chuỗi bảy bước cho MỘT ứng viên bảng mã — khớp
  * `commands::project::BilingualEncodingCandidateWire`. */
 export type BilingualEncodingCandidateWire = {
@@ -798,6 +809,7 @@ export type BilingualEncodingCandidateWire = {
    * `mismatches` — hàng Skip không còn ở đó nữa. */
   skipped_target_sentence_count: number
   mismatches: BilingualMismatchWire[]
+  rows: BilingualRowWire[]
   /** **THÊM Story 6.16b** — khối tách Chương (tầng 4, Story 6.6/6.10), TÁI DÙNG nguyên hình
    * dạng `ChapterSplitPreviewWire` mà đường tệp/dán tay/URL đã dùng — không một kiểu song
    * ngữ riêng.
@@ -861,6 +873,27 @@ function isBilingualMismatchWire(value: unknown): value is BilingualMismatchWire
   )
 }
 
+const BILINGUAL_ROW_STATUSES: readonly string[] = ['paired', 'mismatch', 'skipped', 'unlinked']
+
+function isBilingualPairWire(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as { source?: unknown; target?: unknown }
+  return typeof v.source === 'string' && typeof v.target === 'string'
+}
+
+function isBilingualRowWire(value: unknown): value is BilingualRowWire {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as Partial<BilingualRowWire>
+  return (
+    typeof v.chapter_index === 'number' &&
+    typeof v.row_number === 'number' &&
+    typeof v.status === 'string' &&
+    BILINGUAL_ROW_STATUSES.includes(v.status) &&
+    Array.isArray(v.pairs) &&
+    v.pairs.every(isBilingualPairWire)
+  )
+}
+
 function isBilingualEncodingCandidateWire(value: unknown): value is BilingualEncodingCandidateWire {
   if (typeof value !== 'object' || value === null) return false
   const v = value as Partial<BilingualEncodingCandidateWire>
@@ -874,6 +907,8 @@ function isBilingualEncodingCandidateWire(value: unknown): value is BilingualEnc
     typeof v.skipped_target_sentence_count === 'number' &&
     Array.isArray(v.mismatches) &&
     v.mismatches.every(isBilingualMismatchWire) &&
+    Array.isArray(v.rows) &&
+    v.rows.every(isBilingualRowWire) &&
     // 🔴 Story 6.16b — thiếu vế `null` thì `undefined` (backend cũ chưa nâng cấp) lọt qua
     // Kiểm TYPE này y hệt bẫy đã vá cho `EncodingCandidateWire.chapters` ở trên.
     (v.chapters === null || isChapterSplitPreviewWire(v.chapters))
