@@ -58,7 +58,7 @@ function fieldLabel(field: QuickAiConfigField): string {
 }
 function keyStatus(): KeyStatus {
   const config = quickAiConfig.value
-  const provider = config === null || config === undefined || config.source === 'main_global' ? '' : fieldValue('quick_provider')
+  const provider = config === null || config.source === 'main_global' ? '' : fieldValue('quick_provider')
   return keyStatusLine(config?.key_configured ?? null, config?.key_provider, provider, fieldValue('quick_endpoint'), t)
 }
 function configStatus(): string {
