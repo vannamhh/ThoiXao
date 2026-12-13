@@ -1,6 +1,6 @@
 import { keyRecordLabel } from './keyProviderLabel'
 
-const KEYLESS = new Set(['ollama', 'lmstudio'])
+const KEYLESS: readonly string[] = ['ollama', 'lmstudio']
 
 function endpointHost(endpoint: string): string | null {
   try {
@@ -35,7 +35,7 @@ export function keyStatusLine(
     : keyConfigured === false ? 'settings.ai_config.key_status_not_configured'
       : 'settings.ai_config.key_status_unknown'
   const id = provider.trim().toLowerCase()
-  if (keyConfigured !== true || id === '' || KEYLESS.has(id)) return { key: plain, params: {} }
+  if (keyConfigured !== true || id === '' || KEYLESS.includes(id)) return { key: plain, params: {} }
   const wantedLabel = keyRecordLabel(keyProviderRecord(provider, endpoint), resolveLabel)
   if (keyProvider === null || keyProvider === undefined || keyProvider === '') {
     return { key: 'settings.ai_config.key_status_provider_unknown', params: { provider: wantedLabel } }
