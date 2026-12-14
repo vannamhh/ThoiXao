@@ -644,15 +644,6 @@ export async function setBilingualTargetColumn(column: number): Promise<void> {
   await refresh()
 }
 
-/** Đảo vai hai cột — Handler của `import.preview.bilingual_swap_columns`. */
-export async function swapBilingualColumns(): Promise<void> {
-  const nextSource = targetColumn.value
-  const nextTarget = sourceColumn.value
-  sourceColumn.value = nextSource
-  targetColumn.value = nextTarget
-  await refresh()
-}
-
 /** Bật/tắt "hàng 1 là tiêu đề" — `@change` của checkbox (§I/O Matrix "Header checkbox on":
  * "rebuilds the preview in memory"). */
 export async function setBilingualHasHeader(value: boolean): Promise<void> {

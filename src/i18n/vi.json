@@ -855,7 +855,6 @@
   "command.import.preview.bilingual_cancel": "Huỷ",
   "command.import.preview.bilingual_confirm_unlinked": "Nhập luôn, nối sau",
   "command.import.preview.bilingual_focus_mismatch": "Đưa tiêu điểm tới chỗ lệch đầu tiên",
-  "command.import.preview.bilingual_swap_columns": "Đổi vai hai cột",
   "command.import.preview.bilingual_chapter_filter_toggle": "Bật hoặc tắt bộ lọc Chương cần xem",
   "command.import.preview.bilingual_next_mismatch": "Cặp lệch sau",
   "command.import.preview.bilingual_previous_mismatch": "Cặp lệch trước",

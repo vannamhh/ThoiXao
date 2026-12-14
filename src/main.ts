@@ -132,7 +132,6 @@ import {
   moveToNextBilingualMismatch,
   moveToPreviousBilingualMismatch,
   skipActiveBilingualRow,
-  swapBilingualColumns,
   toggleAimedBilingualDropped,
   toggleAimedBilingualUntranslated,
   toggleBilingualCutAtCaret,
@@ -651,9 +650,6 @@ async function boot(): Promise<void> {
       },
       focusFirstBilingualMismatch,
       cancelBilingualImportPreview,
-      swapBilingualColumns: () => {
-        void swapBilingualColumns()
-      },
       // Story 6.17 — khớp câu trong từng cặp hàng lệch, trước khi ghi (FR116). Bảy hàm,
       // dispatch chỉ từ handler DOM cục bộ của `BilingualImportPreviewOverlay.vue`.
       moveToNextBilingualMismatch,

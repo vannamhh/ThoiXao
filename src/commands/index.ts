@@ -271,9 +271,6 @@ export type CommandDeps = {
   focusFirstBilingualMismatch?: () => void
   /** Huỷ lượt xem trước song ngữ — 0 lượt ghi. Handler của `import.preview.bilingual_cancel`. */
   cancelBilingualImportPreview?: () => void
-  /** Đảo vai cột nguồn/đích. Handler của `import.preview.bilingual_swap_columns` — `async`,
-   * chạy lại preview trên byte ĐÃ CẤT (0 lượt đọc đĩa thêm). */
-  swapBilingualColumns?: () => void
   /** **THÊM Story 6.16b (FR132)** — bật/tắt bộ lọc "cần xem" của tầng tách Chương song ngữ.
    * Handler của `import.preview.bilingual_chapter_filter_toggle` (`⌥W`) — 0 lượt IPC, state
    * hiển thị thuần, cùng khuôn `toggleImportPreviewChapterFilter`. */
@@ -1865,17 +1862,6 @@ function registerAll(target: Registry, deps: CommandDeps): void {
         return portMissing('import.preview.bilingual_cancel', 'cancelBilingualImportPreview')
       }
       deps.cancelBilingualImportPreview()
-    },
-  })
-  target.register({
-    id: 'import.preview.bilingual_swap_columns',
-    labelKey: 'command.import.preview.bilingual_swap_columns',
-    keys: undefined,
-    run: () => {
-      if (deps.swapBilingualColumns === undefined) {
-        return portMissing('import.preview.bilingual_swap_columns', 'swapBilingualColumns')
-      }
-      deps.swapBilingualColumns()
     },
   })
   target.register({

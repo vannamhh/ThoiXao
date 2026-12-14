@@ -581,16 +581,7 @@ watch(
               />
             </div>
 
-            <button
-              type="button"
-              class="bip-swap ui-btn"
-              :disabled="bilingualImportPreviewConfirming"
-              @click="dispatch('import.preview.bilingual_swap_columns')"
-            >
-              {{ t('command.import.preview.bilingual_swap_columns') }}
-            </button>
-
-            <div class="bip-field">
+            <div v-if="bilingualImportPreview.column_count > 2" class="bip-field" data-bip-target-column>
               <span>{{ t('mode.library.preview.bilingual_target_column') }}</span>
               <SelectMenu
                 variant="field"
@@ -1205,9 +1196,6 @@ watch(
   min-width: 0;
 }
 
-.bip-swap {
-  align-self: flex-start;
-}
 
 .bip-field {
   display: flex;

@@ -240,14 +240,14 @@ describe('bilingualImportPreviewState — mở, đóng, dọn', () => {
 })
 
 describe('bilingualImportPreviewState — vai cột, tiêu đề, mẫu phân tách rebuild TRÊN BYTE ĐÃ CẤT', () => {
-  it('đảo vai cột dựng lại trên nguồn đã cất (không gửi lại path), vai cột đã đảo', async () => {
+  it('chọn cột đích làm cột nguồn thì hai vai đảo, dựng lại trên nguồn đã cất (không gửi lại path)', async () => {
     const state = await freshState()
     previewMock.mockResolvedValue({ preview: preview(), error: null })
     await state.openBilingualImportPreview('Ten', 'en', '', '/tmp/hai-cot.csv')
     previewMock.mockClear()
     rebuildMock.mockResolvedValue({ preview: preview(), error: null })
 
-    await state.swapBilingualColumns()
+    await state.setBilingualSourceColumn(1)
 
     expect(rebuildMock).toHaveBeenCalledWith('en', null, 1, 0, false, [], null)
     expect(previewMock).not.toHaveBeenCalled()
@@ -290,7 +290,7 @@ describe('bilingualImportPreviewState — vai cột, tiêu đề, mẫu phân t�
     rebuildMock.mockResolvedValue({ preview: twoCandidates, error: null })
     confirmMock.mockResolvedValue({ created: { meta: { work_id: 'w1' } }, error: null })
     await state.openBilingualImportPreview('Ten', 'zh', '', '/tmp/gbk.csv')
-    await state.swapBilingualColumns()
+    await state.setBilingualSourceColumn(1)
     await state.setBilingualHasHeader(true)
     rebuildMock.mockClear()
 
@@ -322,7 +322,7 @@ describe('bilingualImportPreviewState — vai cột, tiêu đề, mẫu phân t�
     state.selectBilingualEncoding('GBK')
     expect(state.bilingualImportPreviewSelectedEncoding.value).toBe('GBK')
 
-    await state.swapBilingualColumns()
+    await state.setBilingualSourceColumn(1)
     expect(state.bilingualImportPreviewSelectedEncoding.value).toBe('GBK')
 
     await state.setBilingualHasHeader(true)
@@ -571,16 +571,29 @@ describe('BilingualImportPreviewOverlay.vue — nút xác nhận khoá kèm lý 
     state.resetBilingualImportPreview()
   })
 
-  it('bấm nút đảo vai gọi ĐÚNG một dispatch (`import.preview.bilingual_swap_columns`), 0 hàm khác', async () => {
-    const swapMock = vi.fn()
-    const { state, BilingualImportPreviewOverlay } = await freshOverlay({ swapBilingualColumns: swapMock })
+  it('bảng hai cột chỉ có ô Cột nguồn, không ô Cột đích và không nút đổi vai', async () => {
+    const { state, BilingualImportPreviewOverlay } = await freshOverlay()
     previewMock.mockResolvedValue({ preview: preview(), error: null })
     await state.openBilingualImportPreview('Ten', 'en', '', '/tmp/hai-cot.csv')
 
     const wrapper = mount(BilingualImportPreviewOverlay, { attachTo: document.body })
-    await wrapper.find('.bip-swap').trigger('click')
+    expect(wrapper.find('[data-bip-target-column]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Đổi vai hai cột')
 
-    expect(swapMock).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+    state.resetBilingualImportPreview()
+  })
+
+  it('bảng ba cột vẫn có ô Cột đích', async () => {
+    const { state, BilingualImportPreviewOverlay } = await freshOverlay()
+    previewMock.mockResolvedValue({
+      preview: preview({ column_count: 3, sample_rows: [['a', 'b', 'c']] }),
+      error: null,
+    })
+    await state.openBilingualImportPreview('Ten', 'en', '', '/tmp/ba-cot.csv')
+
+    const wrapper = mount(BilingualImportPreviewOverlay, { attachTo: document.body })
+    expect(wrapper.find('[data-bip-target-column]').exists()).toBe(true)
 
     wrapper.unmount()
     state.resetBilingualImportPreview()
