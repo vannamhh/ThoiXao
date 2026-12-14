@@ -37,7 +37,7 @@ function onFocusRow(rowNumber: number): void {
         <button
           v-if="row.status === 'mismatch'"
           type="button"
-          class="bir-status bir-status--action"
+          class="ui-btn ui-btn--quiet bir-focus"
           :disabled="disabled"
           :title="t('mode.library.preview.bilingual_row_focus')"
           @mousedown.left.prevent="onFocusRow(row.row_number)"
@@ -91,32 +91,11 @@ function onFocusRow(rowNumber: number): void {
 }
 
 .bir-status {
-  appearance: none;
-  border: none;
-  background: none;
-  padding: 0;
-  font-family: var(--face-ui-sm);
-  font-size: var(--font-ui-sm);
-  line-height: var(--leading-ui-sm);
   color: var(--color-on-surface-variant);
 }
 
-.bir-row--mismatch .bir-status {
+.bir-focus {
   color: var(--color-error);
-}
-
-.bir-status--action {
-  cursor: pointer;
-  border-bottom: 1px solid var(--color-error);
-}
-
-.bir-status--action:focus-visible {
-  outline: none;
-  border-bottom-color: var(--color-primary);
-}
-
-.bir-status--action:disabled {
-  cursor: default;
 }
 
 .bir-pair {
