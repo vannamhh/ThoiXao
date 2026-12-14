@@ -26,14 +26,8 @@ function onFocusRow(rowNumber: number): void {
       :data-row-number="row.row_number"
     >
       <div class="bir-head" role="cell">
-        <span class="bir-location">
-          {{
-            t('mode.library.preview.bilingual_mismatch_location', {
-              row: String(row.row_number),
-              chapter: String(row.chapter_index + 1),
-            })
-          }}
-        </span>
+        <!-- aura-allow-text: DỮ LIỆU (số hàng trong tệp). -->
+        <span class="bir-location">{{ row.row_number }}</span>
         <button
           v-if="row.status === 'mismatch'"
           type="button"
@@ -46,7 +40,7 @@ function onFocusRow(rowNumber: number): void {
         >
           {{ t('mode.library.preview.bilingual_row_status_mismatch') }}
         </button>
-        <span v-else class="bir-status">
+        <span v-else-if="row.status !== 'paired'" class="bir-status">
           {{ t(`mode.library.preview.bilingual_row_status_${row.status}`) }}
         </span>
       </div>
@@ -72,7 +66,7 @@ function onFocusRow(rowNumber: number): void {
 
 .bir-row {
   display: grid;
-  grid-template-columns: calc(var(--space-unit) * 22) minmax(0, 1fr);
+  grid-template-columns: calc(var(--space-unit) * 10) minmax(0, 1fr);
   column-gap: calc(var(--space-unit) * 2);
   padding: calc(var(--space-unit) * 1) 0;
   border-top: 1px solid var(--color-outline);

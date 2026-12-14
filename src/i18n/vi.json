@@ -1320,7 +1320,6 @@
   "mode.library.preview.bilingual_caret_line_label": "Dòng đích (¦ chỗ cắt được · ‖ chỗ đã cắt · ▏ hoặc gạch dưới là caret):",
   "mode.library.preview.bilingual_matched_heading": "Đã khớp",
   "mode.library.preview.bilingual_rows_heading": "Mọi hàng của bảng",
-  "mode.library.preview.bilingual_row_status_paired": "Đã cặp",
   "mode.library.preview.bilingual_row_status_mismatch": "Lệch",
   "mode.library.preview.bilingual_row_status_skipped": "Bỏ qua",
   "mode.library.preview.bilingual_row_status_unlinked": "Chưa liên kết",

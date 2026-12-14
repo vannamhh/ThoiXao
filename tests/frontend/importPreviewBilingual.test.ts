@@ -2080,6 +2080,8 @@ describe('BilingualImportPreviewOverlay.vue — bảng đủ mọi hàng (FR115,
     expect(plain).toHaveLength(38)
     expect(plain.every((r) => r.attributes('data-status') === 'paired')).toBe(true)
     expect(plain[37]!.text()).toContain('Nguon 38')
+    expect(plain[0]!.get('.bir-location').text()).toBe('1')
+    expect(plain.some((r) => r.find('.bir-status').exists())).toBe(false)
     const frame = wrapper.get('.bip-mismatch-focus')
     expect(frame.element.previousElementSibling).toBe(plain[37]!.element.parentElement)
 
