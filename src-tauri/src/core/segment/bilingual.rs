@@ -382,9 +382,11 @@ pub fn propose_cuts(
         .max(1);
 
     let mut candidates: Vec<usize> = machine_boundaries(target_sentences);
-    for wb in word_boundaries(&target_line) {
-        if !candidates.contains(&wb) {
-            candidates.push(wb);
+    if candidates.len() < needed {
+        for wb in word_boundaries(&target_line) {
+            if !candidates.contains(&wb) {
+                candidates.push(wb);
+            }
         }
     }
 
@@ -1106,5 +1108,24 @@ mod tests {
             &r,
         );
         assert_eq!(out.unwrap(), None);
+    }
+
+    #[test]
+    fn a_sentence_mode_proposal_cuts_at_a_sentence_boundary_when_the_target_has_enough() {
+        let derived = derive_row(
+            "Short one. A much much longer second sentence that keeps going on and on.",
+            "The first translated sentence is rather long indeed. Second. Third. Fourth.",
+            "en",
+            BilingualUnit::Sentence,
+        );
+        assert_eq!(derived.source_sentences.len(), 2);
+        assert_eq!(derived.target_sentences.len(), 4);
+        let cuts = propose_cuts(
+            &derived.source_sentences,
+            &derived.target_sentences,
+            BilingualUnit::Sentence,
+        );
+        let boundaries = machine_boundaries(&derived.target_sentences);
+        assert_eq!(cuts, vec![boundaries[0]]);
     }
 }
