@@ -199,3 +199,9 @@
 - source_plan: `_bmad-output/initiative-auratranslate/plan-xem-truoc-song-ngu-hien-du-hang.md`
   summary: Bảng xem trước song ngữ nay vẽ mọi hàng của bảng mà không cuộn ảo; chưa đo thời gian vẽ và thời gian dựng lại sau mỗi lượt đổi cột/quy nhóm với ~2000 hàng trong WKWebView thật.
   evidence: chỉ đo được trên tệp 39 hàng của Ice; một `.docx` cả cuốn có thể có hàng nghìn hàng, mỗi lượt `rebuild` vẽ lại cả bảng. Chưa rõ mức nặng (chưa đo, có thể là trung bình). Thứ chốt được: mở một bảng ~2000 hàng trong app thật và đo thời gian tới lúc vẽ xong. Chủ: Ice.
+
+## Deferred from: phát hành 1.5.4 (2026-12-14)
+
+- source_plan: none
+  summary: `proofread_instruction_wire::a_reply_in_prose_leaves_the_batch_unscanned_and_never_clean` đỏ một lần trên runner macOS (CI 49245148268, `1ba9f53a`): 0 lượt gọi AI thay vì 3; chạy lại job thì xanh, máy Ice 20/20 xanh kể cả 15 lượt `--test-threads=12`.
+  evidence: giả thuyết chưa chứng minh: mọi ca của tệp dùng chung một kho khoá giả cho cả tiến trình và `save_key` xoá rồi lưu lại khoá trước mỗi ca, nên một ca có thể quét đúng lúc ca khác vừa xoá khoá. Thứ chốt được: tái hiện bằng cách chèn độ trễ giữa xoá và lưu, rồi bỏ lượt xoá. `ai_batch_wire.rs` cùng khuôn. Chủ: Ice.
