@@ -5213,7 +5213,7 @@ dependencies = [
 
 [[package]]
 name = "thoixao"
-version = "1.5.3"
+version = "1.5.4"
 dependencies = [
  "aho-corasick",
  "base64 0.22.1",
