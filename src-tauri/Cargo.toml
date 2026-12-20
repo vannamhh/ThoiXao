@@ -1,6 +1,6 @@
 [package]
 name = "thoixao"
-version = "1.5.4"
+version = "1.5.5"
 description = "ThoiXao — dictionary lookup and translation workspace, fully offline"
 authors = ["ThoiXao"]
 edition = "2024"

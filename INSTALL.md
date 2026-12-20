@@ -10,22 +10,22 @@ Hướng dẫn không bao giờ yêu cầu bạn tắt Gatekeeper hay SmartScree
 
 Vì bản cài không được ký số nên ứng dụng không tự cập nhật; nó chỉ kiểm tra khi bạn bấm ở Cài đặt → Cập nhật, rồi báo có bản mới để bạn tự tải và đối chiếu checksum.
 
-Tải bản cài từ trang Releases của dự án: <https://github.com/vannamhh/ThoiXao/releases>. Tên tệp trong lệnh dưới đây là của bản `1.5.4`, ảnh chụp từ bản `0.1.0`; bản sau đổi số phiên bản.
+Tải bản cài từ trang Releases của dự án: <https://github.com/vannamhh/ThoiXao/releases>. Tên tệp trong lệnh dưới đây là của bản `1.5.5`, ảnh chụp từ bản `0.1.0`; bản sau đổi số phiên bản.
 
 ## macOS
 
-Tên tệp: `thoixao_1.5.4_universal.dmg` (chạy trên cả Apple Silicon lẫn Intel). Ảnh chụp trên macOS 15.8.2, máy Intel; trên máy Apple Silicon chưa được kiểm tra. Nếu macOS báo ứng dụng "is damaged and can't be opened" (đã hỏng và không thể mở), đừng tìm cách lách: hãy báo trên trang Issues của dự án. Nếu macOS của bạn dùng tiếng Việt, tên nút sẽ là bản tiếng Việt ghi trong ngoặc.
+Tên tệp: `thoixao_1.5.5_universal.dmg` (chạy trên cả Apple Silicon lẫn Intel). Ảnh chụp trên macOS 15.8.2, máy Intel; trên máy Apple Silicon chưa được kiểm tra. Nếu macOS báo ứng dụng "is damaged and can't be opened" (đã hỏng và không thể mở), đừng tìm cách lách: hãy báo trên trang Issues của dự án. Nếu macOS của bạn dùng tiếng Việt, tên nút sẽ là bản tiếng Việt ghi trong ngoặc.
 
 ### Bước 1. Đối chiếu SHA-256
 
-Tải cả `thoixao_1.5.4_universal.dmg` và `SHA256SUMS.txt` về cùng một thư mục. Mở Terminal, vào thư mục đó và chạy:
+Tải cả `thoixao_1.5.5_universal.dmg` và `SHA256SUMS.txt` về cùng một thư mục. Mở Terminal, vào thư mục đó và chạy:
 
 ```sh
-shasum -a 256 thoixao_1.5.4_universal.dmg
+shasum -a 256 thoixao_1.5.5_universal.dmg
 shasum -a 256 -c --ignore-missing SHA256SUMS.txt
 ```
 
-Dòng thứ hai phải in `thoixao_1.5.4_universal.dmg: OK`. Hoa thường trong hash không quan trọng.
+Dòng thứ hai phải in `thoixao_1.5.5_universal.dmg: OK`. Hoa thường trong hash không quan trọng.
 
 ![Terminal chạy lệnh đối chiếu SHA-256 trên macOS](install-guide/macos-00-kiem-checksum.png)
 
@@ -33,7 +33,7 @@ Nếu kết quả lệch (không phải `OK`): đừng mở tệp, hãy xoá và
 
 ### Bước 2. Mở tệp .dmg và kéo vào Applications
 
-Nháy đúp `thoixao_1.5.4_universal.dmg`, rồi kéo biểu tượng Thôi Xao vào thư mục Applications.
+Nháy đúp `thoixao_1.5.5_universal.dmg`, rồi kéo biểu tượng Thôi Xao vào thư mục Applications.
 
 ![Cửa sổ .dmg đang mở](install-guide/macos-01-mo-dmg.png)
 
@@ -63,21 +63,21 @@ Sau bước trên, Thôi Xao mở. Những lần sau mở bình thường, khôn
 
 ## Windows
 
-Tên tệp: `thoixao_1.5.4_x64_en-US.msi` (có nhúng sẵn WebView2, cài được khi không có mạng).
+Tên tệp: `thoixao_1.5.5_x64_en-US.msi` (có nhúng sẵn WebView2, cài được khi không có mạng).
 
 ### Bước 1. Tải về và giữ tệp
 
-Tải `thoixao_1.5.4_x64_en-US.msi` và `SHA256SUMS.txt` bằng Edge hoặc Chrome. Trình duyệt có thể báo tệp "không thường được tải xuống"; mở menu của mục tải và chọn **Keep** (Giữ), nếu được hỏi thì chọn **Keep anyway**. Bước này chưa có ảnh; ảnh sẽ được thêm từ bản phát hành đầu tiên.
+Tải `thoixao_1.5.5_x64_en-US.msi` và `SHA256SUMS.txt` bằng Edge hoặc Chrome. Trình duyệt có thể báo tệp "không thường được tải xuống"; mở menu của mục tải và chọn **Keep** (Giữ), nếu được hỏi thì chọn **Keep anyway**. Bước này chưa có ảnh; ảnh sẽ được thêm từ bản phát hành đầu tiên.
 
 ### Bước 2. Đối chiếu SHA-256
 
 Mở PowerShell trong thư mục chứa tệp và chạy:
 
 ```powershell
-Get-FileHash .\thoixao_1.5.4_x64_en-US.msi -Algorithm SHA256
+Get-FileHash .\thoixao_1.5.5_x64_en-US.msi -Algorithm SHA256
 ```
 
-So hash in ra với dòng của `thoixao_1.5.4_x64_en-US.msi` trong `SHA256SUMS.txt`. Hoa thường trong hash không quan trọng.
+So hash in ra với dòng của `thoixao_1.5.5_x64_en-US.msi` trong `SHA256SUMS.txt`. Hoa thường trong hash không quan trọng.
 
 ![PowerShell chạy Get-FileHash](install-guide/windows-00-kiem-checksum.png)
 
