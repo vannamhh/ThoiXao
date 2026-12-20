@@ -412,7 +412,7 @@ export function handleCaptureKey(event: ChordEvent): boolean {
  * trả về ba nhánh ở đó sẽ lây sang mọi chỗ gọi. Phân biệt sống ở đây, nơi duy nhất cần nó.
  */
 function isStillTyping(event: ChordEvent): boolean {
-  if (event.isComposing === true) return true
+  if (event.isComposing === true || event.keyCode === 229) return true
   return /^(Meta|Control|Shift|Alt)(Left|Right)$/.test(event.code)
 }
 

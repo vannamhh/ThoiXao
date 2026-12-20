@@ -53,6 +53,8 @@ export type ChordEvent = {
    * được ca này: nó chỉ áp cho hợp âm không có phím bổ trợ chính, còn `⌘…` thì không.
    */
   isComposing?: boolean
+  // WebKit/Chromium may emit keyCode 229 (VK_PROCESSKEY) during IME commit with isComposing false.
+  keyCode?: number
   target?: unknown
   preventDefault?: () => void
 }
@@ -265,7 +267,7 @@ function codeToKey(code: string): string | null {
  *  3. một `code` không biểu diễn được (`F13`, `NumpadEnter`, `IntlBackslash`, `CapsLock`…).
  */
 export function chordFromEvent(event: ChordEvent, platform: Platform): string | null {
-  if (event.isComposing === true) return null
+  if (event.isComposing === true || event.keyCode === 229) return null
   if (Object.prototype.hasOwnProperty.call(MODIFIER_CODES, event.code)) return null
   const key = codeToKey(event.code)
   if (key === null) return null
@@ -465,7 +467,7 @@ const FUNCTION_CODE_RE = /^F(?:[1-9]|1[0-2])$/
 export function chordFiresInEditingHost(mods: Mods, code: string): boolean {
   if (FUNCTION_CODE_RE.test(code)) return true
   if (/^Arrow(?:Up|Down|Left|Right)$/.test(code)) return mods.alt && !mods.shift
-  return code === 'Enter' && mods.shift && !mods.alt
+  return code === 'Enter' && !mods.alt
 }
 
 /** True when the chord still runs while the caret is in a translation cell, for a command that opts in. */
@@ -505,7 +507,14 @@ export function createKeymap(
    */
   overrides?: ChordOverrides,
 ): Keymap {
-  const compiled: { mods: Mods; code: string; repeatable: boolean; firesWhileTyping: boolean; binding: Binding }[] = []
+  const compiled: {
+    mods: Mods
+    code: string
+    repeatable: boolean
+    firesWhileTyping: boolean
+    editingHostOnly: boolean
+    binding: Binding
+  }[] = []
   /** Hợp âm ⇒ id, để bắt hai command cùng giành một phím. */
   const claimed = new Map<string, CommandId>()
 
@@ -535,16 +544,20 @@ export function createKeymap(
         repeatable: spec.repeatable === true,
         firesWhileTyping:
           spec.firesInEditingHost === true && chordFiresInEditingHost(mods, code),
+        editingHostOnly:
+          spec.firesInEditingHost === true &&
+          code === 'Enter' &&
+          lacksPrimaryMod(mods) &&
+          !mods.shift &&
+          !mods.alt,
         binding: { chord, resolved, id: spec.id },
       })
     }
   }
 
   const handle = (event: ChordEvent): boolean => {
-    // 🔴 IME ĐỨNG TRƯỚC MỌI THỨ. Một lượt commit composition của bộ gõ tiếng Việt phát
-    // `keydown` mang `code` vật lý; ăn nó như một hợp âm là ăn mất chữ người dùng vừa gõ.
-    // Không đụng vào event — đây không phải hợp âm của ứng dụng.
-    if (event.isComposing === true) return false
+    // IME commit events (including keyCode 229 on WebKit/Chromium) must pass through untouched.
+    if (event.isComposing === true || event.keyCode === 229) return false
     const mods = modsOf(event)
     // 🔴 AD-49 Rule ① — `Mod+Z`/`Mod+Shift+Z` LUÔN nhường vùng gõ, BẤT KỂ gì đã đăng ký.
     // Trình soạn thảo gốc
@@ -557,6 +570,7 @@ export function createKeymap(
     }
     for (const entry of compiled) {
       if (entry.code !== event.code || !sameMods(entry.mods, mods)) continue
+      if (entry.editingHostOnly && !isEditingHost(event.target)) return false
       if (
         lacksPrimaryMod(entry.mods) &&
         isTypingZone(event.target, event.code) &&

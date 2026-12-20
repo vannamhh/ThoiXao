@@ -92,7 +92,7 @@ export type CommandSpec = {
    * lượt ghi.
    */
   repeatable?: boolean
-  /** A user-assigned chord that types no text (F1-F12, Alt+arrow, Shift+Enter) fires inside a translation cell. */
+  /** F1-F12, Alt+arrow, Shift+Enter, and bare Enter (which fires only inside a translation cell) run in an editing host. */
   firesInEditingHost?: boolean
   pointer?: CommandPointer
   /** Listed in the Mod+K palette. Set only on an entry point that runs correctly with no selected item or open overlay. */

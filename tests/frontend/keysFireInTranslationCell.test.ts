@@ -11,8 +11,8 @@ function enterIn(target: object, mods: Partial<ChordEvent> = {}) {
   return { event, preventDefault }
 }
 
-describe('Shift+Enter gán lại cho editor.confirm_segment', () => {
-  it('xác nhận câu ngay trong ô bản dịch khi đi qua installCommands thật', async () => {
+describe('Enter mặc định và gán lại cho editor.confirm_segment (R1–R7)', () => {
+  it('R1: mặc định, Enter trong ô bản dịch xác nhận câu và preventDefault qua installCommands thật', async () => {
     vi.resetModules()
     const commands = await import('../../src/commands')
     const confirmSegment = vi.fn()
@@ -20,63 +20,168 @@ describe('Shift+Enter gán lại cho editor.confirm_segment', () => {
       isMac: true,
       setMode: () => {},
       confirmSegment,
-      bindings: { 'editor.confirm_segment': ['Shift+Enter'], 'library.continue_translation': [] },
     })
-    const { event, preventDefault } = enterIn(TRANSLATION_CELL, { shiftKey: true })
+    const { event, preventDefault } = enterIn(TRANSLATION_CELL)
 
     expect(keymap.handle(event)).toBe(true)
     expect(confirmSegment).toHaveBeenCalledOnce()
     expect(preventDefault).toHaveBeenCalledOnce()
   })
 
-  it('không xác nhận khi bộ gõ đang dựng chữ', async () => {
-    vi.resetModules()
-    const commands = await import('../../src/commands')
-    const confirmSegment = vi.fn()
-    const keymap = commands.installCommands({
-      isMac: true,
-      setMode: () => {},
-      confirmSegment,
-      bindings: { 'editor.confirm_segment': ['Shift+Enter'], 'library.continue_translation': [] },
-    })
-
-    expect(keymap.handle(enterIn(TRANSLATION_CELL, { shiftKey: true, isComposing: true }).event)).toBe(false)
-    expect(confirmSegment).not.toHaveBeenCalled()
-  })
-
-  it('không xác nhận khi đang gõ trong một ô input ngoài lưới, như ô thêm thuật ngữ', async () => {
-    vi.resetModules()
-    const commands = await import('../../src/commands')
-    const confirmSegment = vi.fn()
-    const keymap = commands.installCommands({
-      isMac: true,
-      setMode: () => {},
-      confirmSegment,
-      bindings: { 'editor.confirm_segment': ['Shift+Enter'], 'library.continue_translation': [] },
-    })
-    const { event, preventDefault } = enterIn({ tagName: 'INPUT', type: 'text' }, { shiftKey: true })
-
-    expect(keymap.handle(event)).toBe(false)
-    expect(confirmSegment).not.toHaveBeenCalled()
-    expect(preventDefault).not.toHaveBeenCalled()
-  })
-
-  it('với bộ phím mặc định, Shift+Enter trong ô bản dịch vẫn để ô xuống dòng', async () => {
+  it('R2: mặc định, Shift+Enter trong ô bản dịch nhường để xuống dòng và không gọi library.continue_translation', async () => {
     vi.resetModules()
     const commands = await import('../../src/commands')
     const confirmSegment = vi.fn()
     const continueCurrentLibraryTranslation = vi.fn()
-    const keymap = commands.installCommands({ isMac: true, setMode: () => {}, confirmSegment, continueCurrentLibraryTranslation })
+    const keymap = commands.installCommands({
+      isMac: true,
+      setMode: () => {},
+      confirmSegment,
+      continueCurrentLibraryTranslation,
+    })
     const { event, preventDefault } = enterIn(TRANSLATION_CELL, { shiftKey: true })
 
     expect(keymap.handle(event)).toBe(false)
     expect(confirmSegment).not.toHaveBeenCalled()
     expect(continueCurrentLibraryTranslation).not.toHaveBeenCalled()
     expect(preventDefault).not.toHaveBeenCalled()
+
+    const outside = enterIn({ tagName: 'DIV', isContentEditable: false }, { shiftKey: true })
+    expect(keymap.handle(outside.event)).toBe(true)
+    expect(continueCurrentLibraryTranslation).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['button', { tagName: 'BUTTON', isContentEditable: false }],
+    ['link', { tagName: 'A', isContentEditable: false }],
+    ['thẻ Thư viện', { tagName: 'DIV', isContentEditable: false }],
+    ['hàng Chương', { tagName: 'LI', isContentEditable: false }],
+    ['câu Chế độ đọc', { tagName: 'P', isContentEditable: false }],
+    ['strip', { tagName: 'DIV' }],
+    ['body', { tagName: 'BODY' }],
+  ])('R3: mặc định, Enter ngoài ô bản dịch (%s) trả false và không preventDefault', async (_label, target) => {
+    vi.resetModules()
+    const commands = await import('../../src/commands')
+    const confirmSegment = vi.fn()
+    const keymap = commands.installCommands({
+      isMac: true,
+      setMode: () => {},
+      confirmSegment,
+    })
+    const { event, preventDefault } = enterIn(target)
+
+    expect(keymap.handle(event)).toBe(false)
+    expect(confirmSegment).not.toHaveBeenCalled()
+    expect(preventDefault).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['input', { tagName: 'INPUT', type: 'text' }],
+    ['textarea', { tagName: 'TEXTAREA' }],
+  ])('R4: mặc định, Enter trong %s trả false và không xác nhận', async (_label, target) => {
+    vi.resetModules()
+    const commands = await import('../../src/commands')
+    const confirmSegment = vi.fn()
+    const keymap = commands.installCommands({
+      isMac: true,
+      setMode: () => {},
+      confirmSegment,
+    })
+    const { event, preventDefault } = enterIn(target)
+
+    expect(keymap.handle(event)).toBe(false)
+    expect(confirmSegment).not.toHaveBeenCalled()
+    expect(preventDefault).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['isComposing: true', { isComposing: true }],
+    ['keyCode: 229', { keyCode: 229 }],
+  ])('R5: IME (%s) trong ô bản dịch không xác nhận và không preventDefault', async (_label, mods) => {
+    vi.resetModules()
+    const commands = await import('../../src/commands')
+    const confirmSegment = vi.fn()
+    const keymap = commands.installCommands({
+      isMac: true,
+      setMode: () => {},
+      confirmSegment,
+    })
+    const { event, preventDefault } = enterIn(TRANSLATION_CELL, mods)
+
+    expect(keymap.handle(event)).toBe(false)
+    expect(confirmSegment).not.toHaveBeenCalled()
+    expect(preventDefault).not.toHaveBeenCalled()
+  })
+
+  it('R6: giữ phím Enter (repeat: true) trong ô chặn mặc định nhưng không xác nhận lặp', async () => {
+    vi.resetModules()
+    const commands = await import('../../src/commands')
+    const confirmSegment = vi.fn()
+    const keymap = commands.installCommands({
+      isMac: true,
+      setMode: () => {},
+      confirmSegment,
+    })
+    const { event, preventDefault } = enterIn(TRANSLATION_CELL, { repeat: true })
+
+    expect(keymap.handle(event)).toBe(true)
+    expect(preventDefault).toHaveBeenCalledOnce()
+    expect(confirmSegment).not.toHaveBeenCalled()
+  })
+
+  it('R7: gán lại sang Mod+Enter ⇒ Enter trần trả false (xuống dòng), Mod+Enter xác nhận', async () => {
+    vi.resetModules()
+    const commands = await import('../../src/commands')
+    const confirmSegment = vi.fn()
+    const keymap = commands.installCommands({
+      isMac: true,
+      setMode: () => {},
+      confirmSegment,
+      bindings: { 'editor.confirm_segment': ['Mod+Enter'] },
+    })
+    const bare = enterIn(TRANSLATION_CELL)
+    expect(keymap.handle(bare.event)).toBe(false)
+    expect(bare.preventDefault).not.toHaveBeenCalled()
+    expect(confirmSegment).not.toHaveBeenCalled()
+
+    const mod = enterIn(TRANSLATION_CELL, { metaKey: true })
+    expect(keymap.handle(mod.event)).toBe(true)
+    expect(mod.preventDefault).toHaveBeenCalledOnce()
+    expect(confirmSegment).toHaveBeenCalledOnce()
+  })
+
+  it('R7: gán lại sang Shift+Enter ⇒ Enter trần trả false, Shift+Enter xác nhận trong ô và nhường input ngoài lưới', async () => {
+    vi.resetModules()
+    const commands = await import('../../src/commands')
+    const confirmSegment = vi.fn()
+    const keymap = commands.installCommands({
+      isMac: true,
+      setMode: () => {},
+      confirmSegment,
+      bindings: { 'editor.confirm_segment': ['Shift+Enter'], 'library.continue_translation': [] },
+    })
+
+    const bare = enterIn(TRANSLATION_CELL)
+    expect(keymap.handle(bare.event)).toBe(false)
+    expect(bare.preventDefault).not.toHaveBeenCalled()
+
+    const shift = enterIn(TRANSLATION_CELL, { shiftKey: true })
+    expect(keymap.handle(shift.event)).toBe(true)
+    expect(confirmSegment).toHaveBeenCalledOnce()
+    expect(shift.preventDefault).toHaveBeenCalledOnce()
+
+    const composing = enterIn(TRANSLATION_CELL, { shiftKey: true, isComposing: true })
+    expect(keymap.handle(composing.event)).toBe(false)
+    expect(confirmSegment).toHaveBeenCalledOnce()
+
+    const inInput = enterIn({ tagName: 'INPUT', type: 'text' }, { shiftKey: true })
+    expect(keymap.handle(inInput.event)).toBe(false)
+    expect(inInput.preventDefault).not.toHaveBeenCalled()
+    expect(confirmSegment).toHaveBeenCalledOnce()
   })
 })
 
-describe('chỉ đúng Shift+Enter của lệnh khai cờ mới vượt vùng gõ', () => {
+describe('quy tắc Enter và Shift+Enter cho lệnh khai firesInEditingHost', () => {
   function keymapWith(chord: string, firesInEditingHost: boolean) {
     const registry = createRegistry()
     const run = vi.fn()
@@ -84,8 +189,22 @@ describe('chỉ đúng Shift+Enter của lệnh khai cờ mới vượt vùng g�
     return { keymap: createKeymap(registry, { isMac: true }), run }
   }
 
-  it('Enter trần của lệnh có cờ vẫn nhường ô bản dịch để xuống dòng', () => {
+  it('Enter trần của lệnh có cờ bắn trong ô bản dịch và nhường phần tử ngoài ô', () => {
     const { keymap, run } = keymapWith('Enter', true)
+    const inCell = enterIn(TRANSLATION_CELL)
+
+    expect(keymap.handle(inCell.event)).toBe(true)
+    expect(run).toHaveBeenCalledOnce()
+    expect(inCell.preventDefault).toHaveBeenCalledOnce()
+
+    const onButton = enterIn({ tagName: 'BUTTON', isContentEditable: false })
+    expect(keymap.handle(onButton.event)).toBe(false)
+    expect(run).toHaveBeenCalledOnce()
+    expect(onButton.preventDefault).not.toHaveBeenCalled()
+  })
+
+  it('Enter trần của lệnh không khai cờ vẫn nhường ô bản dịch', () => {
+    const { keymap, run } = keymapWith('Enter', false)
     const { event, preventDefault } = enterIn(TRANSLATION_CELL)
 
     expect(keymap.handle(event)).toBe(false)

@@ -146,7 +146,7 @@ async function tracedConfirm(confirmedBefore) {
     const ticks = []
     const tick = setInterval(() => ticks.push(performance.now()), 1)
     const t0 = performance.now()
-    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', metaKey: true, bubbles: true }))
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true }))
     const syncMs = performance.now() - t0
     let tRow = null
     for (;;) {
@@ -274,7 +274,7 @@ describe(`Bàn đo vết Mod+Enter / flush — kiểu ${VIEW}`, function () {
         await browser.execute(async () => {
           const idOf = () => document.activeElement?.getAttribute?.('data-segment-id') ?? null
           const before = idOf()
-          document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', metaKey: true, bubbles: true }))
+          document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true }))
           const t0 = performance.now()
           while (idOf() === before && performance.now() - t0 < 20000) await new Promise((r) => requestAnimationFrame(r))
         })

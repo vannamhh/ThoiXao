@@ -205,3 +205,12 @@
 - source_plan: none
   summary: `proofread_instruction_wire::a_reply_in_prose_leaves_the_batch_unscanned_and_never_clean` đỏ một lần trên runner macOS (CI 49245148268, `1ba9f53a`): 0 lượt gọi AI thay vì 3; chạy lại job thì xanh, máy Ice 20/20 xanh kể cả 15 lượt `--test-threads=12`.
   evidence: giả thuyết chưa chứng minh: mọi ca của tệp dùng chung một kho khoá giả cho cả tiến trình và `save_key` xoá rồi lưu lại khoá trước mỗi ca, nên một ca có thể quét đúng lúc ca khác vừa xoá khoá. Thứ chốt được: tái hiện bằng cách chèn độ trễ giữa xoá và lưu, rồi bỏ lượt xoá. `ai_batch_wire.rs` cùng khuôn. Chủ: Ice.
+
+## Deferred from: đổi phím xác nhận câu sang Enter (2026-12-20)
+
+- source_plan: `_bmad-output/initiative-auratranslate/plan-enter-xac-nhan-cau.md`
+  summary: Chưa thử tay trên macOS WKWebView với bộ gõ tiếng Việt thật (Telex/VNI/EVKey): `Enter` lúc đang dựng/chốt dấu không xác nhận nhầm, `Enter` lúc đã chốt chữ thì xác nhận và sang câu chưa xác nhận kế tiếp, `Shift+Enter` chèn `\n` phẳng, `Enter` trên nút/Thư viện/Chế độ đọc/ô tìm kiếm giữ hành vi gốc (bấm "Về mặc định" ở Cài đặt → Phím tắt nếu máy từng gán `Shift+Enter`).
+  evidence: Không bộ chạy test nào mô phỏng được bộ gõ tiếng Việt thật; chỉ xác minh được trong app thật. Chủ: Ice. Trỏ: `src/commands/keys.ts::createKeymap`.
+- source_plan: `_bmad-output/initiative-auratranslate/plan-enter-xac-nhan-cau.md`
+  summary: Chưa thử tay trên Windows WebView2 với bộ gõ tiếng Việt thật (UniKey/EVKey/Windows Telex): lặp cùng phép thử `Enter` xác nhận, chốt IME (`isComposing`/`keyCode === 229`), `Shift+Enter` xuống dòng phẳng, và `Enter` ngoài ô bản dịch.
+  evidence: Không có môi trường WebView2 + bộ gõ Windows khi dựng bản vá. Chủ: B7. Trỏ: `src/commands/keys.ts::createKeymap`.

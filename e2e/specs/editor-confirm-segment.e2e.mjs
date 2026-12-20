@@ -69,12 +69,9 @@ import { openWorkspaceWithWork } from '../support/workspace.mjs'
  */
 async function pressChordOnFocusedElement(code) {
   return browser.execute((c) => {
-    // 🔵 B11 (2026-08-14): phần tử đang có TIÊU ĐIỂM, không một selector tĩnh — từ Quyết
-    // định #3(b) mọi ô bản dịch đều `contenteditable`, nên selector cũ bắn hợp âm vào **ô đầu
-    // tiên của Chương** thay vì ô người dùng đang gõ.
     const target = document.activeElement ?? document.body
     target.dispatchEvent(
-      new KeyboardEvent('keydown', { code: c, key: 'Enter', metaKey: true, bubbles: true }),
+      new KeyboardEvent('keydown', { code: c, key: 'Enter', bubbles: true }),
     )
   }, code)
 }
@@ -185,7 +182,7 @@ async function seedTranslation(chapterId, id, text) {
 }
 
 describe('Story 2.5 — xác nhận segment bằng hợp âm phím, trong WKWebView thật', () => {
-  it('`⌘↵` trên một câu ĐÃ CÓ CHỮ ⇒ `status` đổi trên đĩa và đúng MỘT phiên bản được ghi', async () => {
+  it('`Enter` trên một câu ĐÃ CÓ CHỮ ⇒ `status` đổi trên đĩa và đúng MỘT phiên bản được ghi', async () => {
     await openWorkspaceWithWork('Story 2.5 — xác nhận');
 
     const before = await readSegmentsFromDisk()

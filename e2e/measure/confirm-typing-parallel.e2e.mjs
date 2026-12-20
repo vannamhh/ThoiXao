@@ -74,7 +74,7 @@ async function confirmAndWaitForNextRow() {
     const before = idOf()
     const t0 = performance.now()
     document.activeElement.dispatchEvent(
-      new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', metaKey: true, bubbles: true }),
+      new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true }),
     )
     for (;;) {
       await new Promise((resolve) => requestAnimationFrame(resolve))

@@ -1886,7 +1886,7 @@
   "shortcuts.capturing": "Đang chờ một tổ hợp phím — Escape để huỷ.",
   "shortcuts.conflict": "Trùng với \"{other}\" — một trong hai phải đổi, và thao tác gán sau đang bị chặn.",
   "shortcuts.key_unknown": "Phím này chưa nằm trong bảng phím của ứng dụng nên chưa gán được — phím đang gán giữ nguyên.",
-  "shortcuts.not_in_cell": "Đã gán, nhưng tổ hợp này không chạy khi đang gõ trong ô bản dịch — dùng F1–F12, ⌥ với mũi tên, hoặc có ⌘ nếu cần chạy cả lúc đang gõ.",
+  "shortcuts.not_in_cell": "Đã gán, nhưng tổ hợp này không chạy khi đang gõ trong ô bản dịch — dùng Enter, ⇧Enter, F1–F12, ⌥ với mũi tên, hoặc có ⌘ nếu cần chạy cả lúc đang gõ.",
   "shortcuts.no_target": "Chưa nhắm được thao tác nào — chạm vào một hàng trong bảng phím tắt trước.",
   "shortcuts.apply_failed": "Chưa áp được lựa chọn phím, nên toàn bộ phím cũ vẫn đang chạy nguyên vẹn. Không có gì bị hỏng; lượt gán vừa rồi đơn giản là chưa có hiệu lực.",
   "shortcuts.save_failed": "Chưa lưu được lựa chọn phím — phím vẫn đang có hiệu lực trong phiên này, nhưng lần mở sau sẽ trở về giá trị cũ.",
