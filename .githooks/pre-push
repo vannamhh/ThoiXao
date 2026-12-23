@@ -5,7 +5,7 @@
 # check:scope, check:scope:bundled and the e2e suite stay out on purpose; CI and the nightly run cover them.
 # Every step writes its output to a log file and a red step prints the tail of that log:
 # re-running a twenty-minute step just to read why it went red is the cost this avoids.
-# History: _bmad-output/implementation-artifacts/agent-rules-evidence.md
+# History: _bmad-output/initiative-auratranslate/evidence-agent-rules/evidence-agent-rules.md
 
 set -e
 

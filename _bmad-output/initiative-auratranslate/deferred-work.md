@@ -1,5 +1,5 @@
 > **Lược 2026-12-08 (Ice chốt).** Đã dọn gọn sổ nợ từ 1.057 mục xuống chỉ giữ lại **22 mục** bug thật, tối ưu đường nóng và 2 tính năng nhỏ cần làm.
-> Toàn bộ bản gốc trước khi dọn được sao lưu tại [`deferred-work-backup-2026-11-29.md`](./deferred-work-backup-2026-11-29.md).
+> Toàn bộ bản gốc trước khi dọn nằm trong git: `git show 5ecf0aed:_bmad-output/initiative-auratranslate/deferred-work-backup-2026-11-29.md`.
 
 ## Deferred from: 4-2-cau-hinh-nha-cung-cap-ai (2026-09-16)
 
