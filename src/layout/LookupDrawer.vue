@@ -41,6 +41,7 @@ import { closeLookupDrawer, consumeLookupDrawerFocusReturnSuppressed, lookupDraw
 import { attributionIsOpen } from '../panels/dictSourcesState'
 import LookupPanel from '../panels/LookupPanel.vue'
 import type { DockviewPanelProps } from './panelProps'
+import { trapTab } from '../commands/focusTrap'
 
 /**
  * `LookupPanel.vue` chỉ khai `defineProps<DockviewPanelProps>()` để khớp hình dạng mà
@@ -80,34 +81,6 @@ watch(lookupDrawerIsOpen, (open) => {
   console.warn('[lookup-drawer] focus-return target is gone; focus falls back to body.')
 })
 
-/** Bẫy tiêu điểm — cùng khuôn `AttributionOverlay.vue::trapTab`, điều kiện để `aria-modal`
- *  không phải một lời khai sai. */
-function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary:not([aria-disabled="true"]), ' +
-        'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  )
-}
-
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
 </script>
 
 <template>
@@ -122,7 +95,7 @@ function trapTab(event: KeyboardEvent): void {
     v-show="!attributionIsOpen"
     class="ld-scrim"
     @keydown.esc="closeLookupDrawer()"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel)"
   >
     <section ref="panel" class="ld-panel" tabindex="-1" role="dialog" aria-modal="true">
       <header class="ld-head">

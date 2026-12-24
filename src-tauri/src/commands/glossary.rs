@@ -1453,6 +1453,19 @@ pub mod wire {
         )
     }
 
+    /// Whether the open Work has an import scan that was cut short, so an empty queue can say so.
+    #[tauri::command]
+    pub fn glossary_import_scan_unfinished<R: tauri::Runtime>(
+        app: tauri::AppHandle<R>,
+    ) -> Result<bool, IpcError> {
+        use tauri::Manager as _;
+
+        match app.try_state::<OpenWorkState>() {
+            Some(work_state) => crate::commands::project::open_work_scan_unfinished(&work_state),
+            None => Ok(false),
+        }
+    }
+
     /// Vỏ IPC của [`super::glossary_confirm_pending_translation`]. Story 3.6.
     #[tauri::command]
     pub fn glossary_confirm_pending_translation(

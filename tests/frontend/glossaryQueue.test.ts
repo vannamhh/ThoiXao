@@ -19,6 +19,7 @@ const lookupMock = vi.fn()
 const approveMock = vi.fn()
 const rejectMock = vi.fn()
 const rescanMock = vi.fn()
+const scanUnfinishedMock = vi.fn()
 
 vi.mock('../../src/config/glossary', () => ({
   pendingGlossaryCandidates: () => pendingMock(),
@@ -26,6 +27,7 @@ vi.mock('../../src/config/glossary', () => ({
   approveGlossaryCandidate: (...args: unknown[]) => approveMock(...args),
   rejectGlossaryCandidate: (id: number) => rejectMock(id),
   rescanGlossaryCandidates: () => rescanMock(),
+  glossaryImportScanUnfinished: () => scanUnfinishedMock(),
   countGlossaryEntries: async () => null,
 }))
 
@@ -37,6 +39,7 @@ async function freshState() {
   approveMock.mockReset()
   rejectMock.mockReset()
   rescanMock.mockReset()
+  scanUnfinishedMock.mockReset().mockResolvedValue({ value: false, error: null })
   return import('../../src/glossaryQueueState')
 }
 
@@ -411,6 +414,7 @@ async function freshOverlay(deps: Partial<CommandDeps> = {}) {
   approveMock.mockReset()
   rejectMock.mockReset()
   rescanMock.mockReset()
+  scanUnfinishedMock.mockReset().mockResolvedValue({ value: false, error: null })
 
   const commands = await import('../../src/commands')
   commands.installCommands(deps as CommandDeps)
@@ -659,7 +663,7 @@ describe('GlossaryQueueOverlay.vue — chip phân loại là radio THẬT', () =
 describe('queueEmptyReasonFor — cụm D vá: "loading" có tên riêng, "all_reviewed" đo bằng số hàng CHƯA xử lý', () => {
   it('"unknown" trả "loading" (KHÔNG null) — vị từ tự khai, template không cần một v-if riêng canh cùng mệnh đề', async () => {
     const { queueEmptyReasonFor } = await freshState()
-    expect(queueEmptyReasonFor('unknown', 0)).toBe('loading')
+    expect(queueEmptyReasonFor('unknown', 0, false)).toBe('loading')
   })
 
   it('🔴 ĐỐI CHỨNG mã-chết-cũ: "loaded" với rows.length > 0 nhưng MỌI hàng đã xử lý ⇒ "all_reviewed" (bản cũ đo bằng rowCount===0 không bao giờ đúng ở đây)', async () => {
@@ -671,7 +675,7 @@ describe('queueEmptyReasonFor — cụm D vá: "loading" có tên riêng, "all_r
     await acceptGlossaryQueueCandidate()
 
     expect(queueUnprocessedCount.value).toBe(0)
-    expect(queueEmptyReasonFor(queueStatus.value, queueUnprocessedCount.value)).toBe('all_reviewed')
+    expect(queueEmptyReasonFor(queueStatus.value, queueUnprocessedCount.value, false)).toBe('all_reviewed')
   })
 
   it('"loaded" còn hàng CHƯA xử lý ⇒ null (danh sách vẫn hiện, không phải câu rỗng nào)', async () => {
@@ -683,7 +687,7 @@ describe('queueEmptyReasonFor — cụm D vá: "loading" có tên riêng, "all_r
     await acceptGlossaryQueueCandidate() // chỉ hàng ĐẦU được xử lý.
 
     expect(queueUnprocessedCount.value).toBe(1)
-    expect(queueEmptyReasonFor(queueStatus.value, queueUnprocessedCount.value)).toBeNull()
+    expect(queueEmptyReasonFor(queueStatus.value, queueUnprocessedCount.value, false)).toBeNull()
   })
 
   it('GlossaryQueueOverlay.vue — Nhận hết mọi hàng ⇒ DOM chuyển sang câu "đã sạch", danh sách biến mất', async () => {
@@ -699,6 +703,45 @@ describe('queueEmptyReasonFor — cụm D vá: "loading" có tên riêng, "all_r
     expect(wrapper.find('.gq-list').exists()).toBe(false)
     expect(wrapper.text()).toContain(i18n.t('glossary.queue.empty_all_reviewed'))
 
+    wrapper.unmount()
+  })
+
+  it('an empty list with an unreadable scan state shows the error, never "all reviewed"', async () => {
+    const { state, i18n, GlossaryQueueOverlay } = await freshOverlay()
+    const error = { code: 'store.read_failed', message_key: 'err.store.read_failed', params: {}, retryable: true }
+    scanUnfinishedMock.mockResolvedValue({ value: null, error })
+    pendingMock.mockResolvedValue({ candidates: [], error: null })
+    lookupMock.mockResolvedValue(workOpenLookup)
+    await state.openGlossaryQueue()
+
+    const wrapper = mount(GlossaryQueueOverlay, { attachTo: document.body })
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('.gq-error').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain(i18n.t('glossary.queue.empty_all_reviewed'))
+    wrapper.unmount()
+  })
+
+  it('an empty list after a scan that was cut short says so and names the rescan, instead of "all reviewed"', async () => {
+    const { state, i18n, GlossaryQueueOverlay } = await freshOverlay()
+    scanUnfinishedMock.mockResolvedValue({ value: true, error: null })
+    pendingMock.mockResolvedValue({ candidates: [], error: null })
+    lookupMock.mockResolvedValue(workOpenLookup)
+    await state.openGlossaryQueue()
+
+    const wrapper = mount(GlossaryQueueOverlay, { attachTo: document.body })
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.text()).toContain(i18n.t('glossary.queue.empty_scan_unfinished'))
+    expect(wrapper.text()).not.toContain(i18n.t('glossary.queue.empty_all_reviewed'))
+    expect(i18n.t('glossary.queue.empty_scan_unfinished')).toContain(i18n.t('command.glossary.queue.rescan'))
+
+    scanUnfinishedMock.mockResolvedValue({ value: false, error: null })
+    rescanMock.mockResolvedValue({ value: { inserted: 0, removed: 0, outcome: 'completed' }, error: null })
+    await state.rescanGlossaryQueue()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.text()).toContain(i18n.t('glossary.queue.empty_all_reviewed'))
     wrapper.unmount()
   })
 

@@ -36,6 +36,7 @@ import {
   importStatus,
   setImportDecision,
 } from './glossaryImportState'
+import { trapTab } from './commands/focusTrap'
 
 /** 🔴 UX-DR17 — trả tiêu điểm về chỗ cũ. Khuôn và lý lẽ chép từ `GlossaryManageOverlay.vue`. */
 let returnFocusTo: HTMLElement | null = null
@@ -67,34 +68,6 @@ watch(importOverlayIsOpen, (open) => {
   console.warn('[glossary-import] focus-return target is gone; focus falls back to body.')
 })
 
-function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary:not([aria-disabled="true"]), ' +
-        'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  )
-}
-
-/** Bẫy tiêu điểm — điều kiện để `aria-modal="true"` không phải một lời khai sai. */
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
-
 function onDecisionChange(sourceTerm: string, decision: GlossaryConflictDecision, event: Event): void {
   const target = event.target
   if (!(target instanceof HTMLInputElement) || !target.checked) return
@@ -108,7 +81,7 @@ function onDecisionChange(sourceTerm: string, decision: GlossaryConflictDecision
     class="gi-scrim ui-overlay-scrim"
     @mousedown.self.prevent
     @keydown.esc="dispatch('glossary.import.cancel')"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel)"
   >
     <section
       ref="panel"

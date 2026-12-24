@@ -1,10 +1,11 @@
 use super::{
-    ImportScanGeneration, ImportScanNextStep, SavedAsset, create_work_from_text,
+    ImportScanGeneration, ImportScanNextStep, OpenWorkState, SavedAsset, create_work_from_text,
     dictionary_inconclusive_event, dictionary_probe_from_grouped,
     filter_and_enqueue_current_import_scan, guarded_dict_layers, guarded_open_store,
     import_scan_next_step, keep_committed_import_when_scan_spawn_fails, read_chapter_segment_texts,
-    saved_asset_chapter_index_is_in_range, saved_asset_satisfies_asset_check_constraints,
-    scan_failed_event, scan_with_configured_threshold, swap_locked,
+    rescan_open_work_glossary_superseding, saved_asset_chapter_index_is_in_range,
+    saved_asset_satisfies_asset_check_constraints, scan_failed_event,
+    scan_with_configured_threshold, spawn_import_scan, swap_locked,
 };
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -421,12 +422,16 @@ fn a_candidate_in_another_han_form_of_a_global_term_is_counted_as_skipped() {
     };
     let mut candidates = vec![candidate("大紀元"), candidate("慕容")];
 
-    let ticket =
-        filter_and_enqueue_current_import_scan(&state, &work_id, &global, &mut candidates, &|| {
-            true
-        })
-        .expect("loc va enqueue")
-        .expect("work_id dang mo phai cho phep enqueue");
+    let ticket = filter_and_enqueue_current_import_scan(
+        &state,
+        &work_id,
+        1,
+        &global,
+        &mut candidates,
+        &|| true,
+    )
+    .expect("loc va enqueue")
+    .expect("work_id dang mo phai cho phep enqueue");
 
     assert_eq!(ticket.wait().expect("writer tra loi"), (1, 1));
     drop(
@@ -491,12 +496,16 @@ fn global_and_work_glossary_terms_are_resolved_before_the_batch_and_counted_as_s
         },
     ];
 
-    let ticket =
-        filter_and_enqueue_current_import_scan(&state, &work_id, &global, &mut candidates, &|| {
-            true
-        })
-        .expect("loc va enqueue")
-        .expect("work_id dang mo phai cho phep enqueue");
+    let ticket = filter_and_enqueue_current_import_scan(
+        &state,
+        &work_id,
+        1,
+        &global,
+        &mut candidates,
+        &|| true,
+    )
+    .expect("loc va enqueue")
+    .expect("work_id dang mo phai cho phep enqueue");
     let (inserted, skipped) = ticket.wait().expect("writer tra loi");
     assert_eq!((inserted, skipped), (1, 2));
 
@@ -568,6 +577,7 @@ fn a_generation_that_turns_stale_after_scope_filtering_creates_no_ticket_and_wri
     let ticket = filter_and_enqueue_current_import_scan(
         &state,
         &work_id,
+        1,
         &global,
         &mut candidates,
         &current,
@@ -640,12 +650,16 @@ fn a_slow_writer_never_keeps_open_work_state_locked_while_the_ticket_waits() {
         occurrence_count: 5,
         context_example: "A beast called Fire Dragon arrived.".to_owned(),
     }];
-    let scan_ticket =
-        filter_and_enqueue_current_import_scan(&state, &work_id, &global, &mut candidates, &|| {
-            true
-        })
-        .expect("loc va enqueue")
-        .expect("work dang mo");
+    let scan_ticket = filter_and_enqueue_current_import_scan(
+        &state,
+        &work_id,
+        1,
+        &global,
+        &mut candidates,
+        &|| true,
+    )
+    .expect("loc va enqueue")
+    .expect("work dang mo");
 
     assert!(
         state.try_lock().is_ok(),
@@ -1025,6 +1039,173 @@ fn scan_with_configured_threshold_uses_the_stored_threshold_not_the_default() {
     guard_test_cleanup(&dir);
 }
 
+struct ScanApp {
+    app: tauri::App<tauri::test::MockRuntime>,
+    root: std::path::PathBuf,
+    work_id: String,
+    chapter_id: i64,
+}
+
+fn scan_app(tag: &str) -> ScanApp {
+    use tauri::Manager as _;
+
+    let root = guard_test_dir(tag);
+    let opened = create_work_from_text(&root, tag, "zh", "", "萧炎在城中".to_owned())
+        .unwrap_or_else(|e| panic!("create Work: {e:?}"));
+    let work_id = opened.meta.work_id.clone();
+    let chapter_id = opened.chapter_id.expect("open chapter");
+    let app = tauri::test::mock_builder()
+        .build(tauri::test::mock_context(tauri::test::noop_assets()))
+        .expect("mock app");
+    app.manage(ImportScanGeneration::default());
+    app.manage(crate::core::dict::DictLayers::empty());
+    app.manage(OpenWorkState::new(Some(opened)));
+    ScanApp {
+        app,
+        root,
+        work_id,
+        chapter_id,
+    }
+}
+
+impl ScanApp {
+    fn manage_global(&self) {
+        use tauri::Manager as _;
+        let spec = crate::core::store::StoreSpec::global(self.root.join("global.db"));
+        self.app
+            .manage(crate::core::store::Store::open(spec).expect("global.db"));
+    }
+
+    /// Runs one import scan and returns the outcome its event carried.
+    fn scan(&self) -> String {
+        use tauri::Listener as _;
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let listener = self
+            .app
+            .listen(super::GLOSSARY_IMPORT_SCAN_EVENT, move |event| {
+                let _ = sender.send(event.payload().to_owned());
+            });
+        spawn_import_scan(
+            self.app.handle().clone(),
+            self.work_id.clone(),
+            vec![self.chapter_id],
+            "zh".to_owned(),
+        )
+        .expect("spawn");
+        let payload = receiver
+            .recv_timeout(std::time::Duration::from_secs(20))
+            .expect("the scan emits one event");
+        self.app.unlisten(listener);
+        let wire: serde_json::Value = serde_json::from_str(&payload).expect("json");
+        wire["outcome"].as_str().expect("outcome").to_owned()
+    }
+
+    fn unfinished(&self) -> bool {
+        crate::commands::glossary::wire::glossary_import_scan_unfinished(self.app.handle().clone())
+            .expect("read the pending scans")
+    }
+
+    /// Closes the Work and opens it again from its folder, as the next launch does.
+    fn reopen(&self) {
+        use tauri::Manager as _;
+        let state = self.app.state::<OpenWorkState>();
+        let mut guard = state.lock().expect("open work");
+        let closed = guard.take().expect("a Work is open");
+        let indexed = crate::core::library::indexer::IndexedWork {
+            work_id: closed.meta.work_id.clone(),
+            atproj_path: closed.dir.clone(),
+            name: closed.meta.name.clone(),
+            source_lang: closed.meta.source_lang.clone(),
+            genre: closed.meta.genre.clone(),
+            created_at: closed.meta.created_at.clone(),
+            updated_at: closed.meta.updated_at.clone(),
+            chapter_count: closed.meta.chapter_count,
+            status: closed.meta.status.clone(),
+            status_is_override: closed.meta.status_is_override,
+            chapter_done_count: closed.meta.chapter_done_count,
+        };
+        closed.store.close();
+        *guard = Some(
+            super::open_work(&self.work_id, Some(&indexed))
+                .unwrap_or_else(|e| panic!("reopen: {e:?}")),
+        );
+    }
+
+    fn finish(self) {
+        use tauri::Manager as _;
+        *self.app.state::<OpenWorkState>().lock().expect("open work") = None;
+        let root = self.root.clone();
+        drop(self);
+        guard_test_cleanup(&root);
+    }
+}
+
+#[test]
+fn a_completed_import_scan_is_not_reported_as_unfinished() {
+    let fx = scan_app("scan-completed");
+    fx.manage_global();
+
+    assert_eq!(fx.scan(), "completed");
+
+    assert!(!fx.unfinished());
+    fx.reopen();
+    assert!(!fx.unfinished());
+    fx.finish();
+}
+
+#[test]
+fn a_failed_import_scan_stays_unfinished_until_a_rescan_completes() {
+    use tauri::Manager as _;
+    let fx = scan_app("scan-failed");
+
+    assert_eq!(fx.scan(), "scan_failed", "no global.db is managed yet");
+    assert!(fx.unfinished());
+
+    fx.manage_global();
+    let result = rescan_open_work_glossary_superseding(
+        &fx.app.state::<ImportScanGeneration>(),
+        &fx.app.state::<OpenWorkState>(),
+        &fx.app.state::<crate::core::store::Store>(),
+        &fx.app.state::<crate::core::dict::DictLayers>(),
+    )
+    .expect("rescan");
+    assert_eq!(result.outcome, "completed");
+    assert!(!fx.unfinished());
+    fx.finish();
+}
+
+#[test]
+fn an_import_scan_with_one_unreadable_chapter_stays_unfinished() {
+    use tauri::Manager as _;
+    let fx = scan_app("scan-chapter-failed");
+    fx.manage_global();
+    fx.app
+        .state::<OpenWorkState>()
+        .lock()
+        .expect("open work")
+        .as_ref()
+        .expect("a Work is open")
+        .store
+        .write(|tx| {
+            tx.execute_batch("ALTER TABLE segment RENAME TO segment_hidden")?;
+            Ok(())
+        })
+        .expect("hide the segment table");
+
+    assert_eq!(fx.scan(), "scan_failed");
+
+    assert!(fx.unfinished());
+    fx.finish();
+}
+
+#[test]
+fn a_scan_that_never_ran_is_still_unfinished_after_the_work_is_reopened() {
+    let fx = scan_app("scan-quit");
+    fx.reopen();
+    assert!(fx.unfinished());
+    fx.finish();
+}
+
 /// Source-scanning, not a real `spawn_import_scan` call: it needs a live `AppHandle`
 /// (Tauri runtime) for `app.emit(...)` to run, and the six branches share no pure
 /// decision to call independently — `emit_import_scan_failed` is already their one
@@ -1041,7 +1222,7 @@ fn spawn_import_scan_calls_emit_import_scan_failed_at_all_six_infrastructure_fai
     // other three sit in `run_one_chapter_import_scan`, called once per Chapter, where `app`
     // is already `&tauri::AppHandle` (no `&`). Both patterns are counted so the guard still
     // catches a removed branch on either side.
-    let source = include_str!("mod.rs");
+    let source = include_str!("glossary_scan.rs");
     let batch_call_site = "emit_import_scan_failed(&app, chapter_id);";
     let per_chapter_call_site = "emit_import_scan_failed(app, chapter_id);";
     let batch_count = source
@@ -1122,6 +1303,7 @@ fn perf_probe_sequential_import_scan_writes_at_twenty_fifty_and_two_thousand_cha
             let ticket = filter_and_enqueue_current_import_scan(
                 &state,
                 &work_id,
+                1,
                 &global,
                 &mut candidates,
                 &|| true,

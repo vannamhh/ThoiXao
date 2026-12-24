@@ -76,6 +76,7 @@ import {
   setGlossaryManageTierFilter,
 } from './glossaryManageState'
 import type { GlossaryManageOriginFilter, GlossaryManageTierFilter } from './glossaryManageState'
+import { trapTab } from './commands/focusTrap'
 
 /** 🔴 UX-DR17 — trả tiêu điểm về chỗ cũ. Khuôn và lý lẽ chép từ `GlossaryQueueOverlay.vue`. */
 let returnFocusTo: HTMLElement | null = null
@@ -179,45 +180,6 @@ watch(manageFilteredRows, () => {
   if (document.activeElement !== list.value) return
   void nextTick(() => panel.value?.focus())
 })
-
-function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary:not([aria-disabled="true"]), ' +
-        'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  )
-}
-
-/**
- * Bẫy tiêu điểm — điều kiện để `aria-modal="true"` không phải một lời khai sai.
- *
- * 🔵 XÉT LẠI 2026-08-26 (cụm F ⑦, vòng rà 1) — tiêu điểm nay có thể xuất phát từ `<ul
- * class="gm-list">`, không chỉ từ `panel`. KHÔNG cần sửa: `focusableWithin(root)` đã loại
- * MỌI phần tử `tabindex="-1"` khỏi `stops` (`:not([tabindex="-1"])`), và `<ul>`/`<li>` đều
- * mang thuộc tính đó — nên `<ul>` không bao giờ lọt vào `stops`, đúng như `panel` chưa từng
- * lọt vào trước đây. `active instanceof HTMLElement && stops.indexOf(active) === -1` đã sẵn
- * một nhánh cho "tiêu điểm đang ở một phần tử NGOÀI `stops`" (rơi về đầu/cuối danh sách tuỳ
- * `shiftKey`) — nhánh đó áp ĐÚNG như nhau cho cả hai điểm xuất phát `panel`/`<ul>`, không
- * phân biệt. Ca `..._focus_moves_off_the_list_into_the_toolbar_on_tab` canh đúng mệnh đề này.
- */
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
 
 /**
  * `id` DOM ổn định cho một hàng của `.gm-list` — 🔵 THÊM 2026-08-26 (cụm F ⑦). Dùng CHUNG
@@ -415,7 +377,7 @@ function onKeydown(event: KeyboardEvent): void {
     class="gm-scrim ui-overlay-scrim"
     @mousedown.self.prevent
     @keydown.esc="onEscape"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel)"
     @keydown="onKeydown"
   >
     <section ref="panel" class="gm-panel ui-overlay" tabindex="-1" role="dialog" aria-modal="true">

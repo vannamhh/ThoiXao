@@ -939,22 +939,39 @@ fn every_workflow_config_overlay_is_an_allowed_one() {
     );
 }
 
+/// The one allowed `TAURI_CONFIG`: a debug build with the `wdio` feature, pointed at the e2e Vite
+/// port so a running `tauri dev` on 1420 does not block it. It changes no shipped configuration.
+const E2E_DEV_URL_BUILD: &str = r#""test:e2e": "TAURI_CONFIG='{\"build\":{\"devUrl\":\"http://localhost:1421\"}}' cargo build --locked --features wdio --manifest-path src-tauri/Cargo.toml && "#;
+
 #[test]
 fn no_workflow_or_script_sets_tauri_config() {
+    let package_json = repo_root().join("package.json");
     let mut files = workflow_files();
-    files.push(repo_root().join("package.json"));
+    files.push(package_json.clone());
     files.push(repo_root().join(".githooks").join("pre-push"));
+    let mut exempted = 0usize;
     for file in files {
         let raw =
             fs::read_to_string(&file).unwrap_or_else(|e| panic!("read {}: {e}", file.display()));
         for line in code_lines(&raw) {
+            let rest = match line.trim_start().strip_prefix(E2E_DEV_URL_BUILD) {
+                Some(rest) if file == package_json => {
+                    exempted += 1;
+                    rest
+                }
+                _ => line,
+            };
             assert!(
-                !line.contains("TAURI_CONFIG"),
+                !rest.contains("TAURI_CONFIG"),
                 "{}: `TAURI_CONFIG` merge cấu hình ngoài các lớp phủ `--config` đã canh: `{line}`",
                 file.display()
             );
         }
     }
+    assert_eq!(
+        exempted, 1,
+        "miễn trừ `test:e2e` không còn khớp dòng nào của package.json: gỡ `E2E_DEV_URL_BUILD`"
+    );
 }
 
 // ═════════════════════════════════════════════════════════════════════════════════
@@ -2549,7 +2566,7 @@ const COMMAND_FILE_CENSUS: [CommandFileCensusRow; 23] = [
          lookup_dictionary); duong tra cuu nong co nguong NFR rieng, chua ai do no o TANG VO.",
     ),
     ("src/commands/export.rs", 8, 9, 9, ""),
-    ("src/commands/glossary.rs", 9, 11, 11, ""),
+    ("src/commands/glossary.rs", 10, 11, 11, ""),
     ("src/commands/library.rs", 4, 9, 9, ""),
     ("src/commands/lifecycle.rs", 1, 4, 4, ""),
     (
@@ -2751,9 +2768,9 @@ fn every_command_bearing_file_is_classified_with_measured_attribute_counts() {
     );
     assert_eq!(
         (tree_plain, tree_async),
-        (149, 91),
+        (150, 91),
         "dem tren TOAN `src-tauri/src/**` duoc {tree_plain} plain / {tree_async} (async), khai \
-         149/91.\n\n\
+         150/91.\n\n\
          Con so nay dem doc lap voi bang tren. Lech o day trong khi tung hang o tren van khop \
          nghia la co lenh nam ngoai mui khai -- nhung mot tep MOI thi assert `unclassified` \
          ngay tren da bat roi, nen truong hop con lai la mot tep DA khai bi doi ten hoac doi \
@@ -2977,7 +2994,7 @@ fn the_write_tickets_are_must_use_and_the_lint_that_gives_it_teeth_is_denied() {
 /// Trước bản vá cụm F, cả hai vỏ tự viết `layers.as_deref().unwrap_or(&empty_layers)` mà
 /// KHÔNG qua `guarded_dict_layers` — gộp "chưa từng `app.manage`" (lỗi cấu hình `setup()`,
 /// đáng chẩn đoán) với "đã quản lý nhưng rỗng" (AD-25, bình thường) vào MỘT nhánh im lặng,
-/// đúng anti-pattern mà doc-comment của `commands/project/mod.rs::guarded_dict_layers` gọi tên
+/// đúng anti-pattern mà doc-comment của `commands/project/glossary_scan.rs::guarded_dict_layers` gọi tên
 /// hai ngày TRƯỚC nó. Hình dạng ĐÚNG (vòng rà 1, Ice chốt) là một COMBINATOR, không một
 /// khối `match`/`if let` viết tay: `guarded_dict_layers(...).unwrap_or(&empty_layers)` —
 /// một khối `match` ở đây có nhánh để gõ nhầm mà 0 phép kiểm nào chạy qua (vỏ `wire::`
@@ -3060,7 +3077,7 @@ fn commands_glossary_uses_the_shared_guarded_dict_layers_helper_not_a_bare_unwra
         violations.is_empty(),
         "{} cau lenh goi `layers.as_deref()` (diem DUY NHAT mo `Option<&DictLayers>` tu \
          `try_state`) ma KHONG qua `guarded_dict_layers(` truoc khi roi ve gia tri du phong:\n{}\n\n\
-         Day dung la anti-pattern ma doc-comment cua `commands/project/mod.rs::guarded_dict_layers` \
+         Day dung la anti-pattern ma doc-comment cua `commands/project/glossary_scan.rs::guarded_dict_layers` \
          da goi ten: gop ca \"DictLayers chua tung duoc quan ly\" (loi setup(), dang chan doan) \
          voi \"da quan ly nhung rong\" (AD-25, binh thuong) vao MOT nhanh im lang -- du chо goi \
          roi ve gia tri du phong duoi ten bien nao. Dung `guarded_dict_layers(...).unwrap_or(&empty_layers)`.",

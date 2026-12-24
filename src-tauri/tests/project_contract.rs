@@ -2086,7 +2086,7 @@ fn a_missing_chapter_row_is_a_named_error_not_a_store_error() {
 /// (AD-18, `Semantics::Merge`) không GẮN theo `chapter`/`work` nào — nó là dữ liệu tầng
 /// Tác phẩm ĐỘC LẬP, đúng vai với `glossary_entry` (cũng hai tầng, cũng không phải một
 /// container giữa Work và Chapter).
-const NON_ENTITY_DETAIL_TABLES: [&str; 25] = [
+const NON_ENTITY_DETAIL_TABLES: [&str; 26] = [
     // Story 6.11 (FR127) -- moi hang la MOT ANH cua MOT Chuong (chapter_id, khong work_id --
     // xem doc-comment ASSET_DDL: "project.db la kho cua DUNG mot Tac pham nen chapter_id da
     // xac dinh no"), cung vai voi `segment`/`chapter_position` -- mot chi tiet VE tren mot
@@ -2108,6 +2108,8 @@ const NON_ENTITY_DETAIL_TABLES: [&str; 25] = [
     "convention_rule",
     "glossary_candidate",
     "glossary_entry",
+    // One row per Chapter still waiting for its import scan.
+    "glossary_scan_pending",
     "import_cleanup_rule",
     // Story 4.4 (FR69) -- bo prompt theo the loai, hai tang (Semantics::Override, ghi de CA
     // BO theo TEN -- Quyet dinh #1). Moi hang la MOT bo (name, body) doc lap, khong tham
@@ -5775,6 +5777,19 @@ fn append_writes_new_chapters_at_max_ord_plus_one_all_not_started_with_segments_
         opened.new_chapter_ids,
         vec![rows[3].0, rows[4].0],
         "new_chapter_ids phai dung bang hai id Chuong VUA them, dung thu tu, khong lan CU"
+    );
+    let waiting: Vec<i64> = opened
+        .store
+        .read(|conn| {
+            let mut stmt =
+                conn.prepare("SELECT chapter_id FROM glossary_scan_pending ORDER BY chapter_id")?;
+            let ids = stmt.query_map([], |row| row.get(0))?;
+            ids.collect()
+        })
+        .expect("read glossary_scan_pending");
+    assert!(
+        opened.new_chapter_ids.iter().all(|id| waiting.contains(id)),
+        "moi Chuong vua them phai cho luot quet: {waiting:?}"
     );
     for (id, ord, _, status) in rows.iter().skip(3) {
         assert_eq!(

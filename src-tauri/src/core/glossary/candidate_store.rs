@@ -226,7 +226,7 @@ pub fn insert_import_scan_candidates(
     store: &Store,
     candidates: &[crate::core::glossary::scan::ScanCandidate],
 ) -> Result<(i64, i64), StoreError> {
-    enqueue_import_scan_candidates(store, candidates, 0)?.wait()
+    enqueue_import_scan_candidates(store, None, candidates, 0)?.wait()
 }
 
 /// Deletes every undecided import-scan row whose `source_term` is not in `keep`, in one
@@ -290,8 +290,12 @@ impl ImportScanWriteTicket {
 
 /// Xếp lô ứng viên vào writer nhưng KHÔNG chờ. Chỗ gọi dùng nó trong vùng khoá
 /// `OpenWorkState`, nhả guard, rồi mới gọi [`ImportScanWriteTicket::wait`].
+///
+/// `scanned_chapter` is the Chapter these candidates came from; the same transaction stops it
+/// from waiting for a scan, even when it has no candidate.
 pub(crate) fn enqueue_import_scan_candidates(
     store: &Store,
+    scanned_chapter: Option<i64>,
     candidates: &[crate::core::glossary::scan::ScanCandidate],
     skipped_before_enqueue: i64,
 ) -> Result<ImportScanWriteTicket, StoreError> {
@@ -334,6 +338,9 @@ pub(crate) fn enqueue_import_scan_candidates(
             } else {
                 skipped += 1;
             }
+        }
+        if let Some(chapter_id) = scanned_chapter {
+            super::clear_scan_pending(tx, chapter_id)?;
         }
         Ok((inserted, skipped))
     })?;

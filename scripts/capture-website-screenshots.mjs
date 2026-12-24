@@ -45,7 +45,10 @@ function run(command, args, env) {
   }
 }
 
-run(CARGO, ['build', '--locked', '--features', 'wdio', '--manifest-path', 'src-tauri/Cargo.toml'], {})
+run(CARGO, ['build', '--locked', '--features', 'wdio', '--manifest-path', 'src-tauri/Cargo.toml'], {
+  // The Vite port of e2e/wdio.conf.mjs (`DEV_PORT`).
+  TAURI_CONFIG: JSON.stringify({ build: { devUrl: 'http://localhost:1421' } }),
+})
 run(NPX, ['wdio', 'run', 'e2e/wdio.conf.mjs', '--spec', SPEC], {
   TAURI_WEBDRIVER_PORT: PORT,
   THOIXAO_CAPTURE_OUT: join(REPO_ROOT, 'website', 'assets', 'screenshots'),

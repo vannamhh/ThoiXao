@@ -101,6 +101,7 @@ import { genreLabel, sourceLangLabel, workCardMeta, workCoverTone } from './libr
 import AppIcon from '../AppIcon.vue'
 import DropdownMenu from '../DropdownMenu.vue'
 import SelectMenu from '../SelectMenu.vue'
+import { buttonStopsWithin, trapTab } from '../commands/focusTrap'
 
 const root = useTemplateRef<HTMLElement>('root')
 const searchInput = useTemplateRef<HTMLInputElement>('searchInput')
@@ -379,22 +380,6 @@ watch(libraryWorkDeleteAsk, (ask, previous) => {
   if (previous !== null) void nextTick(focusCurrentCard)
 })
 
-function trapWorkDeleteTab(event: KeyboardEvent): void {
-  const root = workDeletePanel.value
-  if (root === null) return
-  event.preventDefault()
-  const stops = Array.from(root.querySelectorAll<HTMLElement>('button:not([disabled])'))
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
-
 const importScreenIsOpen = computed<boolean>(
   () => importPreviewIsOpen.value || bilingualImportPreviewIsOpen.value,
 )
@@ -411,7 +396,7 @@ const importScreenIsOpen = computed<boolean>(
       data-library-work-delete-dialog
       @mousedown.self.prevent
       @keydown.esc.stop="dispatch('library.work_delete.cancel')"
-      @keydown.tab="trapWorkDeleteTab($event)"
+      @keydown.tab="trapTab($event, workDeletePanel, buttonStopsWithin)"
     >
       <section ref="workDeletePanel" class="ui-overlay" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="wd-question">
         <div class="ui-overlay__body">

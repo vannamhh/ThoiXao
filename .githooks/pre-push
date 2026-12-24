@@ -1,8 +1,8 @@
 #!/bin/sh
-# Push gate: 15 gates, vitest, build, cargo test. A red step blocks the push.
-# A push touching only documentation runs the first fourteen gates and skips the rest (is_docs_only).
+# Push gate: the gates, vitest, build, cargo test. A red step blocks the push.
+# A push touching only documentation runs the gates that need no build and skips the rest (is_docs_only).
 # A push of only tags on commits already in origin/master runs nothing (is_tag_on_origin_master).
-# check:scope, check:scope:bundled and the e2e suite stay out on purpose; CI and the nightly run cover them.
+# check:scope, check:scope:bundled and the e2e suite stay out on purpose; CI runs the two gates, e2e runs on demand.
 # Every step writes its output to a log file and a red step prints the tail of that log:
 # re-running a twenty-minute step just to read why it went red is the cost this avoids.
 # History: _bmad-output/initiative-auratranslate/evidence-agent-rules/evidence-agent-rules.md
@@ -83,7 +83,7 @@ fi
 
 START=$(date +%s)
 echo ''
-echo 'pre-push — mười lăm cổng, test frontend, build, cargo test.'
+echo 'pre-push — các cổng, test frontend, build, cargo test.'
 
 for gate in deps tokens i18n commands layout panel-refs doc-refs dict dict-manifest lint clippy fmt gates debt-owner; do
   printf '  %-14s' "$gate"

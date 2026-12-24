@@ -77,6 +77,7 @@ import {
 } from './promptSetState'
 import type { ProofreadDeleteConsequence, PromptSetKind, PromptSetTier } from './config/promptset'
 import type { PromptBodySegment } from './promptMarkers'
+import { trapTab } from './commands/focusTrap'
 
 const panel = useTemplateRef<HTMLElement>('panel')
 // Lớp phủ chứa chữ thật (tên bộ, thân prompt) nhưng không phải nguồn từ điển — vai `'display'`,
@@ -108,35 +109,6 @@ watch(promptLibraryOverlayIsOpen, (open) => {
   }
   console.warn('[prompt-library] focus-return target is gone; focus falls back to body.')
 })
-
-/** Điểm dừng Tab thật, theo đúng thứ tự tài liệu — khuôn chép từ `SettingsOverlay.vue`. */
-function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary:not([aria-disabled="true"]), ' +
-        'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  )
-}
-
-/** Bẫy tiêu điểm — `Tab` xoay vòng TRONG lớp phủ, khuôn chép từ `SettingsOverlay.vue`. */
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 🔴 BA BIẾN SỐ RATIFY, ĐỌC TỪ MỘT NƠI DUY NHẤT PHÍA RUST — Quyết định #2 spec 4.4
@@ -747,7 +719,7 @@ function onEscape(): void {
     :class="{ 'pl-scrim-above': promptLibraryOverInspector }"
     @mousedown.self.prevent
     @keydown.esc="onEscape"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel)"
   >
     <section
       ref="panel"

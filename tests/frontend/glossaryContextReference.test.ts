@@ -13,6 +13,7 @@ const quickAiConfigGetMock = vi.fn()
 
 vi.mock('../../src/config/glossary', () => ({
   pendingGlossaryCandidates: () => pendingMock(),
+  glossaryImportScanUnfinished: async () => ({ value: false, error: null }),
   lookupGlossaryTerm: (term: string) => lookupMock(term),
   approveGlossaryCandidate: async () => ({ value: 1, error: null }),
   rejectGlossaryCandidate: async () => ({ value: null, error: null }),

@@ -48,26 +48,6 @@ on:
   pull_request:
   # Giữ lại đường bấm tay: nó là cách đo một lượt runner mà không cần sinh một commit.
   workflow_dispatch:
-  # ══════════════════════════════════════════════════════════════════════════════════
-  #  🔵 THÊM 2026-08-20 (lượt rà soát Story 3.3) — NHỊP ĐÊM CHO JOB `e2e`
-  # ══════════════════════════════════════════════════════════════════════════════════
-  #
-  # Job `e2e` ở dưới chỉ chạy ở nhịp này và ở `workflow_dispatch`, KHÔNG ở `push` — lý do
-  # đầy đủ nằm trong doc-comment của chính job đó. `schedule` khai ở cấp workflow nên nó
-  # kéo theo cả job `check`; đó là một hệ quả CÓ TÊN, không một tác dụng phụ bị bỏ qua:
-  # một lượt `check` mỗi đêm là canary miễn phí cho trôi toolchain/action trên một repo
-  # công khai, và nó không đổi một dòng nào trong ngữ nghĩa "chạy trên MỌI commit" của AC1.
-  #
-  # ⚠️ `cron` của GitHub Actions đọc theo **UTC**, luôn luôn, không theo múi giờ repo hay
-  # người dựng. `18:00 UTC` = **01:00 sáng UTC+7**, tức giờ máy Ice. Viết cả hai số ra đây
-  # vì đúng lớp lệch này đã cắn dự án hai lần: một cổng xanh trên máy Ice (macOS, UTC+7) mà
-  # đỏ ở CI vì ngày/giờ phân giải khác nhau.
-  #
-  # ⚠️ GitHub **bỏ qua** `schedule` trên nhánh không phải nhánh mặc định, và **tự tắt** lịch
-  # sau 60 ngày repo không hoạt động. Một bảng nightly im lặng nghĩa là "chưa chạy", KHÔNG
-  # phải "chạy và xanh" — đọc `gh run list --workflow=CI` trước khi tin nó xanh.
-  # schedule:
-  #   - cron: '0 18 * * *'
 
 # Không `paths`/`paths-ignore`. AC1 nói "một commit BẤT KỲ". Lọc đường dẫn là đúng chỗ
 # một thay đổi thật lọt qua vì nó nằm chung commit với một tệp `.md`. Bước `changes` chỉ
@@ -109,9 +89,9 @@ jobs:
     # công khai, nên hệ số ×10 và "hoá đơn" không còn là lý do của `timeout-minutes`.
     # ⇒ Trần này ở lại, nhưng vì lý do CÒN LẠI và nó tự đủ: một job TREO phải thành một
     # lỗi tường minh trong 60 phút thay vì im lặng chiếm runner tới trần 360 phút.
-    # Lượt đêm và lượt bấm tay còn dựng ba bản `.msi` (khoảng 21 phút trên Windows), nên trần
-    # của chúng là 90.
-    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 90 || 60 }}
+    # Lượt bấm tay còn dựng ba bản `.msi` (khoảng 21 phút trên Windows), nên trần
+    # của nó là 90.
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 90 || 60 }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -462,10 +442,10 @@ jobs:
       #     `resources: null` → 28.068 KiB, fonts/ BIẾN MẤT   ✅
       #     `resources: {}`   → 54.712 KiB, fonts/ vẫn còn    ← no-op, y hệt bản đầu
       # `src-tauri/tests/config_invariants.rs` neo lớp phủ đó lại bằng một test.
-      # Chỉ lượt đêm và lượt bấm tay: ba lượt dựng release chiếm khoảng 21 trong 58 phút của job
+      # Chỉ lượt bấm tay: ba lượt dựng release chiếm khoảng 21 trong 58 phút của job
       # Windows, và `release.yml` đã đo dung lượng bản cài thật ở mỗi lần phát hành.
       - name: đo .msi — có font · không font · runtime nhúng (AC6, NFR6)
-        if: runner.os == 'Windows' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -756,41 +736,11 @@ jobs:
   #  chạy một lần nào trong cổng. Thêm `position: fixed` vào `.glossary-quick-add` hôm
   #  qua thì mọi cổng vẫn xanh.
   #
-  #  🔴 VÌ SAO NHỊP ĐÊM CHỨ KHÔNG PHẢI MỖI LƯỢT PUSH — Ice chốt 2026-08-20, và đây là
-  #  một quyết định dựa trên số đo của chính bộ này, không một sự thận trọng chung chung.
-  #  `e2e/wdio.conf.mjs` §Giới hạn ghi 12 lượt trọn bộ, và chỉ lượt 12 xanh 11/11; nguyên
-  #  văn khối đó: *"lượt 12 chứng minh bộ XANH ĐƯỢC; nó KHÔNG chứng minh bộ hết chập
-  #  chờn"*. Lượt thứ 13 (`deferred-work.md`, commit `6e069ce` của chính Story 3.3): 10
-  #  xanh / 2 đỏ, trong đó `editor-confirm-segment` xanh khi chạy một mình và xanh khi
-  #  chạy đúng cặp — chập chờn, đã ghi nợ có chủ, chưa ai chẩn đoán. Chính mục nợ đó viết:
-  #  *"một bộ e2e cho kết quả khác nhau giữa lượt đầy đủ và lượt lẻ là một bộ KHÔNG dùng
-  #  làm cổng được"*.
-  #  ⇒ Treo nó vào `push` hôm nay là cài một cổng đỏ NGẪU NHIÊN lên `master`: nó sẽ đỏ vì
-  #  một flake chứ không vì commit, và một cổng đỏ oan là một cổng sẽ bị nới cho hết đỏ.
-  #  Nhịp đêm mua đúng thứ còn thiếu — một CHUỖI số đo, chạy tự động, trên một máy không
-  #  phải máy Ice.
-  #
-  #  🔵 ĐIỀU KIỆN NÂNG LÊN `push`, viết thành số để lượt sau không phải đoán ý: khi mục nợ
-  #  chập chờn nói trên ĐÓNG (có chẩn đoán, không chỉ có bản vá) VÀ bảng nightly cho **10
-  #  lượt liên tiếp xanh 11/11**, thì đổi đúng một dòng — bỏ `if:` dưới đây. Đừng nâng
-  #  sớm hơn bằng cảm giác: `n=2` đã lừa lượt chốt C3 một lần rồi (§Giới hạn, khối
-  #  "ĐÍNH CHÍNH 2026-08-12").
-  #  ⚠️ Và đừng "sửa" một lượt đỏ bằng `continue-on-error` hay một vòng chạy lại: cả hai
-  #  biến job này thành thứ không bao giờ đỏ, tức đúng trạng thái nó vừa được dựng để
-  #  thoát ra.
-  #
-  #  ⚠️ CHƯA ĐO, ghi ra thay vì để lượt đầu tiên đội lốt hồi quy: bộ này chưa từng chạy
-  #  trên một runner GitHub. Nó mở một CỬA SỔ THẬT và mọi spec khẳng định trên
-  #  `document.activeElement` — một runner macOS không có người ngồi trước màn hình, nên
-  #  chặng "cửa sổ có được hệ điều hành trao tiêu điểm không" là một ẩn số. Lượt nightly
-  #  ĐẦU TIÊN chính là phép đo đó. Nếu nó đỏ hàng loạt ở các ca tiêu điểm, đọc đó là
-  #  *"bàn đo chưa dựng được trên runner"*, KHÔNG phải *"sản phẩm hồi quy"* — cùng đúng
-  #  ranh giới mà `benchAbort()` trong `glossary-quick-add.e2e.mjs` dựng ra để giữ.
+  #  🔴 Chỉ `workflow_dispatch`, không `push` và không nightly: một lượt đỏ của webview thật
+  #  không chứng minh hồi quy. Không `continue-on-error`, không vòng chạy lại.
   e2e:
     name: e2e (macos-26)
-    # 🔴 KHÔNG `push`. Xem khối lý do ngay trên. `schedule` phủ nhịp đêm;
-    # `workflow_dispatch` giữ đường bấm tay để đo một lượt mà không cần sinh commit.
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch'
     # ⚠️ macOS và CHỈ macOS, không matrix. `driverProvider: 'embedded'` là đường DUY NHẤT
     # chạy được trên macOS (Apple không cấp WebDriver cho WKWebView) và bộ này chưa từng
     # chạy trên WebView2 — nửa Windows là một món nợ CÓ CHỦ ở `deferred-work.md`, không

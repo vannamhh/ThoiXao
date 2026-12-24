@@ -216,3 +216,11 @@
 - source_plan: `_bmad-output/initiative-auratranslate/plan-enter-xac-nhan-cau.md`
   summary: Chưa thử tay trên Windows WebView2 với bộ gõ tiếng Việt thật (UniKey/EVKey/Windows Telex): lặp cùng phép thử `Enter` xác nhận, chốt IME (`isComposing`/`keyCode === 229`), `Shift+Enter` xuống dòng phẳng, và `Enter` ngoài ô bản dịch.
   evidence: Không có môi trường WebView2 + bộ gõ Windows khi dựng bản vá. Chủ: B7. Trỏ: `src/commands/keys.ts::createKeymap`.
+
+## Deferred from: bảy việc còn mở của retro Glossary (2026-12-23)
+
+- summary: Bảng chờ Glossary quên một lượt quét dở sau khi thoát app: thoát giữa lúc quét rồi mở lại
+    thì bảng trống lại ghi "đã sạch". Dấu "quét dở" chỉ sống trong bộ nhớ (`UnfinishedImportScans`,
+    `commands/project/glossary_scan.rs`); nhớ qua lần mở sau cần một bước di trú `project.db`.
+    Lối ra hiện có: nút Quét lại. Chủ: Amelia.
+    → ✅ ĐÃ ĐÓNG 2026-12-23: bảng `glossary_scan_pending` (bước di trú 47 của `project.db`) ghi Chương chờ quét ngay trong giao dịch nhập.

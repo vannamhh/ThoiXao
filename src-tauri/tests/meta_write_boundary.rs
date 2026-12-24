@@ -79,7 +79,7 @@ fn line_names_one_of<'a>(code: &str, needles: &[&'a str]) -> Option<&'a str> {
 /// 🔵 **SỬA (2026-08-28, vòng rà thứ hai) — mệnh đề "không tệp nào ở đây có `//` bên trong một
 /// chuỗi" đã SAI, không phải "hết đúng theo thời gian" mà sai NGAY TỪ ĐẦU.** Đếm lại cùng ngày:
 /// **5** dòng trong `src-tauri/src` mang một hằng `"aura://…"` — ví dụ
-/// `commands/project/mod.rs::GLOSSARY_IMPORT_SCAN_EVENT`:
+/// `commands/project/glossary_scan.rs::GLOSSARY_IMPORT_SCAN_EVENT`:
 /// `pub const GLOSSARY_IMPORT_SCAN_EVENT: &str = "aura://glossary-import-scan-completed";`
 /// (bốn dòng còn lại: `lib.rs:160,164,247,250`, cùng họ hằng sự kiện `aura://…`). Bản CŨ của
 /// hàm này cắt tại dấu `//` ĐẦU TIÊN trên dòng bất kể nó nằm trong hay ngoài một chuỗi ký tự —
@@ -460,7 +460,7 @@ fn the_predicate_itself_does_not_filter_comment_lines_the_caller_does() {
 
 /// **THÊM (2026-08-28, vòng rà thứ hai) — neo đúng hình dạng của lỗi VÁ 1.** Một lời gọi
 /// `write_atomic(` đứng CÙNG DÒNG, SAU một hằng chuỗi `"aura://…"` (họ hằng `aura://…` có thật
-/// ở `commands/project/mod.rs::GLOSSARY_IMPORT_SCAN_EVENT`/`lib.rs:160,164,247,250`, xem
+/// ở `commands/project/glossary_scan.rs::GLOSSARY_IMPORT_SCAN_EVENT`/`lib.rs:160,164,247,250`, xem
 /// doc-comment của `code_without_trailing_comment`) PHẢI vẫn bị bắt — bản CŨ của hàm đó cắt tại `//` bên
 /// TRONG chuỗi, nuốt mất `write_atomic(` đứng sau. Đối chứng ÂM đứng cạnh: một dòng COMMENT
 /// THẬT SỰ mang đúng hình dạng đó (bắt đầu bằng `//`) không được để lại "mã" nào để kiểm — nó

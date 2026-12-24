@@ -404,10 +404,10 @@ function realLibrarySignature() {
 }
 
 /**
- * Cổng của Vite. `tauri.conf.json::build.devUrl` trỏ vào đây và `vite.config.ts` khai
- * `strictPort: true` — hai chỗ phải cùng một số.
+ * Not 1420, so a running `tauri dev` never blocks e2e. The debug binary bakes this URL in
+ * through `TAURI_CONFIG` in `package.json::test:e2e` and `scripts/capture-website-screenshots.mjs`.
  */
-const DEV_PORT = 1420
+const DEV_PORT = 1421
 const DEV_URL = `http://localhost:${DEV_PORT}`
 
 /**
@@ -417,7 +417,7 @@ const DEV_URL = `http://localhost:${DEV_PORT}`
  * trông giống hệt một ứng dụng chưa kịp render.
  *
  * Nên bộ chạy tự dựng Vite, và tự **tắt** nó. Không có vế tắt thì mỗi lượt e2e để lại
- * một tiến trình giữ cổng 1420, và lượt sau thấy cổng bận rồi tin rằng có người phục vụ.
+ * một tiến trình giữ cổng 1421, và lượt sau thấy cổng bận rồi tin rằng có người phục vụ.
  */
 let viteProcess = null
 
@@ -667,9 +667,9 @@ export const config = {
   mochaOpts: { ui: 'bdd', timeout: 120_000 },
 
   /**
-   * Dựng Vite nếu chưa có ai phục vụ cổng 1420.
+   * Dựng Vite nếu chưa có ai phục vụ `DEV_PORT`.
    *
-   * ⚠️ Nhánh *"đã có người phục vụ"* tồn tại cho ca Ice đang mở sẵn `npm run tauri dev`
+   * ⚠️ Nhánh *"đã có người phục vụ"* tồn tại cho một lượt e2e khác đang chạy
    * — cướp cổng của phiên đó rồi tắt nó ở `onComplete` là làm hỏng việc người khác.
    */
   onPrepare: async () => {
@@ -693,7 +693,7 @@ export const config = {
       return
     }
     console.log(`[e2e] dựng Vite ở ${DEV_URL}…`)
-    viteProcess = spawn('npm', ['run', 'dev'], {
+    viteProcess = spawn('npm', ['run', 'dev', '--', '--port', String(DEV_PORT)], {
       cwd: REPO_ROOT,
       stdio: 'ignore',
       detached: false,

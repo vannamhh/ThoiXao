@@ -31,8 +31,8 @@
  * về [`ensureGlossaryMarksLoaded`]; [`refreshGlossaryMarks`] luôn được phép có nhiều chỗ gọi
  * có chủ.
  *
- * Call site #4: `editorPanelState.ts` also calls it from a `watch(dictSourcesDisabled, …)`,
- * since toggling a dictionary source changes what the Rust side matches against.
+ * `openChapterMarks.ts` also calls it after a dictionary source is toggled or moved: both the
+ * set and the order decide the Hán Việt suggestion Rust returns with each mark.
  */
 import { readonly, ref, shallowRef } from 'vue'
 import type { DeepReadonly, Ref } from 'vue'

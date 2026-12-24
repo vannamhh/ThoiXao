@@ -16,6 +16,7 @@ import {
   setGlossaryHarvestCursor,
   setGlossaryHarvestSelected,
 } from './glossaryHarvestState'
+import { trapTab } from './commands/focusTrap'
 
 let returnFocusTo: HTMLElement | null = null
 
@@ -54,33 +55,6 @@ watch(harvestOverlayIsOpen, (open) => {
   }
   console.warn('[glossary-harvest] focus-return target is gone; focus falls back to body.')
 })
-
-function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary:not([aria-disabled="true"]), ' +
-        'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  )
-}
-
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
 
 function onToggle(index: number, event: Event): void {
   if (event.target instanceof HTMLInputElement) setGlossaryHarvestSelected(index, event.target.checked)
@@ -125,7 +99,7 @@ function onKeydown(event: KeyboardEvent): void {
     class="gh-scrim ui-overlay-scrim"
     @mousedown.self.prevent
     @keydown.esc="dispatch('glossary.harvest.close')"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel)"
     @keydown="onKeydown"
   >
     <section ref="panel" class="gh-panel ui-overlay" tabindex="-1" role="dialog" aria-modal="true">

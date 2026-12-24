@@ -6,13 +6,15 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use thoixao_lib::commands::chapter::{delete_chapter, merge_chapters, split_chapter_at_segment};
 use thoixao_lib::commands::project::{
     OpenWork, OpenWorkState, create_work_from_text, rescan_open_work_glossary,
 };
 use thoixao_lib::core::dict::DictLayers;
 use thoixao_lib::core::glossary::scan::ScanCandidate;
 use thoixao_lib::core::glossary::{
-    Category, approve_candidate, insert_import_scan_candidates, pending_candidates,
+    Category, approve_candidate, has_scan_pending, insert_import_scan_candidates,
+    pending_candidates,
 };
 use thoixao_lib::core::i18n::MessageKey;
 use thoixao_lib::core::store::{Store, StoreSpec};
@@ -83,6 +85,48 @@ impl Fixture {
         });
         terms.sort();
         terms
+    }
+
+    fn scan_pending(&self) -> bool {
+        self.with_store(|store| has_scan_pending(store).expect("read glossary_scan_pending"))
+    }
+
+    fn ids(&self, sql: &'static str) -> Vec<i64> {
+        self.with_store(|store| {
+            store
+                .read(move |conn| {
+                    let mut stmt = conn.prepare(sql)?;
+                    let rows = stmt.query_map([], |row| row.get(0))?;
+                    rows.collect()
+                })
+                .expect("read ids")
+        })
+    }
+
+    fn waiting(&self) -> Vec<i64> {
+        self.ids("SELECT chapter_id FROM glossary_scan_pending ORDER BY chapter_id")
+    }
+
+    fn stop_waiting(&self, chapter_id: i64) {
+        self.with_store(|store| {
+            store
+                .write(move |tx| {
+                    tx.execute(
+                        "DELETE FROM glossary_scan_pending WHERE chapter_id = ?1",
+                        [chapter_id],
+                    )
+                })
+                .expect("clear one row")
+        });
+    }
+
+    fn split_at_fifth_sentence(&self) -> (i64, i64) {
+        let segments = self.ids("SELECT id FROM segment ORDER BY ord, id");
+        split_chapter_at_segment(self.state.lock().expect("khoa").as_mut(), segments[4])
+            .expect("split");
+        let chapters = self.ids("SELECT id FROM chapter ORDER BY ord");
+        assert_eq!(chapters.len(), 2);
+        (chapters[0], chapters[1])
     }
 
     fn finish(self) {
@@ -176,4 +220,81 @@ fn a_rescan_without_an_open_work_fails_with_a_coded_error() {
     assert_eq!(err.message_key(), MessageKey::WorkNoneOpen);
     drop(global);
     let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn only_a_completed_rescan_ends_the_wait_for_an_import_scan() {
+    let fx = fixture("pending");
+    assert!(fx.scan_pending(), "the import itself records the wait");
+
+    let cancelled =
+        rescan_open_work_glossary(&fx.state, &fx.global, &DictLayers::empty(), &|| false)
+            .expect("cancelled rescan");
+    assert_eq!(cancelled.outcome, "cancelled");
+    assert!(fx.scan_pending());
+
+    fx.split_at_fifth_sentence();
+    let done = rescan_open_work_glossary(&fx.state, &fx.global, &DictLayers::empty(), &|| true)
+        .expect("rescan");
+    assert_eq!(done.outcome, "completed");
+    assert_eq!(fx.waiting(), Vec::<i64>::new());
+    fx.finish();
+}
+
+#[test]
+fn the_wait_for_a_scan_follows_the_text_when_chapters_are_split_and_merged() {
+    let fx = fixture("pending-regroup");
+    let (first, second) = fx.split_at_fifth_sentence();
+    assert_eq!(fx.waiting(), vec![first, second]);
+
+    fx.stop_waiting(first);
+    merge_chapters(fx.state.lock().expect("khoa").as_mut(), &[first, second]).expect("merge");
+    assert_eq!(
+        fx.waiting(),
+        vec![first],
+        "the merged Chapter holds text that was never scanned"
+    );
+
+    fx.stop_waiting(first);
+    fx.split_at_fifth_sentence();
+    assert_eq!(fx.waiting(), Vec::<i64>::new());
+    fx.finish();
+}
+
+#[test]
+fn deleting_the_only_unscanned_chapter_ends_the_wait() {
+    let fx = fixture("pending-delete");
+    let (first, second) = fx.split_at_fifth_sentence();
+    fx.stop_waiting(first);
+
+    delete_chapter(&mut fx.state.lock().expect("khoa"), second).expect("delete");
+
+    assert_eq!(fx.waiting(), Vec::<i64>::new());
+    fx.finish();
+}
+
+#[test]
+fn a_work_from_an_earlier_build_opens_without_claiming_an_unfinished_scan() {
+    let dir = temp_dir("pending-migration");
+    let db = dir.join("project.db");
+    let mut spec = StoreSpec::project(db.clone());
+    let before = spec.migrations.iter().position(|m| m.to_version == 47);
+    spec.migrations = &spec.migrations[..before.expect("step 47")];
+    let old = Store::open(spec).expect("a Work at version 46");
+    old.write(|tx| {
+        tx.execute(
+            "INSERT INTO chapter (ord, title, source_text, status, created_at, updated_at) \
+             VALUES (1, NULL, 'x', 'not_started', 'x', 'x')",
+            [],
+        )
+    })
+    .expect("a Chapter");
+    old.close();
+
+    let store = Store::open(StoreSpec::project(db)).expect("migrate");
+
+    assert_eq!(store.schema_version(), 47);
+    assert!(!has_scan_pending(&store).expect("read"));
+    store.close();
+    let _ = fs::remove_dir_all(&dir);
 }

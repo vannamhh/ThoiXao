@@ -158,8 +158,21 @@ vi.mock('../../src/config/glossary', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../src/config/glossary')>()
   return { ...actual, glossaryMarksForChapter: traDauGia, addGlossaryTerm: addTermGia, lookupGlossaryTerm: lookupGia }
 })
-// Fake source for `toggleDictSource`; `putConfig` needs no fake of its own since running
-// outside real Tauri already falls back to a harmless `null`.
+/** Pending while a test holds the config write open; `null` lets every write answer at once. */
+let holdPutConfig: Promise<void> | null = null
+/** Answers of the next config writes, in order; an empty queue means every write succeeds. */
+const putConfigErrors: ({ code: string; message_key: string; params: object; retryable: boolean } | null)[] = []
+vi.mock('../../src/config/bootstrap', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/config/bootstrap')>()
+  return {
+    ...actual,
+    putConfig: async () => {
+      if (holdPutConfig !== null) await holdPutConfig
+      return putConfigErrors.shift() ?? null
+    },
+  }
+})
+// Fake sources for `toggleDictSource` and `placeDictSource`.
 vi.mock('../../src/config/dict', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../src/config/dict')>()
   return {
@@ -411,10 +424,8 @@ describe('Story 3.4b — thêm nhanh một thuật ngữ làm dấu xuất hiệ
 })
 
 describe('bật/tắt một nguồn từ điển làm mới dấu Glossary của Chương đang mở', () => {
-  it('🔴 removing `watch(dictSourcesDisabled, ...)` from `editorPanelState.ts` turns this red: the second glossaryMarksForChapter call never happens', async () => {
+  it('🔴 removing `watch(dictSourcesRevision, ...)` from `openChapterMarks.ts` turns this red: the second glossaryMarksForChapter call never happens', async () => {
     const { dictSourcesState, wrapper } = await mountGrid()
-    // `loadDictSources('')` assigns a NEW `Set` to `disabled.value`; Vue's `watch()` compares by
-    // reference, so this alone fires the watcher once, before the toggle under test runs.
     await dictSourcesState.loadDictSources('')
     await flushPromises()
     await wrapper.vm.$nextTick()
@@ -468,6 +479,64 @@ describe('bật/tắt một nguồn từ điển làm mới dấu Glossary của
     await wrapper.vm.$nextTick()
 
     expect(soLuotReadHanViet).toBeGreaterThan(before)
+    wrapper.unmount()
+  })
+
+  it('moving a source re-reads the marks: the order decides which Han Viet reading Rust suggests', async () => {
+    const { dictSourcesState, wrapper } = await mountGrid()
+    await dictSourcesState.loadDictSources('')
+    await flushPromises()
+    const before = soLuotGoiMarks
+
+    dictSourcesState.placeDictSource('test-src-2', 0)
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    expect(soLuotGoiMarks).toBe(before + 1)
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['toggle', 'toggleDictSource'],
+    ['move', 'placeDictSource'],
+  ] as const)('a %s that reached the disk re-reads the marks even when a later one fails', async (_name, action) => {
+    const { dictSourcesState, wrapper } = await mountGrid()
+    await dictSourcesState.loadDictSources('')
+    await flushPromises()
+    const before = soLuotGoiMarks
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    putConfigErrors.push(null, { code: 'store.write_failed', message_key: 'err.store.write_failed', params: {}, retryable: true })
+
+    dictSourcesState[action]('test-src-2', 0)
+    dictSourcesState[action]('test-src', 0)
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    expect(putConfigErrors).toEqual([])
+    expect(soLuotGoiMarks).toBe(before + 1)
+    wrapper.unmount()
+  })
+
+  it('a toggle re-reads the marks only after the new set is on disk, because Rust reads it from there', async () => {
+    const { dictSourcesState, wrapper } = await mountGrid()
+    await dictSourcesState.loadDictSources('')
+    await flushPromises()
+    const before = soLuotGoiMarks
+    let finishWrite = () => {}
+    holdPutConfig = new Promise((resolve) => {
+      finishWrite = resolve
+    })
+
+    dictSourcesState.toggleDictSource('test-src')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+    expect(soLuotGoiMarks).toBe(before)
+
+    finishWrite()
+    holdPutConfig = null
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+    expect(soLuotGoiMarks).toBe(before + 1)
     wrapper.unmount()
   })
 

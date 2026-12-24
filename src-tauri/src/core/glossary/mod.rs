@@ -285,6 +285,7 @@ pub mod exchange;
 pub mod exchange_io;
 pub mod han_viet_suggestion;
 pub mod scan;
+pub mod scan_pending;
 pub mod store;
 pub mod surnames;
 
@@ -313,6 +314,8 @@ pub use scan::{
 };
 
 pub(crate) use candidate_store::{ImportScanWriteTicket, enqueue_import_scan_candidates};
+pub use scan_pending::has_scan_pending;
+pub(crate) use scan_pending::{clear_scan_pending, copy_scan_pending, mark_scan_pending};
 pub(crate) use store::filter_import_scan_candidates_by_scope;
 pub use store::{
     GlossaryError, GlossaryInjectionOutcome, GlossaryInjectionTerm, GlossarySnapshot,

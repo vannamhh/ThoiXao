@@ -96,6 +96,7 @@ pub fn delete_chapter_tx(
         "DELETE FROM chapter_position WHERE chapter_id = ?1",
         [chapter_id],
     )?;
+    crate::core::glossary::clear_scan_pending(tx, chapter_id)?;
     crate::core::export::delete_alignment_of_chapter(tx, chapter_id)?;
     tx.execute(
         "DELETE FROM review_row WHERE review_chapter_id IN \

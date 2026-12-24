@@ -18,6 +18,7 @@ import ProofreadDecisionRatio from './ProofreadDecisionRatio.vue'
 import { reloadProofreadDecisions } from './proofreadDecisionState'
 import { shortDayMonth } from './panels/shortDate'
 import type { ProofreadFindingKind } from './config/proofread'
+import { buttonStopsWithin, trapTab } from './commands/focusTrap'
 
 const panel = useTemplateRef<HTMLElement>('panel')
 
@@ -107,26 +108,6 @@ function onEscape(): void {
   dispatch('ai.proofread.memory.close')
 }
 
-function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>('button:not([disabled])'))
-}
-
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
 </script>
 
 <template>
@@ -135,7 +116,7 @@ function trapTab(event: KeyboardEvent): void {
     class="pfmem-scrim ui-overlay-scrim"
     @mousedown.self.prevent
     @keydown.esc="onEscape()"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel, buttonStopsWithin)"
   >
     <section ref="panel" class="pfmem-panel ui-overlay" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="pfmem-title">
       <div class="pfmem-top ui-overlay__head">

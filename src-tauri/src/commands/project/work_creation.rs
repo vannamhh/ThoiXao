@@ -531,6 +531,7 @@ pub fn create_work_with_progress(
                 }
                 None => {
                     crate::commands::segment::insert_segments(tx, chapter_id, &final_segments[i])?;
+                    crate::core::glossary::mark_scan_pending(tx, chapter_id)?;
                 }
             }
 
@@ -966,6 +967,7 @@ pub fn append_chapters_to_work_with_progress(
                 }
                 None => {
                     crate::commands::segment::insert_segments(tx, chapter_id, &final_segments[i])?;
+                    crate::core::glossary::mark_scan_pending(tx, chapter_id)?;
                 }
             }
 

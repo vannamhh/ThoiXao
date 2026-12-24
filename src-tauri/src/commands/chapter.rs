@@ -1032,6 +1032,8 @@ fn merge_into_previous_tx(tx: &Transaction<'_>, chapter_id: i64) -> SqlResult<Me
         "DELETE FROM chapter_position WHERE chapter_id = ?1",
         [chapter_id],
     )?;
+    crate::core::glossary::copy_scan_pending(tx, chapter_id, a_id)?;
+    crate::core::glossary::clear_scan_pending(tx, chapter_id)?;
     crate::core::export::delete_alignment_of_chapter(tx, chapter_id)?;
     tx.execute(
         "DELETE FROM review_row WHERE review_chapter_id IN \
@@ -1189,6 +1191,7 @@ pub fn split_chapter_at_segment(
              (SELECT id FROM segment WHERE chapter_id = ?1)",
             (chapter_b, chapter_a),
         )?;
+        crate::core::glossary::copy_scan_pending(tx, chapter_a, chapter_b)?;
 
         // Dựng lại `source_text` của CẢ HAI Chương từ segment CÒN SỐNG, nối bằng "\n" --
         // §Design Notes.

@@ -238,6 +238,10 @@ fn a_pattern_matching_three_rows_yields_one_work_with_three_in_progress_chapters
             "Chuong duong song ngu phai InProgress, khong NotStarted"
         );
     }
+    assert!(
+        !thoixao_lib::core::glossary::has_scan_pending(&opened.store).expect("scan pending"),
+        "duong song ngu khong co luot quet nao, nen khong duoc cho mot luot"
+    );
 
     cleanup(&root);
 }

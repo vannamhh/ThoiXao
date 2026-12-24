@@ -22,6 +22,7 @@ import {
   alignmentStatus,
   setAlignmentCursor,
 } from './alignmentState'
+import { trapTab } from './commands/focusTrap'
 
 let returnFocusTo: HTMLElement | null = null
 
@@ -48,7 +49,6 @@ function onEscape(): void {
   endAlignmentChain()
   dispatch('export.alignment.close')
 }
-
 
 function rowLabelKey(rowId: number): string {
   const row = rowById.value.get(rowId)
@@ -93,33 +93,6 @@ watch(alignmentOverlayIsOpen, (open) => {
   }
   console.warn('[alignment] focus-return target is gone; focus falls back to body.')
 })
-
-function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary:not([aria-disabled="true"]), ' +
-        'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  )
-}
-
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
 
 /** No text field in this modal, so one root handler is safe. Escape and Tab have their own handlers. */
 function onKeydown(event: KeyboardEvent): void {
@@ -166,7 +139,7 @@ function onKeydown(event: KeyboardEvent): void {
     class="al-scrim ui-overlay-scrim"
     @mousedown.self.prevent
     @keydown.esc="onEscape"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel)"
     @keydown="onKeydown"
   >
     <section ref="panel" class="al-panel ui-overlay" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="al-title">

@@ -1119,7 +1119,7 @@ fn the_wire_closes_the_work_clears_its_per_work_state_and_removes_the_folder() {
 }
 
 #[test]
-fn chapter_deleted_mirrors_every_chapter_column_and_is_the_last_migration_step() {
+fn chapter_deleted_mirrors_every_chapter_column_and_is_created_by_step_46() {
     let root = temp_dir("mirror");
     let store = Store::open(StoreSpec::project(root.join("project.db"))).expect("project.db");
     let names = |table: &'static str| -> Vec<String> {
@@ -1143,9 +1143,11 @@ fn chapter_deleted_mirrors_every_chapter_column_and_is_the_last_migration_step()
         "chapter_deleted phai soi moi cot cua chapter"
     );
 
-    let last = PROJECT_MIGRATIONS.last().expect("buoc cuoi");
-    assert_eq!(last.to_version, 46);
-    assert!(last.sql.contains("CREATE TABLE chapter_deleted"));
+    let step = PROJECT_MIGRATIONS
+        .iter()
+        .find(|m| m.to_version == 46)
+        .expect("buoc 46");
+    assert!(step.sql.contains("CREATE TABLE chapter_deleted"));
 
     store.close();
     cleanup(&root);

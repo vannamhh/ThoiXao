@@ -33,6 +33,7 @@ import {
   lookupGlossaryTerm,
   pendingGlossaryCandidates,
   rejectGlossaryCandidate,
+  glossaryImportScanUnfinished,
   rescanGlossaryCandidates,
 } from './config/glossary'
 import type { GlossaryCandidate, GlossaryCategory, GlossaryRescan } from './config/glossary'
@@ -352,6 +353,10 @@ export const queueCursor: DeepReadonly<Ref<number>> = readonly(cursor)
 export const queueSaving: DeepReadonly<Ref<boolean>> = readonly(saving)
 export const queueActionError: DeepReadonly<Ref<IpcError | null>> = readonly(actionError)
 export const queueRescanning: DeepReadonly<Ref<boolean>> = readonly(rescanning)
+const scanUnfinished = ref(false)
+
+/** An import scan of this Work was cut short, so an empty list does not mean everything was reviewed. */
+export const queueScanUnfinished: DeepReadonly<Ref<boolean>> = readonly(scanUnfinished)
 export const queueRescanResult: DeepReadonly<Ref<GlossaryRescan | null>> = readonly(rescanResult)
 
 /**
@@ -427,11 +432,12 @@ export const queuePaceSeconds = computed<number | null>(() => {
 export function queueEmptyReasonFor(
   s: GlossaryQueueStatus,
   unprocessedCount: number,
-): 'loading' | 'no_work' | 'ipc_unavailable' | 'all_reviewed' | null {
+  scanUnfinished: boolean,
+): 'loading' | 'no_work' | 'ipc_unavailable' | 'scan_unfinished' | 'all_reviewed' | null {
   if (s === 'unknown') return 'loading'
   if (s === 'no_work') return 'no_work'
   if (s === 'ipc_unavailable') return 'ipc_unavailable'
-  if (s === 'loaded' && unprocessedCount === 0) return 'all_reviewed'
+  if (s === 'loaded' && unprocessedCount === 0) return scanUnfinished ? 'scan_unfinished' : 'all_reviewed'
   return null
 }
 
@@ -474,14 +480,18 @@ export async function openGlossaryQueue(): Promise<void> {
 
   rescanning.value = false
   rescanResult.value = null
+  scanUnfinished.value = false
 
   void refreshQuickAiConfigReadiness()
   await loadPendingRows(mySequence)
 }
 
 async function loadPendingRows(mySequence: number): Promise<void> {
+  // Asked before the list: a scan ending in between then reads as unfinished, never as "all reviewed".
+  const scan = await glossaryImportScanUnfinished()
   const pending = await pendingGlossaryCandidates()
   if (mySequence !== sequence) return // bị một lượt mở SAU vượt mặt.
+  scanUnfinished.value = scan.value === true
 
   if (pending.candidates === null) {
     status.value = pending.error === null ? 'ipc_unavailable' : 'error'
@@ -510,6 +520,12 @@ async function loadPendingRows(mySequence: number): Promise<void> {
   if (probe.found === 'unknown') {
     status.value = probe.error === null ? 'ipc_unavailable' : 'error'
     loadError.value = probe.error
+    return
+  }
+
+  if (probe.workTierAvailable && scan.error !== null) {
+    status.value = 'error'
+    loadError.value = scan.error
     return
   }
 
@@ -727,6 +743,7 @@ export function resetGlossaryQueue(): void {
   actionError.value = null
   rescanning.value = false
   rescanResult.value = null
+  scanUnfinished.value = false
   decisionStamps.value = []
   rememberedCandidateId = null
 }

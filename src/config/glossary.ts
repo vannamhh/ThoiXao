@@ -560,6 +560,28 @@ export async function pendingGlossaryCandidates(): Promise<GlossaryPendingCandid
   }
 }
 
+const CMD_IMPORT_SCAN_UNFINISHED = 'glossary_import_scan_unfinished'
+
+/** Whether an import scan of the open Work was cut short. `null` when unknown. **Never throws.** */
+export async function glossaryImportScanUnfinished(): Promise<GlossaryWriteResult<boolean>> {
+  try {
+    const wire = await invoke<unknown>(CMD_IMPORT_SCAN_UNFINISHED)
+    if (typeof wire !== 'boolean') {
+      console.error(`[glossary] \`${CMD_IMPORT_SCAN_UNFINISHED}\` did not return a boolean`)
+      return { value: null, error: UNKNOWN_IPC_ERROR }
+    }
+    return { value: wire, error: null }
+  } catch (err) {
+    if (isIpcError(err)) return { value: null, error: err }
+    if (hasIpcBridge()) {
+      console.error(`[glossary] \`${CMD_IMPORT_SCAN_UNFINISHED}\` failed: ${String(err)}`)
+      return { value: null, error: UNKNOWN_IPC_ERROR }
+    }
+    console.info(`[glossary] \`${CMD_IMPORT_SCAN_UNFINISHED}\` unavailable outside Tauri: ${String(err)}`)
+    return { value: null, error: null }
+  }
+}
+
 const CMD_RESCAN_CANDIDATES = 'glossary_rescan_import_candidates'
 
 export type GlossaryRescanOutcome = 'completed' | 'dictionary_inconclusive' | 'cancelled'

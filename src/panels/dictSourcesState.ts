@@ -80,6 +80,13 @@ export function sourceIsDisabled(code: string): boolean {
  * wiring lives there, not here, to avoid an import cycle. */
 export const dictSourcesDisabled: DeepReadonly<Ref<ReadonlySet<string>>> = readonly(disabled)
 
+const revision = ref(0)
+
+/** Bumped once a toggle or move is on disk. Rust reads both from disk, so a re-read driven by
+ * [`dictSourcesDisabled`] could run before the write and answer with the old set. Every write
+ * that lands bumps it, the overtaken ones too: the one that overtook may fail. */
+export const dictSourcesRevision: DeepReadonly<Ref<number>> = readonly(revision)
+
 /**
  * Nguồn `src` có phục vụ đường `route` không — **hàm THUẦN, xuất được, test được**.
  *
@@ -232,6 +239,7 @@ export function toggleDictSource(code: string): void {
         if (mine === toggleSequence) disabled.value = previous
         return
       }
+      revision.value += 1
 
       // Một lượt bấm mới hơn đã vượt mặt: lượt của nó sẽ tra lại với tập ĐÚNG, và một lượt
       // tra của lượt cũ ở đây chỉ là một lượt IPC thừa có khả năng về sau và ghi đè.
@@ -408,6 +416,7 @@ export function placeDictSource(code: string, toIndex: number): void {
         }
         return
       }
+      revision.value += 1
       if (mine !== moveSequence) return
 
       const { sources: loaded, skipped, error } = await listDictSources()
@@ -480,6 +489,7 @@ export function resetDictSources(): void {
   sourcesError.value = null
   sourcesSkipped.value = []
   disabled.value = new Set()
+  revision.value = 0
   attributionOpen.value = false
   attributionFocusReturnSuppressed = false
   sourcesMenuOpen.value = false

@@ -98,6 +98,7 @@ import {
   settingsSectionLabelKey,
 } from './settingsState'
 import type { SettingsSection } from './settingsState'
+import { trapTab } from './commands/focusTrap'
 
 // Bảng chứa domain người dùng tự dán (DỮ LIỆU, không markup) — vai `'display'`, cùng lý do
 // Bẫy 8 của `AttributionOverlay.vue`: đọc kỹ một dòng nhật ký mà phát ra một lượt tra cứu là
@@ -130,35 +131,6 @@ watch(settingsOverlayIsOpen, (open) => {
   }
   console.warn('[settings] focus-return target is gone; focus falls back to body.')
 })
-
-/** Điểm dừng Tab thật, theo đúng thứ tự tài liệu — khuôn NGUYÊN VĂN `AttributionOverlay.vue`. */
-function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary:not([aria-disabled="true"]), ' +
-        'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  )
-}
-
-/** Bẫy tiêu điểm — `Tab` xoay vòng TRONG lớp phủ, khuôn NGUYÊN VĂN `AttributionOverlay.vue`. */
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
 
 function onEscape(): void {
   if (captureIsArmed.value) {
@@ -349,7 +321,7 @@ function onDeleteAiConfigKey(): void {
     class="set-scrim ui-overlay-scrim"
     @mousedown.self.prevent
     @keydown.esc="onEscape()"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel)"
   >
     <section
       ref="panel"

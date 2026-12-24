@@ -57,6 +57,7 @@ import {
   aiTranslateBatchTextForSegment,
 } from './aiTranslateBatchState'
 import { aiUsageLine, formatUsdParam } from './aiUsageLine'
+import { trapTab } from './commands/focusTrap'
 
 const panel = useTemplateRef<HTMLElement>('panel')
 useSelectionSurface(panel, 'display')
@@ -85,33 +86,6 @@ watch(aiPromptInspectorIsOpen, (open) => {
   }
   console.warn('[ai-prompt-inspector] focus-return target is gone; focus falls back to body.')
 })
-
-function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary:not([aria-disabled="true"]), ' +
-        'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  )
-}
-
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
 
 function onEscape(): void {
   dispatch('ai.prompt_inspector.close')
@@ -277,7 +251,7 @@ const resultUsage = computed(() => {
     class="aip-scrim"
     @mousedown.self.prevent
     @keydown.esc="onEscape"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel)"
   >
     <section
       ref="panel"

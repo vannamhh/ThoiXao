@@ -42,6 +42,7 @@ import SourceLangChips from './modes/SourceLangChips.vue'
 import { genreChoices, genreLabel, sourceLangLabel } from './modes/libraryWorkCard'
 import { importPreviewIsOpen } from './importPreviewState'
 import { libraryImportOverlayIsOpen } from './modes/libraryImportOverlayState'
+import { trapTab } from './commands/focusTrap'
 
 const FIRST_FIELD =
   'input:not([type="radio"]):not([type="checkbox"]):not([type="file"]):not([disabled]), textarea:not([disabled])'
@@ -162,7 +163,7 @@ watch(libraryImportOverlayIsOpen, (open) => {
   console.warn('[library] import focus-return target is gone; focus falls back to body.')
 })
 
-function focusableWithin(root: HTMLElement): HTMLElement[] {
+function tabStops(root: HTMLElement): HTMLElement[] {
   return Array.from(
     root.querySelectorAll<HTMLElement>(
       'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary:not([aria-disabled="true"]), ' +
@@ -186,23 +187,6 @@ function isUncheckedRadioOfCheckedGroup(root: HTMLElement, el: HTMLElement): boo
   )
 }
 
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
 </script>
 
 <template>
@@ -213,7 +197,7 @@ function trapTab(event: KeyboardEvent): void {
     @mousedown.self.prevent
     @keydown.esc="dispatch('library.import.close')"
     @keydown.enter="onSubmitChord($event)"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel, tabStops)"
   >
     <section ref="panel" class="li-panel ui-overlay ui-overlay--fill" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="li-title">
       <div class="li-top ui-overlay__head">

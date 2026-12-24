@@ -233,7 +233,7 @@ const tsFiles = keep(tsAll)
  * `ceil(0.85 × live)`, qua `judgeFloor`.
  */
 const VUE_FLOOR = 67
-const TS_FLOOR = 150
+const TS_FLOOR = 161
 
 /**
  * SÀN NỘI DUNG — bộ đăng ký command. Một bộ đăng ký rỗng làm Kiểm B, D và E xanh mà
@@ -2623,7 +2623,7 @@ const HANDLER_TABLE = {
   },
   'src/DropdownMenu.vue::onKeydown': { nonCommand: R_MENU_CLOSE },
   'src/modes/LibraryMode.vue::aimWork': { nonCommand: R_CURSOR_IMPORTED },
-  'src/modes/LibraryMode.vue::trapWorkDeleteTab': { nonCommand: R_FOCUS_TRAP },
+  'src/modes/LibraryMode.vue::trapTab': { nonCommand: R_FOCUS_TRAP },
   'src/modes/LibraryMode.vue::onGridKeydown': {
     ids: ['library.open_work', 'library.work_next', 'library.work_prev'],
   },
@@ -2799,7 +2799,7 @@ function judgeHandlerInventory(p, a, table, provider = null) {
 /**
  * Which HANDLER_TABLE keys matched no scanned attribute — shared by the real run and the
  * self-check, so a dangling entry is caught by the same code path in both.
- * @param {Record<string, HandlerExpectation>} table
+ * @param {Record<string, unknown>} table
  * @param {Set<string>} seenKeys
  * @returns {string[]}
  */
@@ -2915,6 +2915,81 @@ function selfCheckHandlerInventory() {
 
 for (const problem of selfCheckHandlerInventory()) fail(`TỰ KIỂM Kiểm K: ${problem}`)
 
+const FOCUS_TRAP_TS = 'src/commands/focusTrap.ts'
+
+/**
+ * Tab handlers that are not the shared `trapTab`, each with its reason.
+ * @type {Record<string, string>}
+ */
+const TAB_TRAP_EXEMPT = {
+  'src/modes/ReadingMode.vue::trapOverlayTab':
+    'steps in only at the two ends and leaves every Tab in between to the browser, so it is a different behaviour, not a copy',
+}
+
+/**
+ * A Tab handler must be `trapTab` imported from the shared module, and no file may define its own.
+ * Limit: a Tab branch written inside a general `@keydown` handler is not seen here.
+ * @param {ParsedFile} p
+ * @param {TemplateAttr[]} attrs
+ * @param {Record<string, string>} exempt
+ * @returns {{ problems: string[], used: string[], traps: number }}
+ */
+function judgeTabTraps(p, attrs, exempt) {
+  /** @type {string[]} */
+  const problems = []
+  /** @type {string[]} */
+  const used = []
+  let traps = 0
+  const file = posix(p.file)
+  const imported = /import\s*\{[^}]*\btrapTab\b[^}]*\}\s*from\s*['"][^'"]*\/focusTrap['"]/.test(p.masked)
+  for (const a of attrs) {
+    if (!/^(@|v-on:)keydown\.(?:[a-z]+\.)*tab\b/.test(a.name)) continue
+    traps += 1
+    const ident = parseHandlerValue(a.value.trim())?.ident ?? null
+    const key = `${file}::${ident}`
+    if (exempt[key] !== undefined) used.push(key)
+    else if (ident !== 'trapTab' || !imported) {
+      problems.push(`${at(p, a.index)} — \`${a.name}\` phải gọi \`trapTab\` nhập từ \`${FOCUS_TRAP_TS}\``)
+    }
+  }
+  for (const m of (p.code ?? '').matchAll(/\bfunction\s+(trap\w*Tab|focusableWithin)\s*\(/g)) {
+    if (file.endsWith(FOCUS_TRAP_TS) || exempt[`${file}::${m[1]}`] !== undefined) continue
+    problems.push(`${at(p, m.index)} — \`${m[1]}\` là một bản chép của bẫy Tab dùng chung ở \`${FOCUS_TRAP_TS}\``)
+  }
+  return { problems, used, traps }
+}
+
+/** @returns {string[]} */
+function selfCheckTabTraps() {
+  /** @type {string[]} */
+  const problems = []
+  /** @param {string} handler @param {string} script @param {Record<string, string>} [exempt] */
+  const judge = (handler, script, exempt = {}) => {
+    const text = `<template>\n  <div @keydown.tab="${handler}" />\n</template>\n<script setup lang="ts">\n${script}\n</script>`
+    const p = buildParsedEntry(join(REPO_ROOT, '__selfcheck__', 'Trap.vue'), text)
+    return judgeTabTraps(p, scanVueAttrs([p]).map(({ a }) => a), exempt)
+  }
+  const shared = "import { trapTab } from './commands/focusTrap'"
+  const copy = 'function trapTab(event: KeyboardEvent): void {\n  event.preventDefault()\n}'
+  const good = judge('trapTab($event, panel)', shared)
+  if (good.traps !== 1) problems.push('fixture phải quét đúng MỘT bẫy Tab — tự kiểm không dựng đúng ca thử')
+  if (good.problems.length > 0) problems.push(`ca ①: bẫy dùng chung bị đỏ oan — ${good.problems.join('; ')}`)
+  if (judge('trapTab($event)', copy).problems.length !== 2) {
+    problems.push('ca ②: một bản chép cục bộ PHẢI bị bắt ở cả thuộc tính lẫn định nghĩa — cổng không đỏ')
+  }
+  if (judge('holdTab($event)', shared).problems.length !== 1) {
+    problems.push('ca ③: một handler Tab tên khác PHẢI bị bắt — cổng không đỏ')
+  }
+  const key = `${posix(join(REPO_ROOT, '__selfcheck__', 'Trap.vue'))}::holdTab`
+  const exempted = judge('holdTab($event)', '', { [key]: 'ca tự kiểm' })
+  if (exempted.problems.length > 0 || exempted.used.length !== 1) {
+    problems.push('ca ④: một miễn trừ có tên không được nhận, hoặc không được ghi là đã dùng')
+  }
+  return problems
+}
+
+for (const problem of selfCheckTabTraps()) fail(`TỰ KIỂM bẫy Tab: ${problem}`)
+
 let kBad = 0
 let handlerAttrCount = 0
 const seenHandlerKeys = new Set()
@@ -2935,6 +3010,26 @@ for (const tableKey of danglingHandlerKeys(HANDLER_TABLE, seenHandlerKeys)) {
   detail('Handler đã đổi tên, tệp đã gỡ, hoặc thuộc tính đã đổi loại sự kiện. Xoá mục này khỏi')
   detail('HANDLER_TABLE hoặc sửa lại tên cho khớp mã nguồn hiện tại.')
   kBad += 1
+}
+
+{
+  let traps = 0
+  let trapBad = 0
+  const used = new Set()
+  for (const p of parsed) {
+    const verdict = judgeTabTraps(p, scanVueAttrs([p]).map(({ a }) => a), TAB_TRAP_EXEMPT)
+    traps += verdict.traps
+    for (const key of verdict.used) used.add(key)
+    for (const msg of verdict.problems) {
+      fail(msg)
+      trapBad += 1
+    }
+  }
+  for (const key of danglingHandlerKeys(TAB_TRAP_EXEMPT, used)) {
+    fail(`TAB_TRAP_EXEMPT khai \`${key}\`, nhưng không còn thuộc tính nào khớp — mục TREO`)
+    trapBad += 1
+  }
+  if (trapBad === 0) pass(`${traps} bẫy Tab: mọi chỗ dùng \`trapTab\` chung, ${used.size} miễn trừ có tên`)
 }
 
 // Population floor, same reasoning as CLICK_FLOOR: an empty scan must not read as a pass.

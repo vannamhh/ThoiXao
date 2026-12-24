@@ -55,6 +55,7 @@ import {
 import type { ExportFormat, ExportScopeKind } from './exportState'
 import type { ChapterRow } from './config/chapter'
 import type { MissingLinkImage } from './config/export'
+import { trapTab } from './commands/focusTrap'
 
 let returnFocusTo: HTMLElement | null = null
 
@@ -202,36 +203,10 @@ watch(exportOverlayIsOpen, (open) => {
   console.warn('[export] focus-return target is gone; focus falls back to body.')
 })
 
-function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary:not([aria-disabled="true"]), ' +
-        'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  )
-}
-
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
 </script>
 
 <template>
-  <div v-if="exportOverlayIsOpen" class="ex-scrim" @mousedown.self.prevent @keydown.esc="dispatch('export.close')" @keydown.enter="runShortcut($event)" @keydown.tab="trapTab($event)">
+  <div v-if="exportOverlayIsOpen" class="ex-scrim" @mousedown.self.prevent @keydown.esc="dispatch('export.close')" @keydown.enter="runShortcut($event)" @keydown.tab="trapTab($event, panel)">
     <section ref="panel" class="ex-panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ex-title">
       <header class="ex-head">
         <h2 id="ex-title" class="ex-title">{{ t('export.title') }}</h2>

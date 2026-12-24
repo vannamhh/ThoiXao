@@ -2234,7 +2234,7 @@ ALTER TABLE chapter ADD COLUMN origin_published_at TEXT;";
 /// ghi ở đầu đoạn ⚠️ kế tiếp: một dòng tiêu đề nói một số khác bảng hằng là đúng thứ rot mà
 /// chính đoạn đó gọi tên.
 ///
-/// 🔴 **Bốn mươi lăm bước, và đích là phiên bản 46.** Số **4** bị **bỏ trống có chủ ý** — xem
+/// 🔴 **Bốn mươi sáu bước, và đích là phiên bản 47.** Số **4** bị **bỏ trống có chủ ý** — xem
 /// vết sẹo ở cuối doc-comment này. `validate_strictly_increasing` chấp nhận một lỗ hổng số
 /// (`[1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]`
 /// tăng dần nghiêm ngặt), và [`migrate`] lọc theo `to_version > from` nên một lỗ hổng không
@@ -2649,7 +2649,18 @@ pub const PROJECT_MIGRATIONS: &[Migration] = &[
         to_version: 46,
         sql: CHAPTER_DELETED_DDL,
     },
+    Migration {
+        to_version: 47,
+        sql: GLOSSARY_SCAN_PENDING_DDL,
+    },
 ];
+
+/// Imported Chapters whose Glossary scan has not completed (step 47). Starts empty: whether an
+/// earlier build finished its scans was never recorded.
+pub const GLOSSARY_SCAN_PENDING_DDL: &str = "\
+CREATE TABLE glossary_scan_pending (
+  chapter_id INTEGER PRIMARY KEY
+);";
 
 /// Soft-deleted Chapters (step 46): the `chapter` row moves here whole, so `chapter` keeps meaning
 /// "the Chapters of this Work" and no Chapter-listing query needs a filter. Columns mirror

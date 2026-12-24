@@ -38,6 +38,7 @@ import {
   paletteLookupStatus,
 } from './paletteLookupState'
 import { libraryWorksMatched, libraryWorksTotal } from './modes/libraryWorks'
+import { trapTab } from './commands/focusTrap'
 
 const panel = useTemplateRef<HTMLElement>('panel')
 const input = useTemplateRef<HTMLInputElement>('input')
@@ -145,21 +146,8 @@ function readingOf(raw: string | null): string | null {
   return raw === null ? null : toneMarkedReading(raw)
 }
 
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = Array.from(root.querySelectorAll<HTMLElement>('input:not([disabled])'))
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
+function tabStops(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>('input:not([disabled])'))
 }
 </script>
 
@@ -170,7 +158,7 @@ function trapTab(event: KeyboardEvent): void {
     @mousedown.self.prevent
     @click.self="dispatch('palette.close')"
     @keydown.esc="dispatch('palette.close')"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel, tabStops)"
   >
     <section ref="panel" class="pal-panel" tabindex="-1" role="dialog" aria-modal="true" :aria-label="t('palette.title')">
       <div class="pal-search">

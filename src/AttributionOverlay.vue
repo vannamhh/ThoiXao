@@ -22,6 +22,7 @@ import {
   sourceIsDisabled,
 } from './panels/dictSourcesState'
 import { useSelectionSurface } from './panels/selectionContract'
+import { trapTab } from './commands/focusTrap'
 
 // ═════════════════════════════════════════════════════════════════════════════════
 // 🔴 BẪY 8 — BỀ MẶT VĂN BẢN THỨ SÁU, VÀ VAI PHẢI LÀ `'display'`
@@ -141,35 +142,9 @@ watch(attributionLicenseView, (view, previous) => {
 })
 
 // `:not([tabindex="-1"])` keeps the panel itself (focusable only by script) out of the Tab ring.
-function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary:not([aria-disabled="true"]), ' +
-        'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  )
-}
 
 // Always preventDefault and steer: the titlebar stays live, so a native Tab would leave the
 // screen and Escape (bound on .attr-screen) would stop reaching the handler.
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    // No stops: keep focus on the panel so Escape still reaches .attr-screen.
-    root.focus()
-    return
-  }
-
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
 </script>
 
 <template>
@@ -192,7 +167,7 @@ function trapTab(event: KeyboardEvent): void {
     class="attr-screen"
     @mousedown.self.prevent
     @keydown.esc="onEscape()"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel)"
   >
     <section
       ref="panel"

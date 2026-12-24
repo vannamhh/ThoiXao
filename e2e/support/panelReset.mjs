@@ -248,7 +248,7 @@ export async function resetPanelState() {
       `Đã gọi ${PANEL_MODULES.length} hàm reset mà lưới còn ${outcome.rowsAfterReset} hàng nguyên văn.\n\n` +
         '🔴 Nghĩa là `import()` KHÔNG chạm module mà app đang đọc — nhiều khả năng URL đã lệch\n' +
         '(một lượt HMR chèn `?t=…`, hay một tệp đổi chỗ). Cầu reset đang dọn một BẢN SAO.\n' +
-        'Đo lại bằng: `curl -s http://localhost:1420/src/main.ts | grep -oE \'"/src/[^"]*"\'`\n' +
+        'Đo lại bằng: `curl -s http://localhost:1421/src/main.ts | grep -oE \'"/src/[^"]*"\'`\n' +
         '— mọi đường phải KHÔNG mang query string. Đây là tiền đề của quyết định #5(b).',
     )
   }

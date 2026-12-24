@@ -14,7 +14,7 @@
  * KHÔNG một số đo — `tests/frontend/glossaryMarksMap.test.ts` §"không dấu bắc cầu qua chất nối"
  * là AC đo lại đúng mệnh đề này trên dữ liệu thật (`3-4b-…md` §Verification).
  *
- * ⚠️ **KHÔNG nối bằng `chapter.source_text` thô.** `core/segment/import.rs::push_segment`
+ * ⚠️ **KHÔNG nối bằng `chapter.source_text` thô.** `core/segment/split.rs::push_segment`
  * `trim()` mỗi câu và bỏ câu rỗng, `skip_gap` nuốt trọn khe trắng giữa hai câu — chuỗi thô
  * KHÔNG cho một phép cộng dồn nghịch được sau khi đã tách segment, và càng không sau một lượt
  * gộp/tách (Story 2.8). Chuỗi phải GỬI CHO Rust (`glossaryMarksForChapter`, `config/glossary.ts`)

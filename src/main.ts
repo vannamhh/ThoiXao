@@ -39,8 +39,6 @@ import {
   confirmPendingPromote,
   dismissChapterDoneSuggestion,
   editorActiveSegmentId,
-  editorChapterId,
-  editorSegments,
   goToNextSegmentCoBao,
   goToNextUnconfirmedCoBao,
   goToNextUntranslatedCoBao,
@@ -53,6 +51,7 @@ import {
   splitCurrentSegment,
   wireExitFlush,
 } from './panels/editorPanelState'
+import { settledOpenChapter } from './panels/openChapterMarks'
 import { openSentenceMenu } from './panels/sentenceMenuState'
 import { clearSourceCuts } from './editorClearSourceCuts'
 // ── Story 4.9 — vùng chọn NHIỀU segment trong lưới (Decision 1, batch input) ─────────
@@ -205,7 +204,7 @@ import {
 //
 // ⚠️ Cùng lý do và cùng cửa với `libraryImport.ts`: `sourcePanelState.ts` dùng `ref` của
 // Vue — import nó ở `src/commands/index.ts` giết Kiểm C/D/E.
-import { selectSourceTab, sourceChapter, toggleHanVietView } from './panels/sourcePanelState'
+import { selectSourceTab, toggleHanVietView } from './panels/sourcePanelState'
 // ── Story 1.17 — một lượt tra Panel Lookup ───────────────────────────────────────────
 //
 // ⚠️ Cùng lý do và cùng cửa với `sourcePanelState.ts`: `lookupPanelState.ts` dùng
@@ -1019,17 +1018,15 @@ async function boot(): Promise<void> {
         focusGlossaryConfirmStripState(initialTranslation, topmostStrip(eligible) === 'glossary_confirm')
       },
       saveGlossaryConfirmStrip: () => {
-        const chapterId = editorChapterId.value
-        const chapter = sourceChapter.value
-        if (chapterId === null || chapter === null || chapterId !== chapter.chapter_id) return
-        void confirmGlossaryConfirmStrip(chapterId, editorSegments.value, chapter.source_lang)
+        const open = settledOpenChapter()
+        if (open === null) return
+        void confirmGlossaryConfirmStrip(open.chapterId, open.segments, open.sourceLang)
       },
       deferGlossaryConfirmStrip,
       undoGlossaryConfirmStrip: () => {
-        const chapterId = editorChapterId.value
-        const chapter = sourceChapter.value
-        if (chapterId === null || chapter === null || chapterId !== chapter.chapter_id) return
-        void undoGlossaryConfirmStrip(chapterId, editorSegments.value, chapter.source_lang)
+        const open = settledOpenChapter()
+        if (open === null) return
+        void undoGlossaryConfirmStrip(open.chapterId, open.segments, open.sourceLang)
       },
       ...tmFuzzyCommandDeps(),
       ...tmConcordanceCommandDeps(),

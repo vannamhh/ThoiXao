@@ -39,6 +39,7 @@ import {
   setConventionManageSearch,
   setConventionManageTier,
 } from './conventionManageState'
+import { trapTab } from './commands/focusTrap'
 
 const panel = useTemplateRef<HTMLElement>('panel')
 const avoidInput = useTemplateRef<HTMLInputElement>('avoidInput')
@@ -92,8 +93,6 @@ const TIER_LABEL_KEY: Record<ConventionTierFilter, string> = {
   work: 'convention.manage.tier_work',
   both: 'convention.manage.tier_both',
 }
-
-
 
 const errorText = computed<string | null>(() =>
   conventionManageError.value === null ? null : tError(conventionManageError.value),
@@ -188,7 +187,7 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
-function focusableWithin(root: HTMLElement): HTMLElement[] {
+function tabStops(root: HTMLElement): HTMLElement[] {
   return Array.from(
     root.querySelectorAll<HTMLElement>(
       'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([data-select-option]), summary, [role="grid"]',
@@ -196,22 +195,6 @@ function focusableWithin(root: HTMLElement): HTMLElement[] {
   )
 }
 
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
 </script>
 
 <template>
@@ -220,7 +203,7 @@ function trapTab(event: KeyboardEvent): void {
     class="cvm-scrim ui-overlay-scrim"
     @mousedown.self.prevent
     @keydown.esc="onEscape()"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel, tabStops)"
     @keydown="onKeydown($event)"
   >
     <section ref="panel" class="cvm-panel ui-overlay" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="cvm-title">

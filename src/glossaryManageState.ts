@@ -48,10 +48,8 @@ import {
 import type { GlossaryCategory, GlossaryEntry, GlossaryTierWire } from './config/glossary'
 import { glossaryExchangeBusy, resetGlossaryExchangeGate, setGlossaryExchangeBusy } from './glossaryExchangeGate'
 import type { IpcError } from './i18n'
-import { editorChapterId, editorSegments } from './panels/editorPanelState'
-import { refreshGlossaryMarks } from './panels/glossaryMarksState'
+import { refreshOpenChapterMarks } from './panels/openChapterMarks'
 import { refreshWorkspaceCounts } from './workspaceCountsState'
-import { sourceChapter } from './panels/sourcePanelState'
 
 /**
  * 🔴 Vị từ *"…HasLoaded"* mở rộng — Known pitfall trung tâm của dự án. BỐN trạng thái:
@@ -525,10 +523,7 @@ export async function saveGlossaryManageEdit(): Promise<void> {
  * lượt làm mới này có trượt. */
 function refreshGlossaryMarksAfterMutation(): void {
   void refreshWorkspaceCounts()
-  const chapterId = editorChapterId.value
-  const chapter = sourceChapter.value
-  if (chapterId === null || chapter === null || chapterId !== chapter.chapter_id) return
-  void refreshGlossaryMarks(chapterId, editorSegments.value, chapter.source_lang)
+  refreshOpenChapterMarks()
 }
 
 /** Nạp lại TRỌN danh sách sau một lượt Xoá/Đẩy tầng thành công — xem khối 🔴 đầu tệp cho lý

@@ -70,6 +70,7 @@ import {
   tmManageTotalGroups,
   tmManageWorkOpen,
 } from './tmManageState'
+import { trapTab } from './commands/focusTrap'
 
 let returnFocusTo: HTMLElement | null = null
 
@@ -149,33 +150,6 @@ watch(tmManageEditing, (editing) => {
     else focusInitialTarget()
   })
 })
-
-function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary:not([aria-disabled="true"]), ' +
-        'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  )
-}
-
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
 
 function optionId(tier: string, unitId: number): string {
   return `tm-option-${tier}-${unitId}`
@@ -489,7 +463,7 @@ function onKeydown(event: KeyboardEvent): void {
     class="tm-scrim ui-overlay-scrim"
     @mousedown.self.prevent
     @keydown.esc="onEscape"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel)"
     @keydown="onKeydown"
   >
     <section

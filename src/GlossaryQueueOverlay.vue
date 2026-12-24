@@ -33,6 +33,7 @@ import {
   queueRescanResult,
   queueRows,
   queueSaving,
+  queueScanUnfinished,
   queueSessionCounts,
   queueStatus,
   queueUnprocessedCount,
@@ -42,6 +43,7 @@ import {
 import { glossaryScanThresholdInUse } from './glossarySettingsState'
 import { aiUsageLine } from './aiUsageLine'
 import { quickAiConfigReadiness, refreshQuickAiConfigReadiness } from './quickAiConfigState'
+import { trapTab } from './commands/focusTrap'
 
 /** Row selection is data (AD-34 §1): keyboard and the hidden per-row radio share this one
  *  get/set instead of two parallel selection mechanisms. */
@@ -71,7 +73,7 @@ useSelectionSurface(panel, 'display')
  * còn so sánh với giá trị đã có sẵn — không đổi Ý NGHĨA (cùng hàm thuần, cùng hai tham số),
  * chỉ đổi SỐ LẦN GỌI.
  */
-const queueEmptyReason = computed(() => queueEmptyReasonFor(queueStatus.value, queueUnprocessedCount.value))
+const queueEmptyReason = computed(() => queueEmptyReasonFor(queueStatus.value, queueUnprocessedCount.value, queueScanUnfinished.value))
 
 const rescanText = computed<string | null>(() => {
   const result = queueRescanResult.value
@@ -214,34 +216,6 @@ watch(queueOverlayIsOpen, (open) => {
   console.warn('[glossary-queue] focus-return target is gone; focus falls back to body.')
 })
 
-function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary:not([aria-disabled="true"]), ' +
-        'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  )
-}
-
-/** Bẫy tiêu điểm — điều kiện để `aria-modal="true"` không phải một lời khai sai. */
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    root.focus()
-    return
-  }
-
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
-
 /** Bốn phân loại theo phím số (FR46) — khớp `Category::as_str()` phía Rust, cùng khuôn
  * `GlossaryQuickAdd.vue::CATEGORY_OPTIONS` (tái dùng nguyên bốn khoá i18n đã có). */
 const CATEGORY_OPTIONS: ReadonlyArray<{ value: GlossaryCategory; labelKey: string; digit: string }> = [
@@ -332,7 +306,7 @@ function onKeydown(event: KeyboardEvent): void {
     class="gq-scrim ui-overlay-scrim"
     @mousedown.self.prevent
     @keydown.esc="onEscape"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel)"
     @keydown="onKeydown"
   >
     <section ref="panel" class="gq-panel ui-overlay" tabindex="-1" role="dialog" aria-modal="true">
@@ -380,6 +354,9 @@ function onKeydown(event: KeyboardEvent): void {
       </p>
       <p v-else-if="queueEmptyReason === 'ipc_unavailable'" class="gq-empty">
         {{ t('glossary.queue.empty_ipc_unavailable') }}
+      </p>
+      <p v-else-if="queueEmptyReason === 'scan_unfinished'" class="gq-empty">
+        {{ t('glossary.queue.empty_scan_unfinished') }}
       </p>
       <p v-else-if="queueEmptyReason === 'all_reviewed'" class="gq-empty">
         {{ t('glossary.queue.empty_all_reviewed') }}

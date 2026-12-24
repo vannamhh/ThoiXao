@@ -2002,6 +2002,7 @@
   "glossary.queue.rescan_dictionary_inconclusive": "Chưa quét lại được: một lớp từ điển lỗi nên không đổi gì trong bảng chờ.",
   "glossary.queue.rescan_cancelled": "Lượt quét lại bị thay thế hoặc huỷ nên không đổi gì trong bảng chờ.",
   "glossary.queue.empty_no_work": "Chưa mở Tác phẩm nào — bảng chờ chỉ tồn tại trong một Tác phẩm đang mở.",
+  "glossary.queue.empty_scan_unfinished": "Lượt quét ứng viên lúc nhập chưa xong hoặc đã dừng giữa chừng, nên bảng trống chưa có nghĩa là đã duyệt hết. Bấm “Quét lại bảng chờ Glossary” để quét mọi Chương.",
   "glossary.queue.empty_all_reviewed": "Bảng chờ đã sạch — không còn ứng viên nào chờ duyệt.",
   "glossary.queue.empty_ipc_unavailable": "Không tải được bảng chờ — cầu IPC chưa sẵn sàng.",
   "glossary.queue.row_status_accepted": "Đã nhận.",

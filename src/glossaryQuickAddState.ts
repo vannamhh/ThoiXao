@@ -28,10 +28,8 @@ import type { IpcError } from './i18n'
 // 🔵 Story 3.4b — một thuật ngữ vừa được thêm/sửa có thể đổi tập dấu ở cột nguyên văn của
 // lưới (mục mới khớp một câu đang mở, hoặc bản dịch của một mục đã có vừa đổi). Đây là đường
 // làm mới THỨ HAI mà `3-4b-…md` §Intent liệt kê, cạnh gộp/tách segment.
-import { editorChapterId, editorSegments } from './panels/editorPanelState'
-import { refreshGlossaryMarks } from './panels/glossaryMarksState'
+import { refreshOpenChapterMarks } from './panels/openChapterMarks'
 import { refreshWorkspaceCounts } from './workspaceCountsState'
-import { sourceChapter } from './panels/sourcePanelState'
 
 /**
  * Chế độ của dải — **hàm THUẦN của `(source_term, lookup)`**, không một cờ đặt lúc mở
@@ -407,10 +405,7 @@ export async function saveGlossaryQuickAdd(): Promise<boolean> {
  */
 function refreshGlossaryMarksAfterSave(): void {
   void refreshWorkspaceCounts()
-  const chapterId = editorChapterId.value
-  const chapter = sourceChapter.value
-  if (chapterId === null || chapter === null || chapterId !== chapter.chapter_id) return
-  void refreshGlossaryMarks(chapterId, editorSegments.value, chapter.source_lang)
+  refreshOpenChapterMarks()
 }
 
 /**

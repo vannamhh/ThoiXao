@@ -45,6 +45,7 @@ import {
   historyVersions,
   moveHistoryAim,
 } from './panels/segmentHistoryState'
+import { trapTab } from './commands/focusTrap'
 
 const panel = useTemplateRef<HTMLElement>('panel')
 
@@ -89,41 +90,6 @@ watch(historyIsOpen, (open) => {
   // ở vị trí mã trong `.vue`. Chuỗi HIỂN THỊ đi qua `t()`; đây là một dòng cho console.
   console.warn('[history] focus-return target is gone; focus falls back to body.')
 })
-
-/** Xem `AttributionOverlay.vue` — cùng hàm, cùng lý do cho hai bộ lọc `:not(...)`. */
-function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary:not([aria-disabled="true"]), ' +
-        'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  )
-}
-
-/**
- * 🔴 **BẪY TIÊU ĐIỂM.** `preventDefault()` **luôn luôn** rồi tự lái, chứ không chỉ chặn ở hai
- * đầu danh sách: tự lái đúng ở **mọi** vị trí xuất phát, kể cả khi tiêu điểm đang ở chính
- * `.hist-panel` *(vị trí ngay sau lượt mở)* hay đã lạc ra ngoài vì một lượt dựng lại DOM.
- * Phiên bản *"chỉ chặn ở hai đầu"* đọc gọn hơn và để lọt đúng những ca đó.
- */
-function trapTab(event: KeyboardEvent): void {
-  const root = panel.value
-  if (root === null) return
-
-  event.preventDefault()
-  const stops = focusableWithin(root)
-  if (stops.length === 0) {
-    // Giữ tiêu điểm trên chính khối hộp thoại, vì `Escape` vẫn phải tới được handler.
-    root.focus()
-    return
-  }
-
-  const active = document.activeElement
-  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1
-  const step = event.shiftKey ? -1 : 1
-  const next = index === -1 ? (event.shiftKey ? stops.length - 1 : 0) : index + step
-  stops[(next + stops.length) % stops.length].focus()
-}
 
 /**
  * Mốc "bây giờ" cho phép định dạng tương đối.
@@ -197,7 +163,7 @@ function aimAndReveal(delta: 1 | -1): void {
     @keydown.esc="closeSegmentHistory()"
     @keydown.up.prevent="aimAndReveal(-1)"
     @keydown.down.prevent="aimAndReveal(1)"
-    @keydown.tab="trapTab($event)"
+    @keydown.tab="trapTab($event, panel)"
   >
     <section ref="panel" class="hist-panel ui-overlay" tabindex="-1" role="dialog" aria-modal="true">
       <div class="hist-top ui-overlay__head">

@@ -42,6 +42,21 @@ const TYPED = {
   extraFileExtensions: ['.vue'],
 }
 
+// `browser.execute` bodies run in the webview, so spec files mix Node, WebdriverIO/Mocha and DOM names.
+const E2E_GLOBALS = Object.fromEntries(
+  (
+    '$ $$ browser expect describe it before after beforeEach afterEach ' +
+    'process console Buffer AbortSignal Response TextDecoder fetch performance ' +
+    'setTimeout setInterval clearInterval ' +
+    'window document navigator screen innerHeight getComputedStyle getSelection requestAnimationFrame ' +
+    'CSS CSSStyleRule Element HTMLElement HTMLInputElement Node NodeFilter Text ' +
+    'Event CompositionEvent InputEvent KeyboardEvent MouseEvent PointerEvent ' +
+    'MutationObserver PerformanceObserver'
+  )
+    .split(' ')
+    .map((name) => [name, 'readonly']),
+)
+
 export default tseslint.config(
   {
     /**
@@ -170,7 +185,10 @@ export default tseslint.config(
      * viết nó ra là cố tình lách một cổng — thứ không cổng nào chặn được.
      */
     files: ['e2e/**/*.mjs'],
+    languageOptions: { globals: E2E_GLOBALS },
     rules: {
+      'no-undef': 'error',
+      'no-redeclare': ['error', { builtinGlobals: false }],
       'no-restricted-syntax': [
         'error',
         {
