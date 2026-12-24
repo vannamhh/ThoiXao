@@ -3,7 +3,7 @@ title: 'Màn hình Attribution'
 type: 'feature'
 ticket: '4'
 created: '2026-10-12'
-status: 'built'
+status: done
 baseline_revision: '3dff2dcd2fb470401c24f2ed5adcb92df8c105dd'
 route: 'full'
 route_source: 'auto'

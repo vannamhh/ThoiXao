@@ -3,7 +3,7 @@ title: 'Bộ test Rust không còn giành mutex bộ nhớ của SQLite'
 type: chore
 ticket: '9'
 created: '2026-12-08'
-status: built
+status: done
 baseline_revision: '16556a4e21f004bd009651a03ab44bfb235f2e0d'
 route: oneshot
 route_source: auto

@@ -3,7 +3,7 @@ title: 'Story 6.27: Lệnh Thêm Chương… trên thẻ Tác phẩm mở màn n
 type: 'feature'
 ticket: '27'
 created: '2026-11-15'
-status: 'built'
+status: done
 baseline_revision: 'a962efd4ce91db61da61c8a9284bd1daa82b5ce0'
 route: 'full'
 route_source: 'auto'

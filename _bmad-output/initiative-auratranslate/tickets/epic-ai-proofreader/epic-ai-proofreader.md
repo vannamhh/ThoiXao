@@ -6,6 +6,7 @@ covers: [FR80, FR81, FR82, FR83, FR84, FR85, FR86, FR160]
 after: []
 assignee: ""
 risk: low
+status: done
 ---
 
 # AI Proofreader — bắt lỗi trước khi bàn giao
@@ -68,3 +69,4 @@ Proofreader theo yêu cầu. Không phải dịch bằng AI (epic AI mở) và k
 - Decision: 2026-11-04 — tracer của phần FR160 là 9.13 (đường rủi ro nhất: di trú và loại đi qua mọi đường thư viện), không có màn để xem; lần đầu thấy chạy là 9.15.
 - Decision: 2026-11-04 — không thêm Refactor sweep thứ hai: 9.11 chỉ dọn phạm vi trước FR160; 9.13–9.15 nhỏ và nối tiếp nhau.
 - Decision: 2026-11-04 — logic đổi tên kéo lựa chọn và hậu quả của xoá (AD-68 mục 4) thuộc 9.14, nơi đã có cột lựa chọn; 9.15 chỉ giữ màn xác nhận và ô chọn. Theo kiểm bộ story.
+- Decision: 2026-12-24, Ice — đóng epic theo phán quyết accepted, 14 ticket done và 1 dropped. Vế tỷ lệ báo động giả của Done when 4 được nhận bằng việc dùng app thật, không có số đo.

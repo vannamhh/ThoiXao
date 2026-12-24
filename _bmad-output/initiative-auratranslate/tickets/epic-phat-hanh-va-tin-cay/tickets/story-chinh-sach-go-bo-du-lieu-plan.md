@@ -3,7 +3,7 @@ title: 'Story 10.8 — Chính sách gỡ bỏ dữ liệu'
 type: 'feature'
 ticket: '8'
 created: '2026-10-21'
-status: 'built'
+status: done
 baseline_revision: '2e488d7d515525a4efe5c367dc2af0f27c93568f'
 route: 'full'
 route_source: 'auto'

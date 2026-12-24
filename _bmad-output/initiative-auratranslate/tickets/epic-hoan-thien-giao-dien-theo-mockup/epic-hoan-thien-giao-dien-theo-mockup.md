@@ -6,6 +6,7 @@ covers: [FR136, FR137, FR138, FR139, FR140, FR141, FR142, FR143, FR144, FR145, F
 after: []
 assignee: ""
 risk: high
+status: done
 ---
 
 # Hoàn thiện giao diện theo mockup
@@ -73,3 +74,4 @@ Hình dạng bề mặt webview và các chức năng loại 5 Ice nhận (D7). 
 - Decision: không thêm Refactor sweep sau 33; cả chuỗi là việc dọn, và epic đã không nhận sweep thứ hai ngày 2026-10-25 (Ice theo Sofia, 2026-10-28).
 - Open question: biến ca vitest canh chuyển đổi thành cổng chặn khối scoped khai lại dáng control hay không — Ice và Winston quyết sau entry 33.
 - Decision: trang Tác phẩm theo `ux-auratranslate/mockups/trang-tac-pham.html` (Sally, Ice duyệt 2026-10-29) vào epic này thành entry 34, không mở epic mới, theo tiền lệ story 24; `after = [33]` để ca vitest đọc mọi `.vue` của 33 canh luôn trang mới; hitl như story 24 (Ice theo Sofia, 2026-10-29).
+- Decision: 2026-12-24, Ice — đóng epic theo phán quyết accepted-with-open-items, 34/34 ticket done. Lượt dùng thật của Done when 5 không có bản ghi từng mục; việc còn mở nằm ở retrospective §Lượt 2.

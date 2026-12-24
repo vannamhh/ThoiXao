@@ -3,7 +3,7 @@ title: 'Story 4.17 — Mục Glossary được chèn mang theo ghi chú, ô ghi 
 type: 'feature'
 ticket: 17
 created: '2026-11-03'
-status: 'built'
+status: done
 baseline_revision: '82a5ddc8894f65224c3435679f1fc74eaa201f8c'
 route: 'full'
 route_source: 'auto'

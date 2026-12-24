@@ -3,7 +3,7 @@ title: 'Story 10.5 — Giấy phép trong bản phát hành'
 type: 'feature'
 ticket: 5
 created: '2026-10-21'
-status: 'built'
+status: done
 baseline_revision: '95936b4db17b91929abbce14701ea1ed7c70feb8'
 route: 'full'
 route_source: 'auto'

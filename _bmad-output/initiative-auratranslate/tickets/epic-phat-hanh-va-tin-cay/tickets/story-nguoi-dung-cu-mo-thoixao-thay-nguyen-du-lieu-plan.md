@@ -3,7 +3,7 @@ title: 'Story 10.11 — Người dùng cũ mở ThoiXao thấy nguyên dữ li�
 type: 'feature'
 ticket: '11'
 created: '2026-12-07'
-status: 'built'
+status: done
 baseline_revision: 'c57238c8cd96e0eda9f94885462e562fa8d3d1d9'
 route: 'full'
 route_source: 'auto'

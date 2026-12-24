@@ -1,12 +1,14 @@
 ---
 epic: epic-glossary
-date: 2026-08-26
+date: 2026-12-23
 verdict: accepted-with-open-items
 criteria: declared
 headless: false
 ---
 
 # Retrospective — Epic 3: Glossary — chốt thuật ngữ một lần, dùng mãi
+
+🔵 **Đối chiếu lại 2026-12-23 ở §9.** §1–§8 là bản ghi ngày 2026-08-26; chỗ nào hai bên khác nhau thì §9 đúng.
 
 **Ngày:** 2026-08-26 · **Chủ trì:** Amelia (Developer) · **Chủ dự án:** Ice
 **Chế độ:** retro **ĐẦY ĐỦ** — 12/12 story `done`, `pending_stories` rỗng.
@@ -675,3 +677,140 @@ Bốn câu, và mỗi câu **đổi việc phải làm** tuỳ câu trả lời 
 - **Vế thị giác và vế hiệu năng thật** — xem §4.
 - **Nửa Windows** — CI có chạy `windows-2025` cho job `check`, nhưng **0** lượt e2e, và hộp
   thoại chọn tệp đi qua một cài đặt hệ điều hành khác hẳn.
+
+---
+
+## 9. Đối chiếu lại 2026-12-23
+
+Cây đo: `e796078b`. Lượt này không làm lại §1–§3. Nó kiểm từng action item và phát hiện của
+2026-08-26 trên mã hôm nay, rồi đo lại phán quyết theo `Done when` của `epic-glossary.md`.
+
+### 9.1 Trạng thái epic
+
+- 18/18 ticket `done` (12 story, 6 bug cụm A–F); không ticket nào dừng ở `built`, `pending_tickets` rỗng.
+- `tickets.py trace`: sạch, 18/18 ticket có plan. Epic không khai `INV` hay `OKR`, và trace trả `declared_ids` rỗng, nên nó không chứng minh độ phủ FR. Độ phủ FR lấy từ `covers` và §2.
+- Thư mục chạy: chỉ có `evidence-fix-review-findings/` (Story 3.5, `done`), đã đọc.
+- Dải diff của epic giữ nguyên như §1. Các commit chạm Glossary sau đó thuộc epic khác nên không rà lại ở đây.
+- Không có session log. Bài học quy trình vẫn bị thu hẹp như §8 đã ghi.
+
+### 9.2 Mười lăm action item của §6
+
+| # | Hôm nay | Bằng chứng |
+|---|---|---|
+| AI-1 | ✅ Xong | Mô hình hoàn tác là AD-49 trong spine |
+| AI-2 | ✅ Xong | Kiểm C của `scripts/check-debt-owner.mjs`; `check:debt-owner` xanh hôm nay |
+| AI-3 | ✅ Xong | Ice đóng 2026-09-24. Mất kết quả quét nay cứu được bằng Quét lại (`rescan_open_work_glossary`, commit `cc1c6352`); phần còn lại là N2 |
+| AI-4 | ✅ Xong | `scripts/lib/floor-judge.mjs` đỏ khi sàn dưới 80 %; Kiểm G của `check:gates` buộc mọi hằng `*_FLOOR` đi qua nó |
+| AI-5 | Còn mở | Nhánh `TakeTheirs` vẫn chỉ ghi `translation`; không ca nào trong `glossary_exchange_contract.rs` đọc `term_origin` sau nhánh đó |
+| AI-6 | Không thấy bằng chứng | Các epic sau có story rà ranh giới (11-8, 13-9, 14-10) nhưng đều ở cuối epic. Không thấy quyết định nào về nhịp sớm hơn |
+| AI-7 | ✅ Xong | Ice chốt 2026-09-24: một lượt dùng thật cuối mỗi epic; đã vào `AGENTS.md` §Tests |
+| AI-8 | Còn mở | `glossary-confirmed` và `glossary-pending` xuất hiện 0 lần trong `e2e/`. 21/97 spec có nhắc Glossary nhưng không spec nào nhìn dấu trên lưới |
+| AI-9 | Không thấy bằng chứng | Không tìm được số đo mở Chương nào mới hơn ba số ở F16 |
+| AI-10 | 🟡 Một nửa | Doc đầu `commands/project/mod.rs` nay có nêu lượt quét Glossary, nhưng không nói vì sao nó ở đó. Khối quét đã dài hơn, từ khoảng dòng 403 tới 1073, vì thêm Quét lại |
+| AI-11 | Nặng hơn | `function trapTab` ở 25 tệp, so với 7 |
+| AI-12 | Nặng hơn | Cùng điều kiện ở 5 chỗ, so với 3: `glossaryQuickAddState.ts:412`, `glossaryManageState.ts:530`, `main.ts:1024`, `main.ts:1031`, `editorPanelState.ts:115` |
+| AI-13 | Còn mở | `glossaryMarksMap.ts:17` vẫn trỏ `import.rs`; hàm nằm ở `split.rs:428` |
+| AI-14 | ✅ Hết đối tượng | Tiêu đề đó không còn trong `deferred-work.md` |
+| AI-15 | Còn mở, đề nghị chấp nhận | Vẫn không cổng nào canh và sổ nợ không có mục. Nhưng doc của `match_lang_for_source_lang` (`core/glossary/store.rs`) đã nêu lý do cạnh đó tồn tại |
+
+Trong các phát hiện không có action item riêng, F10 ✅ đã đóng: `editorPanelState.ts:112` làm mới dấu
+khi bật hoặc tắt một nguồn từ điển, có ca test canh.
+
+Action item của Epic 2 (§5) không được lần lại ở đây; chúng thuộc retro của các epic sau.
+
+### 9.3 Phát hiện mới
+
+**N1. Đổi thứ tự nguồn từ điển không làm mới gợi ý Hán Việt trong dấu Glossary.** Từ AD-71, thứ tự
+nguồn quyết định âm Hán Việt, và `suggest_han_viet_batch` nhận `order`. Nhưng `placeDictSource`
+(`src/panels/dictSourcesState.ts:387`) chỉ gọi `refreshHanViet()`, còn watcher của dấu chỉ theo dõi
+`dictSourcesDisabled`. Đo bằng một ca vitest tạm: sau khi đổi thứ tự, tab Hán Việt được đọc lại, còn
+`glossaryMarksForChapter` đứng ở 2 lượt gọi; ca đối chứng bật/tắt nguồn vẫn xanh.
+Hệ quả: dải chờ chốt giữ gợi ý theo thứ tự cũ, có thể khác tab Hán Việt, tới lần làm mới dấu kế tiếp.
+Đây là cùng hình dạng với F10, lặp lại khi AD-71 thêm một đầu vào mới. **Sửa ngay.**
+
+**N2. Bảng chờ nói "đã sạch" cả khi lượt quét chưa chạy xong.** Mở Tác phẩm khác giữa lúc quét thì
+lượt cũ dừng mà không để lại dấu vết. `queueEmptyReasonFor` (`src/glossaryQueueState.ts:427`) trả
+`all_reviewed` cho mọi danh sách rỗng, và không tệp nào trong `src/` nghe sự kiện
+`aura://glossary-import-scan-completed`, nên `scan_failed` và `dictionary_inconclusive` cũng không tới
+người dùng. Nút Quét lại cứu được dữ liệu nhưng câu trên màn hình không gợi ý bấm nó. Kết luận này từ
+đọc mã, chưa tái hiện trong app. **Sửa ngay, mức vừa.**
+
+**N3. Nhịp đêm e2e đã tắt mà `AGENTS.md` vẫn bảo đọc nó.** Commit `946d7e74` (2026-11-25) comment dòng
+`schedule` và không ghi lý do; bảy lượt đêm liền trước đó đều đỏ. Lượt e2e gần nhất trên CI là lượt bấm
+tay 2026-12-10 trên `779e9242`, xanh. Các bản 1.5.2 tới 1.5.5 phát hành sau đó không có lượt e2e nào
+trên CI, trong đó 1.5.5 đổi phím xác nhận câu. Lượt chạy tại máy, nếu có, không để lại bằng chứng ở đây.
+✅ Ice chốt 2026-12-23, xem §9.5 mục 3.
+
+**Bài học chung.** Trong 15 mục, các mục có cổng hoặc có Ice chốt đều xong. Năm mục giao Dev mà không có
+cổng (AI-11 tới AI-15) thì không mục nào được làm, và hai mục về chép mã đã nặng lên.
+
+### 9.4 Nghiệm thu hành vi
+
+| Đã chạy | Kết quả |
+|---|---|
+| 23 tệp vitest có tên Glossary | 467/467 xanh |
+| 13 target Rust `glossary_*` | 338/338 xanh |
+| `check:debt-owner` | Xanh |
+| CI bấm tay 48473275541 (2026-12-10, `779e9242`) | e2e macOS, check macOS và check Windows đều xanh |
+
+Lượt này không mở app và không chạy e2e tại máy. Dấu thuật ngữ trên lưới vẫn chưa có phép kiểm nào trên
+WebKit thật. Không chạy trọn bộ test.
+
+### 9.5 Action items còn hiệu lực
+
+Danh sách này thay cho §6. 🔵 2026-12-23: cả chín mục đã đóng.
+
+| # | Việc | Chủ | Nguồn |
+|---|---|---|---|
+| 1 | ✅ 2026-12-23: dấu đọc lại sau mỗi lượt đổi thứ tự hoặc bật/tắt nguồn đã ghi xuống đĩa (`dictSourcesRevision`). Bản cũ đọc lại lúc bật/tắt trước khi ghi xong, nên có thể nhận tập nguồn cũ | Amelia | N1 |
+| 2 | ✅ 2026-12-23: bảng trống sau một lượt quét dở hoặc lỗi nói rõ điều đó và chỉ tới Quét lại. Nhớ cả sau khi thoát app, theo từng Chương, ở bảng `glossary_scan_pending` (bước di trú 47) | Amelia | N2 |
+| 3 | ✅ Ice chốt 2026-12-23: e2e chạy khi Ice cần hoặc khi agent đề xuất, không có nhịp đêm. Đã sửa `AGENTS.md` và `e2e/AGENTS.md` | Ice | N3 |
+| 4 | ✅ Ice chốt 2026-12-23: không đặt lại `term_origin`, giữ hành vi hiện tại | Ice | AI-5 |
+| 5 | ✅ 2026-12-23: `e2e/specs/glossary-mark-offset.e2e.mjs` xanh trên máy Ice; bỏ phép đếm ký tự nối thì dấu lệch một chữ ở câu hai, hai chữ ở câu ba và ca đỏ | Amelia | AI-8, F15 |
+| 6 | ✅ 2026-12-23: 26 bản chép về `src/commands/focusTrap.ts`; `check:commands` chặn bản chép mới. `ReadingMode.vue::trapOverlayTab` là miễn trừ có tên vì hành vi khác | Amelia | AI-11 |
+| 7 | ✅ 2026-12-23: năm bản về `settledOpenChapter()` ở `src/panels/openChapterMarks.ts`; tên tệp đã sửa | Amelia | AI-12, AI-13 |
+| 8 | ✅ 2026-12-23: đã đo phần Rust, số ở bảng dưới. Chưa đo khung hình trong webview | Amelia | AI-9 |
+| 9 | ✅ 2026-12-23: khối quét chuyển sang `commands/project/glossary_scan.rs`, đường dẫn công khai giữ nguyên | Amelia | AI-10 |
+
+Số của mục 8: bản `bench-release`, i9-9980HK, 3 tiến trình, 50.595 ký tự / 1.946 câu dựng từ từ hai chữ
+của VietPhrase, 5.000 mục Glossary, 4 lớp từ điển (`tests/glossary_measure_open_chapter.rs`). Mỗi ô là
+trung vị thấp nhất và cao nhất của ba tiến trình, 15 lượt mỗi trung vị.
+
+| Quần thể | Mọi mục đã chốt | Nửa chờ chốt | Mọi mục chờ chốt |
+|---|---|---|---|
+| 824 dấu trong Chương | 502–572 ms | 519–569 ms | 529–585 ms |
+| 14.285 dấu trong Chương | 621–714 ms | 768–784 ms | 798–882 ms |
+
+- Lượt khớp đầu tiên của tiến trình, gồm nạp Jieba: 1.195–2.183 ms. Đọc segment: 4 ms.
+- Gợi ý Hán Việt (thứ AI-9 hỏi) thêm 13–27 ms ở Chương 824 dấu, 169–178 ms ở Chương 14.285 dấu.
+- Lượt khớp chạy ngoài luồng giao diện, nên người dùng thấy dấu hiện trễ chứ không thấy khựng ở bước này.
+- ⚠️ Lượt khớp trơn cao hơn số cũ 169–218 ms (2026-08-21). Văn bản và mục Glossary của lượt cũ không còn
+  để chạy lại, và từ đó có thêm gấp phồn/giản (AD-63), nên chưa kết luận được phần nào là chậm đi thật.
+
+✅ Ice đồng ý đóng 2026-12-23: AI-14 (hết đối tượng), AI-15 (chấp nhận, lý do đã có trong mã) và AI-6
+(các epic sau đã có story rà ranh giới riêng).
+
+### 9.6 Decision records
+
+Không quyết định nào qua phép thử. Các quyết định khó đảo của epic đã nằm trong spine: AD-20, AD-36,
+AD-48, và AD-54 cho lượt gỡ chốt về sau. Quyết định `TakeTheirs` chỉ ghi `translation` thì dễ đảo và đã
+có lý do ngay tại mã.
+
+### 9.7 Phán quyết
+
+**accepted-with-open-items**, theo tiêu chí đã khai (`Done when`). Ice ký 2026-12-23.
+
+| `Done when` | Kết quả |
+|---|---|
+| 1. Không đường nào tự ghi vào Glossary | Đạt: `glossary_boundary` 13/13 |
+| 2. Tầng Tác phẩm đè Global, mục chờ chốt không được chèn | Đạt: `glossary_contract` 85/85 |
+| 3. Quét, xếp theo tần suất, duyệt một phím, gợi ý Hán Việt | Đạt; còn N1 và N2 |
+| 4. Thêm nhanh từ mọi panel, dấu hiện trên lưới | Đạt ở tầng test; phần nhìn thấy của dấu chưa kiểm trên WebKit |
+| 5. Xuất rồi nhập lại cho đúng tập mục | Đạt: `glossary_exchange_contract` 61/61; nhãn xuất xứ giữ nguyên theo Ice chốt |
+
+Không mục mở nào làm trượt một tiêu chí.
+
+### 9.8 Câu hỏi còn mở
+
+Không còn. Ice đã trả lời cả bốn câu ngày 2026-12-23: ký phán quyết và đóng epic; giữ `term_origin` khi
+lấy bản của tệp; e2e chạy theo yêu cầu; đóng AI-6, AI-14 và AI-15.

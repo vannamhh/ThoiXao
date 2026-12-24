@@ -5,7 +5,7 @@ parent: initiative-auratranslate
 covers: []
 after: []
 assignee: ""
-status: in-progress
+status: done
 risk: low
 ---
 
@@ -47,3 +47,4 @@ Trả nợ phần nền của các epic đã dựng; không thêm năng lực ng
 - AC chung cho mọi story (mỗi story thừa kế cả bốn khối): (1) mọi mục `Chủ: Story 11.N` được Task 0 đọc lại trên mã HEAD vì có thể đã tự đóng hoặc đổi dạng; (2) story sang `done` thì mỗi mục kết thúc bằng đúng một trong ba dạng đóng và Kiểm C đỏ nếu còn mục mở mang tên story; (3) mục treo điều kiện chưa xảy ra thì không dựng mã phòng trước, chốt `KHÔNG LÀM` hoặc chuyển `Chủ: Ice`; (4) mục đòi đổi bất biến kiến trúc thì dừng và chuyển `Chủ: Winston`.
 - Unknown: danh sách mục của mỗi story là `grep 'Chủ: Story 11.N' deferred-work.md`, không chép vào đây.
 - Retrospective: epic-tra-no-nen-retrospective.md
+- Decision: 2026-12-24, Ice — xác nhận đã dùng thật trong app, ký done các story còn ở built (11.9, 11.10) và đóng epic theo phán quyết accepted-with-open-items.

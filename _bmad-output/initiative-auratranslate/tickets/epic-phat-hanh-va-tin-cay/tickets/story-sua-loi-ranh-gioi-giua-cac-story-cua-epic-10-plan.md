@@ -3,7 +3,7 @@ title: 'Sửa lỗi ranh giới giữa các story của Epic 10'
 type: bugfix
 ticket: '10'
 created: '2026-12-04'
-status: built
+status: done
 baseline_revision: '73c2274393c872a78d12802a437aa859e9758156'
 route: full
 route_source: auto

@@ -1,12 +1,14 @@
 ---
 epic: epic-translation-memory
-date: 2026-10-05
-verdict: rejected
+date: 2026-12-23
+verdict: accepted-with-open-items
 criteria: declared
 headless: false
 ---
 
 # Retro Epic 7 — Translation Memory
+
+🔵 **Đối chiếu lại 2026-12-23 ở cuối tệp.** Phần trên là bản ghi ngày 2026-10-05; chỗ nào hai bên khác nhau thì phần đối chiếu đúng.
 
 ## Tóm tắt epic
 
@@ -191,3 +193,95 @@ Tất cả là **đề xuất**: retro không tự chạy vòng dev, không sử
 - **Q-4** (F3.3) Khôi phục phiên bản (FR101) rồi xác nhận: cặp TM mang xuất xứ của phiên bản được khôi phục, hay `other` như hiện nay (AD-50)?
 - **Q-5** (F4.6) Có cần một đường "đánh dấu là của tôi" cho cặp nhập từ kho cũ của chính người dùng không?
 - F3.4 (cặp khác ngôn ngữ ở tầng Global chen vào dải và RAG) chưa đo; số đo sẽ quyết nó là lỗi hay không.
+
+---
+
+## Đối chiếu lại 2026-12-23
+
+Cây đo: `f5315140` cộng các thay đổi chưa commit của lượt Glossary. Lượt này kiểm từng hạng mục R-1…R-14 trên mã hôm nay và đo lại phán quyết theo `Done when` của `epic-translation-memory.md`.
+
+### Trạng thái epic
+
+- 18/18 ticket `done` (11 story gốc, 7 ticket sinh từ retro này); `pending_tickets` rỗng, không ticket nào dừng ở `built`.
+- `tickets.py trace`: sạch, nhưng `declared_ids` rỗng nên không chứng minh độ phủ FR.
+- Nguồn đã đọc: 18 plan (frontmatter và mục hoãn), sổ nợ hôm nay và bản ngay trước lượt dọn `eea8d3af`, spine, lịch sử git, nhật ký phiên có nhắc lượt dọn.
+
+### Hạng mục R-1…R-14
+
+| ID | Hôm nay | Bằng chứng |
+|---|---|---|
+| R-1 | ✅ Xong | Đóng 2026-10-05; lượt CI gần nhất trên `master` xanh: 50649351010 (`603c002f`) |
+| R-2 | ✅ Xong | Ticket 7.12 |
+| R-3 | ✅ Xong | Ticket 7.13; `tm_wire.rs` quan sát khoá bằng `try_lock` |
+| R-4 | ✅ Đã đo | Ticket 7.14. Số đo ở phần dưới; mục nợ mang số đã bị xoá khỏi sổ |
+| R-5 | ✅ Xong | Ticket 7.18, Ice chốt Q-1…Q-5 (`6e7b737a`) |
+| R-6 | ✅ Xong | Ticket 7.15; `first_per_text_pair` và `merge_tiers` dùng ở Concordance và TMX |
+| R-7 | Còn mở | Xem N2 |
+| R-8 | Hết đối tượng | `epics.md` đã đóng băng trong `archive-v6/`; các quyết định đã ký nằm trong plan |
+| R-9 | ✅ Xong | Ticket 7.16; `naming_boundary.rs::the_real_source_tree_has_no_bare_origin_identifier` |
+| R-10 | ✅ Xong, rồi mất | Ticket 7.17 ghi đủ; `eea8d3af` xoá lại, xem N1 |
+| R-11 | ✅ Xong | Ice xác nhận 2026-12-23 đã dùng thật các màn TM. Trước đó không có dòng nào ghi lại, xem N1 |
+| R-12 | Không thành luật | `AGENTS.md` chỉ nói trần 250k cho agent mỗi pha, và ghi là hướng dẫn |
+| R-13 | 🟡 Một nửa | Luật "lệnh Rust và wrapper cùng một pha" vào `AGENTS.md` 2026-12-23; vế duyệt spec hỏi đường vào màn hình chưa thành luật. Trước đó pha Rust vẫn bàn giao `ipc_argument_contract` đỏ ở ba handoff sau Epic 7: lưu danh sách mô hình, tra từ trong bảng Mod+K, trạng thái Chương |
+| R-14 | ✅ Ice chốt 2026-12-23 | Tiêu đề một câu ngắn, phát hiện nằm trong thân commit; đã vào `AGENTS.md` §Conventions. Lý do: 771 commit từ 2026-10-06 có tiêu đề p50 297, p90 890, dài nhất 1.820 ký tự |
+
+Các phát hiện hoãn F2.4, F2.7, F2.9 và phần lớn F3.5 đã sửa ở Story 8-17 (`57ff162b`, `bc8d7046`). F5: `commands/segment.rs` đã tách thành 13 tệp, tệp lớn nhất 809 dòng.
+
+### Phát hiện mới
+
+**N1. Lượt dọn sổ nợ ngày 2026-12-08 xoá việc của Epic 7 mà không ghi lý do.** `eea8d3af` hạ sổ từ 1.057 xuống 22 mục, trái luật "never delete one" của `AGENTS.md`, và thân commit không nói tiêu chí. Không tìm thấy nhật ký của phiên đã dọn. Trong phần bị xoá có chín lượt dùng thật `Chủ: Epic 7`: dải khớp mờ, F3 trên macOS, tab Concordance, danh sách câu trùng nguồn, Quản lý TM, xuất/nhập TMX kèm mở bằng OmegaT, Xem prompt có cặp TM, điền sẵn khi mở Chương, và hộp chọn "Tệp này là bản dịch của tôi". Kiểm C vì thế xanh dù chưa ai chạy các lượt đó: cổng canh chủ của mục còn lại, không thấy mục đã biến mất.
+
+**N2. Spine vẫn trái với mã ở bốn chỗ (R-7).** AD-6 ghi "không sửa cặp cũ" trong khi Quản lý TM sửa, xoá và chuyển tầng; chính spine dòng 1112 đã viết "hàng TM sửa và xoá được". AD-18 ghi hai khoá, mã có bốn. AD-49 mục 3 chưa có `tm_unit`. AD-48 Binds và cây thư mục chưa nêu TMX ở `core/tm/tmx.rs`.
+
+**N3. Việc giữ khoá Tác phẩm khi đọc TM: nửa nặng đã hết.** Số R-4 là 200.000 cặp trên bản release, đo 2026-10-06, chưa đo lại.
+
+| Đường | Số R-4 (p50) | Hôm nay, theo đọc mã |
+|---|---|---|
+| Dịch lô 100 câu | 81,9 s | Story 4-15 lắp prompt ngoài khoá, chỉ giữ khoá lúc đọc |
+| Dịch một câu, Xem prompt | 0,6 s | Vẫn đọc và chấm trọn TM dưới khoá mỗi lần bấm |
+| Concordance, Quản lý TM | 0,16 s | Không đổi, chỉ giữ khoá lúc đọc |
+| Đọc Keychain dưới khoá | không đo | ✅ Đã sửa ở `7736c5e0` (Story 6-28); mục nợ đã đóng 2026-12-23 |
+
+**N4. Một hàng TM mang xuất xứ lạ vẫn làm hỏng khớp mờ, Concordance, Quản lý TM và xuất TMX** (`core/tm/mod.rs:207`, `:745`). Chỉ đường nạp Chương biết lùi. Mục nợ của nó cũng mất trong `eea8d3af`. Mã hiện tại chỉ ghi giá trị hợp lệ, nên ca này cần dữ liệu hỏng hoặc kho từ bản mới hơn.
+
+### Nghiệm thu hành vi
+
+| Đã chạy | Kết quả |
+|---|---|
+| `tm_boundary`, `tm_contract`, `tm_policy_contract`, `tm_wire`, `tmx_contract` | 242/242 xanh, 2 ca bỏ qua |
+| 13 tệp vitest `tm*` | 246/246 xanh |
+| `check:debt-owner` | Xanh |
+
+Khác lần trước, `e2e/` nay có ca chạm TM: `story-12-14-tm-only-mine` (công tắc chỉ dùng cặp của tôi, danh sách Quản lý TM, Concordance qua IPC), `story-12-9-strip-row-track` và `story-13-6-ra-be-mat-workspace` (vị trí dải). Chưa ca nào đi qua điền sẵn khi mở Chương hay xuất/nhập TMX. Lượt này không mở app, không chạy e2e và không chạy trọn bộ test.
+
+### Cải thiện môi trường
+
+Ice đồng ý và đã áp dụng mục 2 đến 5 ngày 2026-12-23; mục 6 còn mở.
+
+| # | Việc | Nơi sửa | Nguồn |
+|---|---|---|---|
+| 1 | ✅ Không cần khôi phục mục nợ: Ice xác nhận đã dùng thật 2026-12-23 | không | N1, R-11 |
+| 2 | ✅ Đóng mục Keychain bằng dòng `→ ✅` trỏ `7736c5e0` | `deferred-work.md` | N3 |
+| 3 | ✅ Thêm luật: lệnh Rust mới và wrapper `invoke` của nó nằm cùng một pha | `AGENTS.md` §Policy, dòng chia pha | R-13 |
+| 4 | ✅ Bỏ "(machine-read by `git_evidence.py`)": script không còn trong skill retro đang cài | `AGENTS.md` §Conventions | R-14 |
+| 5 | ✅ Ca test đòi mọi lớp phủ `aria-modal` có mặt trong `keymapIsBlocked`, trừ miễn trừ có tên; gỡ `tmImportOverlayIsOpen` thì ca đỏ đúng chỗ. Ca này lộ ba lớp phủ không chặn phím mà không có quyết định nào ghi lại: danh sách dấu và mục lục ở Chế độ đọc, ngăn kéo Tra cứu. Ice chốt 2026-12-24 chặn cả ba; ngăn kéo vẫn cho chạy `lookup.*` và `tm.concordance` vì hai nhóm đó tác động lên chính panel nó chứa | `tests/frontend/keymapBlockedModals.test.ts`, `src/keymapBlocked.ts` | Nợ 7-9 và 7-10 đã bị xoá |
+| 6 | Winston hoà giải bốn chỗ ở N2 | spine | R-7 |
+
+### Việc mã tuỳ chọn, giao `bmad-agent-dev`
+
+- Dịch một câu và Xem prompt: chấm TM sau khi nhả khoá, theo khuôn của khớp mờ (N3).
+- Hàng TM mang xuất xứ lạ: bỏ qua hàng đó và báo, thay vì hỏng cả lượt đọc (N4).
+
+### Phán quyết
+
+**`accepted-with-open-items`**, Ice xác nhận lượt dùng thật ngày 2026-12-23. Tiêu chí: đã khai (`Done when`).
+
+| `Done when` | Kết quả |
+|---|---|
+| 1. Xác nhận tự ghi cặp vào TM | Đạt ở tầng test |
+| 2. Điền sẵn chưa xác nhận, khớp mờ kèm diff, Concordance | Đạt ở tầng test |
+| 3. Xuất xứ và ưu tiên cặp của chính người dùng | Đạt ở tầng test |
+| 4. Quản lý TM và TMX hoạt động trên dữ liệu thật | Đạt theo xác nhận của Ice 2026-12-23; agent không tự kiểm trong app |
+| 5. Nửa TM của FR44, FR70, FR129 | Đạt theo ticket 7.1 và 7.11 |
+
+Cả ba điều kiện lật của 2026-10-05 (R-1, R-2, R-11) đã xong. Việc còn mở: R-7, nửa sau của R-13, và hai việc mã tuỳ chọn ở trên.

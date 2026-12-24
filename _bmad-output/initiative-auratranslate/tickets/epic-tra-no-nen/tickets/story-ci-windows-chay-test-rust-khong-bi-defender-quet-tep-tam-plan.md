@@ -3,7 +3,7 @@ title: 'CI Windows chạy test Rust không bị Defender quét tệp tạm'
 type: chore
 ticket: '10'
 created: '2026-12-08'
-status: built
+status: done
 baseline_revision: '47e3962ad483729f6d79127ee8631c0774e719be'
 route: oneshot
 route_source: auto

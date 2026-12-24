@@ -3,7 +3,7 @@ title: 'Story 10.12 — Bấm Cập nhật ngay trong app'
 type: 'feature'
 ticket: '12'
 created: '2026-12-07'
-status: 'built'
+status: done
 baseline_revision: '25c1ca419a4c960f6bf43e2a6b6eb41858bc5184'
 route: 'full'
 route_source: 'auto'

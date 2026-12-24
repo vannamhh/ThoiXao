@@ -3,7 +3,7 @@ title: 'Story 6.23 — Màn xem trước nhập: chân dính có nút Nhập, c�
 type: 'feature'
 ticket: 23
 created: '2026-11-02'
-status: 'built'
+status: done
 baseline_revision: 'b3ab13b1461b11c97491874b1c1ced99509f9a18'
 route: 'full'
 route_source: 'auto'

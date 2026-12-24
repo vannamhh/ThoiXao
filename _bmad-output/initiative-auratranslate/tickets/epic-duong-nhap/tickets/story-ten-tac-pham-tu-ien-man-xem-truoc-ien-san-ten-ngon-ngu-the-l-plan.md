@@ -3,7 +3,7 @@ title: 'Story 6.26: Tên Tác phẩm tự điền, màn xem trước điền s�
 type: 'feature'
 ticket: '26'
 created: '2026-11-15'
-status: 'built'
+status: done
 baseline_revision: '5741625933558137430f24834e7d97b96316ed56'
 route: 'full'
 route_source: 'auto'

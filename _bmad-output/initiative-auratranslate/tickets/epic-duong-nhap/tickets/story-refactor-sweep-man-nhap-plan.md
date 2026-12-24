@@ -3,7 +3,7 @@ title: 'Story 6.30: Refactor sweep (màn nhập)'
 type: 'refactor'
 ticket: '30'
 created: '2026-11-16'
-status: 'built'
+status: done
 baseline_revision: '33746ecc2a9ff2c8278f2056ead1ec00dd7e5b20'
 route: 'full'
 route_source: 'auto'

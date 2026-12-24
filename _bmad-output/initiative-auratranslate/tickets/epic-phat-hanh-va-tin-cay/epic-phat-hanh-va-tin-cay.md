@@ -6,6 +6,7 @@ covers: [FR105, FR106, FR107, FR108, FR109, FR110, FR111, FR112]
 after: []
 assignee: ""
 risk: low
+status: done
 ---
 
 # Phát hành & tin cậy — vượt rào cản không ký số
@@ -56,3 +57,4 @@ Phát hành, giấy phép, Attribution và nghiệm thu cuối. Không thêm nă
 - Decision: 2026-12-07, Ice — không mở Sally trước khi cắt 10.12; mockup mục Cập nhật lệch FR111 mới, người dựng giữ khung của 12.18 (Notes của 10.12).
 - Decision: 2026-12-07, Ice — ca nâng thật từ bản có nút lên bản kế tiếp là mục nợ `Chủ: Epic 10`, kiểm ở lần phát hành sau; epic chưa đóng trước lượt đó.
 - Waits on Epic 12 because: 10.6 chụp và 10.9 đo giao diện cuối (12.22); 10.7 điền nội dung vào khung mục Cập nhật mà 12.18 dựng (correct-course `change-hoan-thien-giao-dien-theo-mockup`, đề xuất 7, 2026-10-13).
+- Decision: 2026-12-24, Ice — xác nhận đã dùng thật trong app, ký done các story còn ở built (10.1–10.5, 10.8, 10.10–10.12) và đóng epic theo phán quyết accepted-with-open-items.

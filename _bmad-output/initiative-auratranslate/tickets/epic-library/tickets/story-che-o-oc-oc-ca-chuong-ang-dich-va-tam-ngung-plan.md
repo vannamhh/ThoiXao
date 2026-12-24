@@ -3,7 +3,7 @@ title: 'Chế độ đọc đọc cả Chương đang dịch và tạm ngưng'
 type: 'feature'
 ticket: '19'
 created: '2026-11-13'
-status: 'built'
+status: done
 baseline_revision: '0f2d173b36e3886227a03e7f7a7e4bb70c2883af'
 route: 'full'
 route_source: 'auto'

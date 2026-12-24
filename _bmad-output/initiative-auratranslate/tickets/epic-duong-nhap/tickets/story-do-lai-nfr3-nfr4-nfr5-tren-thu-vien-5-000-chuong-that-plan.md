@@ -3,7 +3,7 @@ title: 'Story 6.18 — Re-measure NFR3, NFR4, NFR5 on a 5,000-Chapter library bu
 type: 'chore'
 ticket: 18
 created: '2026-09-14'
-status: in-progress
+status: dropped
 route: 'dispatch' # oneshot | dispatch
 baseline_revision: '7863afbd7ea9a23c3db77b8cf0f1959172eb880e'
 review_loop_iteration: 0

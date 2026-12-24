@@ -5,7 +5,7 @@ parent: initiative-auratranslate
 covers: [FR44, FR56, FR57, FR58, FR59, FR60, FR61, FR62, FR63, FR64, FR70, FR118, FR129]
 after: []
 assignee: ""
-status: in-progress
+status: done
 risk: low
 ---
 
@@ -59,3 +59,4 @@ Translation Memory và phần TM của Smart RAG. Không phải đường nhập
 - Parked: FR44 và FR129 chia nghiệm thu với epic Đường nhập (Story 6.13 nghiệm thu phần cấu trúc, phần TM đóng ở Story 7.1); FR70 chia với epic AI mở.
 - Decision: Epic 7 chạy sau epic Trả nợ nền (thứ tự thực thi do Ice chốt 2026-10-06).
 - Retrospective: epic-translation-memory-retrospective.md
+- Decision: 2026-12-24, Ice — đóng epic theo phán quyết accepted-with-open-items (2026-12-23), 18/18 ticket done. Việc còn mở nằm ở retrospective và các dòng `Action item:` của `initiative-auratranslate.md`.

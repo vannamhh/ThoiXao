@@ -44,6 +44,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-7-retro-r-4-measure-openworkstate-hold.md`
   summary: The OS keychain read (`keychain::read()`) happens inside `prepare_translate_call` and `prepare_batch_call` while `OpenWorkState` is held, so a slow or prompting keychain stalls a flush or confirm; it is not timed and has no number.
   evidence: Ice chose not to time it (Q2=A, 2026-10-05): under `nfr-bench` `keychain::read()` returns a dummy key, so the R-4 numbers exclude it. Fix shape if wanted: read the key before taking the guard. Chủ: Epic 7.
+  → ✅ ĐÃ ĐÓNG 2026-12-23 (Story 6-28, `7736c5e0`): khoá API được đọc khi không giữ khoá Tác phẩm.
 
 ## Deferred from: rà các plan in-progress (2026-10-07)
 
@@ -59,6 +60,7 @@
 - **Bấm vùng không nhận tiêu điểm của thanh tiêu đề khi Attribution mở làm tiêu điểm rơi về `body`, Esc và Tab không còn tới `.attr-screen`** (Story 12-21, triage hàng 29).
   summary: Đã có từ trước với lề scrim cũ ngoài `.attr-panel`; thanh tiêu đề còn sống nên vùng rộng hơn. Sửa cần một đường Esc cấp ứng dụng đi qua `isBlocked` (`src/main.ts`).
   Chủ: Epic 12.
+  → KHÔNG LÀM 2026-12-24 (retro Epic 12, Ice quyết).
 
 ## Deferred from: code review of story-luoi-doi-chieu-chia-khoi-200-hang-plan (2026-10-24)
 

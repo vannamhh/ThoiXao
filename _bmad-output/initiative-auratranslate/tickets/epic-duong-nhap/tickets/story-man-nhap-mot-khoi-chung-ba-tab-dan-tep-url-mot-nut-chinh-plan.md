@@ -3,7 +3,7 @@ title: 'Story 6.25: Màn nhập một khối chung, ba tab Dán · Tệp · URL,
 type: 'feature'
 ticket: '25'
 created: '2026-11-15'
-status: 'built'
+status: done
 baseline_revision: '853229b3688ee13c66dc86efbd78f8de3728906d'
 route: 'full'
 route_source: 'auto'

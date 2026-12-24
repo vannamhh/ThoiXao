@@ -6,7 +6,7 @@ covers: ["FR1", "FR2", "FR3", "FR4", "FR5", "FR6", "FR7", "FR8", "FR9", "FR10", 
 after: []
 assignee: ""
 risk: low
-status: in-progress
+status: done
 ---
 
 # Library — kho tác phẩm, tìm kiếm, và đọc lại thành quả
@@ -66,3 +66,4 @@ Epic theo năng lực người dùng thấy được. Phần nghiệm thu chia �
 - Decision: 2026-10-28, Ice — FR9 theo phương án B của AD-61: bỏ nút chọn chế độ dấu, cách gõ quyết chế độ (entry 20, rủi ro `medium`); phương án A (luôn khoan dung) bị bác.
 - Assumption: điền sẵn TM khớp 100% (FR58) không tính là lần ghi bản dịch đầu tiên — nó chạy ngay khi mở Chương (`commands/segment/chapter_read.rs`), tính nó thì mở Chương là đổi trạng thái. 🔵 2026-10-28, Ice: xác nhận câu thì tính, kể cả câu có chữ do TM điền sẵn (PRD FR5).
 - Source conflict: `ux-auratranslate/EXPERIENCE.md` KF-2 bước 7 ghi "Hết Chương, trạng thái Chương tự chuyển Đã xong", trái PRD FR5/FR6 và quyết định 2026-10-27; đoạn §Phạm vi và thao tác — FR119, FR120 còn ghi chỉ đọc Chương Đã xong. Sửa qua `bmad-ux` (Sally); entry 18 và 19 theo PRD.
+- Decision: 2026-12-24, Ice — xác nhận đã dùng thật trong app, ký done các story còn ở built (5.18, 5.19) và đóng epic theo phán quyết accepted-with-open-items.

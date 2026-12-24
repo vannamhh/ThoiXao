@@ -3,7 +3,7 @@ title: 'Đặt trạng thái Chương ngay trong Workspace'
 type: 'feature'
 ticket: '18'
 created: '2026-10-27'
-status: 'built'
+status: done
 review: 'quick'
 review_source: 'pinned'
 lenses_ran: ['quick']

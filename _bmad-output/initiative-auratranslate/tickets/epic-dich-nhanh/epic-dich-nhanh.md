@@ -8,6 +8,7 @@ companions: [_bmad-output/initiative-auratranslate/architecture-auratranslate/ar
 after: []
 refined: true
 risk: high
+status: done
 ---
 
 # Dịch nhanh — hiểu câu nguồn bằng mô hình rẻ, không chạm văn bản
@@ -78,3 +79,4 @@ Người dịch đọc hiểu được câu nguồn ở hai màn quyết định
 - Decision: 2026-11-01, Ice chọn một epic mới thay vì gộp vào Epic 4: một năng lực giao trọn, và Epic 4 đã xong hết story, gộp sẽ thành 22 story.
 - Decision: 2026-11-01, Ice — mở Cài đặt không huỷ lượt đang chạy, chỉ tắt `Tự dịch` mới huỷ. Nếu Story 15.1 đo thấy mở Cài đặt làm đóng lớp phủ thì AD-64 mục 8 vẫn thắng: đóng lớp phủ là huỷ.
 - Open question: `QUICK_BATCH_MAX_BLOCKS`, `QUICK_BATCH_MAX_CHARS` (Story 15.3) và thời gian chờ của tự chạy (Story 15.5) chưa có số đo; story đo trên trang thật rồi mới chốt (AD-64 §Chưa chốt).
+- Decision: 2026-12-24, Ice — xác nhận đã dùng thật trong app, ký done các story còn ở built (15.8, 15.9) và đóng epic theo phán quyết accepted-with-open-items.

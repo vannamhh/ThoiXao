@@ -3,7 +3,7 @@ title: 'Story 4.16 — Mọi lượt dịch mang ba câu đứng trước làm n
 type: 'feature'
 ticket: 16
 created: '2026-11-03'
-status: 'built'
+status: done
 baseline_revision: '4d0973350e74b6257f315498e546c758cdd11254'
 route: 'full'
 route_source: 'auto'

@@ -6,7 +6,7 @@ covers: ["FR13", "FR14", "FR42", "FR43", "FR44", "FR45", "FR115", "FR116", "FR12
 after: []
 assignee: ""
 risk: low
-status: in-progress
+status: done
 ---
 
 # Đường nhập — mọi nguồn văn bản vào được, và không hỏng im lặng
@@ -68,3 +68,5 @@ Epic theo năng lực người dùng thấy được. Phần nghiệm thu chia �
 - Decision: 2026-11-15 — Story dọn mã 30 chỉ dọn mã của 25 đến 29, không chờ 23 và 16c.
 - Decision: 2026-11-15 — 26 áp cho cả màn xem trước song ngữ: Tên, Ngôn ngữ nguồn, Thể loại sửa được ở cả hai màn.
 - Decision: 2026-11-15 — Winston trả lời câu hỏi chặn 6.29: dò `.docx` song ngữ nằm trong bước đầu vào của AD-39, không cần AD mới; Rule AD-39 sửa tại chỗ, Ice ký. 6.29 gỡ chặn.
+- Dropped: 2026-12-24, Story 6.18 — đã gộp vào Story 10.9 (done), nơi giữ AC của nó (Ice đồng ý).
+- Decision: 2026-12-24, Ice — xác nhận đã dùng thật trong app, ký done các story còn ở built (6.16c, 6.23, 6.25–6.30) và đóng epic theo phán quyết accepted-with-open-items.

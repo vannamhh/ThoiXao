@@ -6,7 +6,7 @@ covers: ["FR46", "FR47", "FR48", "FR49", "FR50", "FR51", "FR52", "FR53", "FR55",
 after: []
 assignee: ""
 risk: low
-status: in-progress
+status: done
 ---
 
 # Glossary — chốt thuật ngữ một lần, dùng mãi
@@ -53,3 +53,4 @@ Epic theo năng lực người dùng thấy được. Phần nghiệm thu chia �
 ## Notes
 
 - Retrospective: `epic-glossary-retrospective.md` (verdict ở frontmatter của tệp đó).
+- Decision: 2026-12-23, Ice — ký phán quyết accepted-with-open-items và đóng epic. Việc còn lại nằm ở retrospective §9.5 và các dòng `Action item:` của `initiative-auratranslate.md`.

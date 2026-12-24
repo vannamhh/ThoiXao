@@ -1,10 +1,12 @@
 ---
 epic: epic-ai-mo-va-smart-rag-injector
 date: 2026-09-23
-verdict: rejected
+verdict: accepted-with-open-items
 criteria: profiled
 headless: false
 ---
+
+🔵 **Phán quyết của người (Ice, 2026-12-24): accepted-with-open-items**, thay phán quyết `rejected` ngày 2026-09-23 ghi trong phần dưới. Ice xác nhận đã dùng thật trong app; mọi story của epic đã `done`. Các tiêu chí không được đo lại trong lượt này.
 
 # Retro Epic 4 — Dịch có AI hỗ trợ
 

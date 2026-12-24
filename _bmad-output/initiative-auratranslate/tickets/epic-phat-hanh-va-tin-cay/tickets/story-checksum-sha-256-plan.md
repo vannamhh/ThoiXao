@@ -3,7 +3,7 @@ title: 'Checksum SHA-256'
 type: 'feature'
 ticket: '3'
 created: '2026-10-12'
-status: 'built'
+status: done
 baseline_revision: 'e7e88bb2e882c9b07c9192497a64c68d66dcfc79'
 route: 'full'
 route_source: 'auto'

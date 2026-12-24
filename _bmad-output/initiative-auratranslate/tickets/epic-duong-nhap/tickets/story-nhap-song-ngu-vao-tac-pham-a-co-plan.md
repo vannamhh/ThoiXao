@@ -3,7 +3,7 @@ title: 'Story 6.28: Nhập song ngữ vào Tác phẩm đã có'
 type: 'feature'
 ticket: '28'
 created: '2026-11-15'
-status: 'built'
+status: done
 baseline_revision: '8094be23d297e58581bb3761f18e7e02104a73f0'
 route: 'full'
 route_source: 'auto'

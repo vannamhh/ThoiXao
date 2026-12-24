@@ -1,10 +1,12 @@
 ---
 epic: epic-library
 date: 2026-09-03
-verdict: rejected
+verdict: accepted-with-open-items
 criteria: declared
 headless: false
 ---
+
+🔵 **Phán quyết của người (Ice, 2026-12-24): accepted-with-open-items**, thay phán quyết `rejected` ngày 2026-09-03 ghi trong phần dưới. Ice xác nhận đã dùng thật trong app; mọi story của epic đã `done`. Các tiêu chí không được đo lại trong lượt này.
 
 # Retrospective — Epic 5: Library (kho tác phẩm, tìm kiếm, và đọc lại thành quả)
 

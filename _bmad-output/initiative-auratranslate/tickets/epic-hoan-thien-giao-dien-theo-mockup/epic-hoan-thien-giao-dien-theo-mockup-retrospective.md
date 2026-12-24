@@ -1,12 +1,14 @@
 ---
 epic: epic-hoan-thien-giao-dien-theo-mockup
-date: 2026-10-19
-verdict: rejected
+date: 2026-12-24
+verdict: accepted-with-open-items
 criteria: declared
 headless: false
 ---
 
 # Retrospective — Epic 12: Hoàn thiện giao diện theo mockup
+
+🔵 **Đối chiếu lại 2026-12-24 ở §Lượt 2 cuối tệp.** Phần trên đó là bản ghi 2026-10-19 cho 12.1–12.22; chỗ nào hai bên khác nhau thì §Lượt 2 đúng.
 
 ## Epic summary
 
@@ -160,3 +162,56 @@ Chưa có quyết định của người. Ice có thể ghi đè phán quyết; 
 - Review Mode có cần nút nhìn thấy để Done when 1 đạt không?
 - Sau khi push, CI phần Windows và nightly e2e có xanh trên `e93c5ff` không? Retro này chưa trả lời được.
 - R2, R3 và R4 mới ở mức "có khả năng"; chưa ai tái hiện trên app thật.
+
+---
+
+## Lượt 2 — 2026-12-24
+
+### Epic summary
+
+- 34/34 ticket `done`, `pending_tickets` rỗng, không row nào ở `built`. Lượt này đọc 12 ticket thêm sau lượt 1: 12.23–12.34 (2026-10-25 → 2026-10-29).
+- Nguồn đã đọc: 12 plan (Implementation Notes, Review Triage Log), commit từ 2026-10-19, `deferred-work.md` hiện tại và bản trước lượt lược 2026-12-08, `gh run list`, cổng và luật trong repo.
+- Không có session log: log trên máy bắt đầu từ 2026-11-10, sau khi 12.34 xong. Không review mã, không chạy app.
+- CI bấm tay `48473275541` (2026-12-10, `779e9242`) xanh cả ba job: `check` macOS, `check` Windows, `e2e` macOS 97/97 spec. Lượt 1 chưa có bằng chứng này.
+
+### Việc của lượt 1 nay ra sao
+
+| Mục lượt 1 | Nay |
+|---|---|
+| 1 push và đọc CI · 2 (R1) · 12 (R5) | Xong: `fa44774`, `5e7d249`, `1fc0a10` |
+| S1 Review Mode không có nút | Xong: `src/App.vue:289` gọi `dispatch('review.open')` |
+| S5 màn gộp hứa "không mất gì" | Xong: `library.chapter_merge.work_kept` nay nói rõ thứ bị xoá |
+| 4 `is_omitted` | Xong 2026-12-09 (sổ nợ) |
+| 7 lượt dùng thật, 20 mục | Không đóng từng mục. Ice lược sổ nợ ngày 2026-12-08 (`eea8d3af`): 51 mục mở `Chủ: Epic 12` còn 3 (đếm bằng script theo `Chủ:` cuối) |
+| 3 hàm `reset*` mồ côi (A-D3) | Còn: sáu hàm vẫn chỉ có mặt trong tệp khai báo, gồm `resetToolsMenu` |
+| 4 `toLocaleString` (A-C1) | Còn, thêm hai chỗ ở `settingsQuickDataState.ts` |
+| 9 spine: `glossary.entry_missing`, `export_annotated` (S2) | Còn: spine không có chữ nào |
+| 10 `src/commands/index.ts` (A-S1) | Lớn thêm: 5.465 → 6.508 dòng |
+
+### Environment improvements
+
+Ice duyệt 2026-12-24. Cả bảy mục **đã sửa**.
+
+1. **`check:lint` không bắt tên chưa khai và hàm khai trùng trong `e2e/`.** Spec 12-5 gọi `openChip` mà không import (`03e3d8c0`, sửa ở `56426f57`); spec 12-34 khai `seedWork` hai lần nên không nạp được (review 12.34, high). Bật `no-undef` và `no-redeclare` cho `e2e/**/*.mjs`. Đã thử: đỏ đúng dòng 167 của bản `03e3d8c0`, trong khi cấu hình hiện tại thoát 0; cây hiện tại có 0 tên thiếu thật.
+2. **e2e không chạy được khi `tauri dev` đang mở.** Bảy plan (12.26–12.30, 12.33, 12.34) ghi "chưa chạy: cổng 1420 bận" ở ít nhất một spec. Cho e2e một cổng Vite riêng (1421) qua `TAURI_CONFIG`, biến mà `tauri-build` 2.6.3 và `tauri-codegen` 2.6.3 đều đọc. Đã kiểm: spec `titlebar-tools` xanh 9/9 trong khi một máy chủ giả giữ cổng 1420.
+3. **Spec e2e chưa từng xanh vẫn được tính là bằng chứng.** Xảy ra hai lần: bốn spec 12-x ở `eb97bbf5`, rồi 13 ca đỏ ở `c5d38600`, trong đó 12-34 đỏ từ lúc viết. Thêm một dòng vào `e2e/AGENTS.md`.
+4. **Đổi nhãn, class hoặc tham số IPC mà không sửa spec e2e.** `c5d38600` (sáu spec), `bfd6603d`, `c758517d`, `0695bb82`. Nới dòng 3 của `REVIEW.md` sang `e2e/specs`.
+5. **Xoá CSS để lại selector treo.** 12.26 (`.ai-panel-head` nuốt `.ai-surface`) và 12.27 (`.gm-seg-opt,` nhập vào `.gm-pills`); cổng và test đều xanh. Thêm một dòng vào `REVIEW.md`.
+6. **Nightly đã tắt (`946d7e74`) nhưng mã còn đọc nó.** `scripts/ci-previous-verdict.mjs` in cảnh báo đỏ về run `45528821317` (2026-11-25) ở mọi lượt push. Xoá nửa nightly của script, và chú thích `schedule` đã chết trong `ci.yml`.
+7. **Sàn quần thể làm cổng đỏ khi repo lớn lên.** Luật "trôi dưới 80%" (`scripts/lib/floor-judge.mjs:31`) làm cổng dừng trước khi quét: `321feca0` (`check:panel-refs` không quét gì), `eb0cd832` (Kiểm C không chạy), và `d7fd6ae3`, `83fb0407`, `2247afef`, `d85ac599`, `70f21c30`. Giữ luật, thêm một lệnh tự nâng sàn. Ice chọn lệnh `npm run floors:raise` thay vì hạ nhánh này thành cảnh báo.
+
+### Optional code follow-ups
+
+- `bmad-agent-dev`: gỡ hoặc nối sáu hàm `reset*` mồ côi; tách `registerAll` khỏi `src/commands/index.ts`; năm chỗ `toLocaleString('vi-VN')`.
+- Winston: hai chỗ spine còn thiếu ở S2.
+
+### Verdict
+
+**Phán quyết máy: rejected.** Tiêu chí có khai báo, không ticket nào dở.
+
+- Done when 1: phần lối mở đã đạt. Tiêu điểm trả về nút mở: e2e trên WKWebView thật xanh cho năm lối vào của `titlebar-tools` (2026-12-24); các lối còn lại NOT VERIFIED.
+- Done when 2 và 4: giữ kết luận đạt của lượt 1.
+- Done when 3: có e2e xanh 97/97 và các bản phát hành tới 1.5.5; không ai kiểm từng FR trong app thật.
+- Done when 5: chưa đạt vì lượt dùng thật không có bản ghi từng mục. Mục mở cuối cùng `Chủ: Epic 12` Ice ghi KHÔNG LÀM 2026-12-24: bấm vùng trống của thanh tiêu đề khi Attribution mở thì Esc và Tab mất tác dụng (`deferred-work.md`, Story 12-21, triage hàng 29).
+
+**Phán quyết của người (Ice, 2026-12-24): accepted-with-open-items.** Việc còn mở: lượt dùng thật không có bản ghi từng mục, và các mục ở §Optional code follow-ups.

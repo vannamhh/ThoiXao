@@ -3,7 +3,7 @@ title: 'Story 6.16c — Nhập song ngữ từ bảng .docx'
 type: 'feature'
 ticket: '16c'
 created: '2026-10-10'
-status: 'built'
+status: done
 baseline_revision: '3f7894ef97166c6e04caf14bb6f6976f40afa99a'
 route: 'full'
 route_source: 'auto'

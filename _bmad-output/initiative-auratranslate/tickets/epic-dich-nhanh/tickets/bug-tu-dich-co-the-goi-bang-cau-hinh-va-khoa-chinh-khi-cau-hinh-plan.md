@@ -3,7 +3,7 @@ title: 'Tự dịch có thể gọi bằng cấu hình và khoá chính khi cấ
 type: 'bugfix'
 ticket: '9'
 created: '2026-11-12'
-status: 'built'
+status: done
 baseline_revision: '5181bd5d20630e274c01b33909ad8f758441b911'
 route: 'full'
 route_source: 'auto'

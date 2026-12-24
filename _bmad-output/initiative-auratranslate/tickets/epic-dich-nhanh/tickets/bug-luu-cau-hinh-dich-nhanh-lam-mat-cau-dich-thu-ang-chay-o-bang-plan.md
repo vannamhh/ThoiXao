@@ -3,7 +3,7 @@ title: 'Lưu cấu hình dịch nhanh làm mất câu `Dịch thử` đang chạ
 type: 'bugfix'
 ticket: '8'
 created: '2026-11-12'
-status: 'built'
+status: done
 baseline_revision: 'b0a688db8a47a34e079a30a86d9c324c3af87b28'
 route: 'full'
 route_source: 'auto'

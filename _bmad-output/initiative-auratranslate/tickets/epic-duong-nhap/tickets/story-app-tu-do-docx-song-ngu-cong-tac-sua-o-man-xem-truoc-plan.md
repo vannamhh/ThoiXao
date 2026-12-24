@@ -3,7 +3,7 @@ title: 'Story 6.29: App tự dò .docx song ngữ, công tắc sửa ở màn xe
 type: 'feature'
 ticket: '29'
 created: '2026-11-16'
-status: 'built'
+status: done
 baseline_revision: '5fda255c0f7eba7a39769f5b1bf839602e05996e'
 route: 'full'
 route_source: 'auto'

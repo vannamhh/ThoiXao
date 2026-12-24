@@ -3,7 +3,7 @@ title: 'Story 10.2 — Phát hành cho macOS và Windows'
 type: 'feature'
 ticket: "2"
 created: '2026-10-12'
-status: 'built'
+status: done
 baseline_revision: 'bc43b3bec1ba3b308c283c5a989cfcf931cb2e02'
 route: 'full'
 route_source: 'auto'

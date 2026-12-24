@@ -5,7 +5,7 @@ parent: initiative-auratranslate
 covers: [FR47, FR65, FR66, FR67, FR68, FR69, FR70, FR71, FR72, FR73, FR74, FR75, FR76, FR77, FR79]
 after: []
 assignee: ""
-status: in-progress
+status: done
 risk: low
 ---
 
@@ -66,3 +66,4 @@ Phần AI chủ động của người dịch (BYOK). Không phải Proofreader 
 - Decision: 2026-11-03, Ice — FR70 mới (PRD `f2db4006`, AD-65 và AD-66 ở spine `39f2583e`) thành entry 4.16 rồi 4.17. Tracer bullet là 4.16: nó rủi ro nhất vì đường dịch một câu đổi cách đọc kết quả, và chạy qua mọi tầng việc này chạm. Hai entry cùng sửa `core/ai/rag.rs` nên đi một làn, không `after`.
 - Decision: 2026-11-03, Ice — Epic 4 phủ thêm FR47 vì ô ghi chú chỉ đổi để phục vụ prompt (tiền lệ FR70 chia giữa Epic 4 và Epic 7).
 - Decision: 2026-11-03, Ice — không thêm story Refactor sweep: 15 story trước đã đóng và epic đã có retrospective; dọn dẹp của 4.16 và 4.17 nằm trong review của chính mỗi story.
+- Decision: 2026-12-24, Ice — xác nhận đã dùng thật trong app, ký done các story còn ở built (4.16, 4.17) và đóng epic theo phán quyết accepted-with-open-items.
