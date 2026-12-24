@@ -1,6 +1,7 @@
 import { computed, readonly, ref } from 'vue'
 import type { IpcError } from './i18n'
 import { t } from './i18n'
+import { formatNumber } from './i18n/format'
 import {
   bootstrapQuickTranslationPurgeDays,
   KEY_QUICK_TRANSLATION_PURGE_DAYS,
@@ -66,27 +67,22 @@ export const quickDataCanPurgeOlder = computed<boolean>(
 
 export const quickDataCanPurgeAll = computed<boolean>(() => !busy.value && quickDataStoreHasRows.value)
 
-export function formatQuickDataCount(count: number): string {
-  return count.toLocaleString('vi-VN')
-}
-
 export function formatQuickDataBytes(bytes: number): string {
   const kb = 1024
   const mb = kb * 1024
   const gb = mb * 1024
-  const fixed = (n: number): string => n.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
-  if (bytes >= gb) return `${fixed(bytes / gb)} GB`
-  if (bytes >= mb) return `${fixed(bytes / mb)} MB`
-  if (bytes >= kb) return `${fixed(bytes / kb)} KB`
-  return `${fixed(bytes)} B`
+  if (bytes >= gb) return `${formatNumber(bytes / gb, 1)} GB`
+  if (bytes >= mb) return `${formatNumber(bytes / mb, 1)} MB`
+  if (bytes >= kb) return `${formatNumber(bytes / kb, 1)} KB`
+  return `${formatNumber(bytes, 1)} B`
 }
 
 export function quickDataResultText(value: QuickDataResult): string {
   if (value.kind === 'not_shrunk') {
-    return t('settings.data.quick_not_shrunk', { count: formatQuickDataCount(value.deleted) })
+    return t('settings.data.quick_not_shrunk', { count: formatNumber(value.deleted) })
   }
   return t('settings.data.quick_done', {
-    count: formatQuickDataCount(value.deleted),
+    count: formatNumber(value.deleted),
     size: formatQuickDataBytes(value.reclaimed),
   })
 }

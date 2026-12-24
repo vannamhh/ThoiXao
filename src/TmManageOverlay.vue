@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { t, tError } from './i18n'
+import { formatNumber } from './i18n/format'
 import type { IpcError } from './i18n'
 import { dispatch } from './commands'
 import { focusReturnTargetOnOpen } from './commands/focus'
@@ -203,15 +204,11 @@ function tierPillLabel(value: TmManageTierFilter, labelKey: string): string {
           : totals.global + (totals.work ?? 0)
   return count === null || count === undefined
     ? t(labelKey)
-    : t('tm.manage.count_label', { label: t(labelKey), count: formatCount(count) })
+    : t('tm.manage.count_label', { label: t(labelKey), count: formatNumber(count) })
 }
 
 function pillLabel(labelKey: string, count: number): string {
-  return t('tm.manage.count_label', { label: t(labelKey), count: formatCount(count) })
-}
-
-function formatCount(n: number): string {
-  return n.toLocaleString('vi-VN')
+  return t('tm.manage.count_label', { label: t(labelKey), count: formatNumber(count) })
 }
 
 function pairOriginLabel(pairOrigin: TmPairOrigin): string {
@@ -253,19 +250,19 @@ const exportTierCount = computed(() => {
 function exchangeTierLabel(tier: TmManageTier): string {
   const count = exportTierCount.value[tier]
   const label = t(tier === 'global' ? 'tm.fuzzy.tier_global' : 'tm.fuzzy.tier_work')
-  return count === null ? label : t('tm.manage.count_label', { label, count: formatCount(count) })
+  return count === null ? label : t('tm.manage.count_label', { label, count: formatNumber(count) })
 }
 
 const exportButtonLabel = computed(() =>
   tmManageExportCount.value === null
     ? t('tm.exchange.export_tmx')
-    : t('tm.exchange.export_tmx_count', { count: formatCount(tmManageExportCount.value) }),
+    : t('tm.exchange.export_tmx_count', { count: formatNumber(tmManageExportCount.value) }),
 )
 
 const exportMineLabel = computed(() =>
   tmManageExportMineCount.value === null
     ? t('tm.exchange.export_mine_unknown')
-    : t('tm.exchange.export_mine', { count: formatCount(tmManageExportMineCount.value) }),
+    : t('tm.exchange.export_mine', { count: formatNumber(tmManageExportMineCount.value) }),
 )
 
 const policyStateLabel = computed(() =>
@@ -591,7 +588,7 @@ function onKeydown(event: KeyboardEvent): void {
               {{
                 t('tm.manage.health_item', {
                   label: pairOriginLabel(h.translation_origin),
-                  count: formatCount(h.count),
+                  count: formatNumber(h.count),
                   percent: String(healthPercent(h.count)),
                 })
               }}

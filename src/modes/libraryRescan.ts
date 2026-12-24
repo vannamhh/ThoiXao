@@ -49,6 +49,7 @@ import { leaveVanishedWork } from './libraryChapters'
 import { rerunLibrarySearch } from './librarySearch'
 import { openWorkId } from '../openWorkIdentity'
 import type { IpcError } from '../i18n'
+import { formatDateTime } from '../i18n/format'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State module-level — singleton của cả tiến trình, cùng khuôn glossaryManageState.ts. Mỗi
@@ -117,7 +118,7 @@ export const libraryRebuiltAtLabel = computed<string | null>(() => {
   const iso = rebuiltAt.value
   if (iso === null) return null
   const date = new Date(iso)
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString('vi-VN')
+  return Number.isNaN(date.getTime()) ? iso : formatDateTime(date)
 })
 export const libraryRescanBusy: DeepReadonly<Ref<boolean>> = readonly(rescanBusy)
 export const libraryScanHasLoadedState: DeepReadonly<Ref<boolean>> = readonly(libraryScanHasLoaded)

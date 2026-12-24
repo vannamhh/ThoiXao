@@ -4,13 +4,14 @@ Tài nguyên chuỗi giao diện — **không một chuỗi hiển thị nào n�
 
 ---
 
-## Bốn tệp, một hàm
+## Năm tệp
 
 | Tệp | Vai |
 |---|---|
 | `vi.json` | **Nguồn sự thật duy nhất.** Object **PHẲNG**, khoá chấm. v1 chỉ tiếng Việt |
 | `resolve.ts` | `createResolver(catalog)` → `t(key, params?)`. Hàm thuần, **không `import` gì** |
 | `index.ts` | Chỗ **DUY NHẤT** chạm `vi.json`. Export `t`, `tError`, kiểu `IpcError` |
+| `format.ts` | `formatNumber` · `formatDateTime`: chỗ DUY NHẤT gọi `toLocaleString('vi-VN')` |
 | `README.md` | Tệp này |
 
 ```ts

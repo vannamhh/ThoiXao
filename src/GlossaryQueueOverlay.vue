@@ -13,6 +13,7 @@
 // Không chuỗi tiếng Việt nào trong `.vue` (NFR16, AD-21) — mọi văn bản qua `t()`/`tError()`.
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { t, tError } from './i18n'
+import { formatNumber } from './i18n/format'
 import { dispatch } from './commands'
 import { focusReturnTargetOnOpen } from './commands/focus'
 import { useSelectionSurface } from './panels/selectionContract'
@@ -102,7 +103,7 @@ const paceText = computed<string | null>(() => {
   const remaining = queueUnprocessedCount.value
   const minutes = Math.max(1, Math.ceil((pace * remaining) / 60))
   return t('glossary.queue.pace', {
-    pace: pace.toLocaleString('vi-VN', { maximumFractionDigits: 1 }),
+    pace: formatNumber(pace, 1),
     minutes: String(minutes),
   })
 })

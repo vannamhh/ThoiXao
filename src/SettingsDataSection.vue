@@ -3,6 +3,7 @@
 // on commands and state Library mode already has.
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { t, tError } from './i18n'
+import { formatNumber } from './i18n/format'
 import { dispatch } from './commands'
 import {
   currentLibraryRoot,
@@ -14,7 +15,6 @@ import {
 import {
   commitQuickDataDays,
   formatQuickDataBytes,
-  formatQuickDataCount,
   loadQuickDataRow,
   quickDataBusy,
   quickDataCanPurgeAll,
@@ -114,7 +114,7 @@ function onDaysCommit(): void {
       <span v-else class="sd-when" data-settings-quick-data-summary>
         {{
           t('settings.data.quick_summary', {
-            count: formatQuickDataCount(quickDataStats.count),
+            count: formatNumber(quickDataStats.count),
             size: formatQuickDataBytes(quickDataStats.bytes),
           })
         }}
@@ -123,7 +123,7 @@ function onDaysCommit(): void {
     <ul v-if="quickDataStats !== null && quickDataStats.count > 0" class="sd-models" data-settings-quick-data-models>
       <li v-for="row in quickDataStats.by_model" :key="row.model" class="sd-note">
         <!-- aura-allow-text: tên mô hình — DỮ LIỆU — kèm số câu đã định dạng. -->
-        {{ t('settings.data.quick_model_line', { model: row.model, count: formatQuickDataCount(row.count) }) }}
+        {{ t('settings.data.quick_model_line', { model: row.model, count: formatNumber(row.count) }) }}
       </li>
     </ul>
 
@@ -153,7 +153,7 @@ function onDaysCommit(): void {
         {{ tError(quickDataOlderError) }}
       </span>
       <span v-else-if="quickDataOlderCount !== null" class="sd-when" data-settings-quick-data-will-delete>
-        {{ t('settings.data.quick_will_delete', { count: formatQuickDataCount(quickDataOlderCount) }) }}
+        {{ t('settings.data.quick_will_delete', { count: formatNumber(quickDataOlderCount) }) }}
       </span>
       <button
         type="button"
@@ -179,7 +179,7 @@ function onDaysCommit(): void {
           :disabled="!quickDataCanPurgeAll"
           @click="dispatch('settings.quick_data.purge_all_confirm')"
         >
-          {{ t('settings.data.quick_purge_all_confirm', { count: formatQuickDataCount(quickDataStats.count) }) }}
+          {{ t('settings.data.quick_purge_all_confirm', { count: formatNumber(quickDataStats.count) }) }}
         </button>
         <button
           type="button"
