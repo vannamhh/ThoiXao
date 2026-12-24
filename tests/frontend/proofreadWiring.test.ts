@@ -122,7 +122,7 @@ describe('ai.proofread commands', () => {
   })
 
   it('binds Mod+P to the segment, Mod+Shift+P to the Chapter, and no key to the selection', () => {
-    const source = codeLines('src/commands/index.ts').join('\n')
+    const source = codeLines('src/commands/registrations/ai.ts').join('\n')
     expect(source).toMatch(/id: 'ai\.proofread\.run',\s+labelKey: 'command\.ai\.proofread\.run',\s+keys: \['Mod\+P'\]/)
     expect(source).toMatch(/id: 'ai\.proofread\.run_chapter',\s+labelKey: 'command\.ai\.proofread\.run_chapter',\s+keys: \['Mod\+Shift\+P'\]/)
     expect(source).toMatch(/id: 'ai\.proofread\.run_selection',\s+labelKey: 'command\.ai\.proofread\.run_selection',\s+keys: undefined/)

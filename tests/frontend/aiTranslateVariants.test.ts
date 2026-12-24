@@ -477,7 +477,7 @@ describe('Panel dùng literal và `ai.translate.promote` không khai điểm chu
     }
     expect(source).toContain(`@click="dispatch('ai.translate.promote')"`)
 
-    const index = readFileSync(resolve(__dirname, '../../src/commands/index.ts'), 'utf8')
+    const index = readFileSync(resolve(__dirname, '../../src/commands/registrations/ai.ts'), 'utf8')
     const start = index.indexOf(`id: 'ai.translate.promote',`)
     expect(start).toBeGreaterThan(-1)
     const registration = index.slice(start, index.indexOf('  })', start))

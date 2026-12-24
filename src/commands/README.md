@@ -6,24 +6,26 @@ Thư mục này chứa **cả hai nửa của AD-34**: §1 thao tác (`registry.
 
 ---
 
-## Bốn tệp
+## Các tệp
 
 | Tệp | Là gì | `import` được gì |
 |---|---|---|
 | `registry.ts` | Kho command: `register` · `has` · `dispatch` · `list` · `unbound` | **KHÔNG GÌ CẢ** |
 | `focus.ts` | Sổ điểm vào focus + chốt chống rơi về `body` | chỉ `./registry.ts` |
 | `keys.ts` | Hợp âm trung lập nền tảng → `dispatch` | chỉ **kiểu** từ `./registry.ts` |
-| `index.ts` | Chỗ **DUY NHẤT** đăng ký + ba singleton của ứng dụng | chỉ ba tệp trên |
+| `deps.ts` | Kiểu `CommandDeps` (mọi cổng được tiêm) + `portMissing` | **KHÔNG GÌ CẢ** |
+| `registrations/<miền>.ts` | Các lệnh `register()` của một miền, theo hàm `register…(target, deps)` | `../deps.ts` · kiểu từ `../registry.ts` |
+| `index.ts` | Lệnh khung (chế độ, bố cục, tiêu điểm), thứ tự gọi `registrations/` và ba singleton | các tệp trên |
 
 ### Vì sao cột bên phải là một ràng buộc, không phải một sở thích
 
 🔵 **Cập nhật 2026-08-12 (Story 2.3).** Dự án **nay CÓ** bộ chạy test frontend — `vitest` 4.1.10 + `@vue/test-utils` 2.4.11 + `happy-dom` 20.11.2, cây test ở `tests/frontend/**`, `npm run test` là một cổng ở cả ba danh sách. Ice lật vế *"không bộ chạy test frontend"* của NFR15 hôm đó.
 
-🔴 **Nhưng cột bên phải KHÔNG đổi một chữ, và lý do không phải quán tính.** Kiểm C/D/E của `npm run check:commands` `import()` bốn tệp này bằng **Node thuần** để khẳng định **hành vi**, và chúng là cổng **tĩnh trên toàn cây** — một vai mà vitest **không** thay (AC25 của Story 2.3: một mệnh đề, một đường nghiệm thu). Một dòng `import` giá trị từ `vue`, từ `../modes/**` hay từ một tệp `.json` vẫn là ba phép kiểm hành vi chết ngay hôm đó.
+🔴 **Nhưng cột bên phải KHÔNG đổi một chữ, và lý do không phải quán tính.** Kiểm C/D/E của `npm run check:commands` `import()` các tệp này bằng **Node thuần** để khẳng định **hành vi**, và chúng là cổng **tĩnh trên toàn cây** — một vai mà vitest **không** thay (AC25 của Story 2.3: một mệnh đề, một đường nghiệm thu). Một dòng `import` giá trị từ `vue`, từ `../modes/**` hay từ một tệp `.json` vẫn là ba phép kiểm hành vi chết ngay hôm đó.
 
 ⚠️ Và **cửa rà giấy phép của NFR15 vẫn đứng** cho gói thứ tư: luật cũ chưa bao giờ chặn một **năng lực**, nó bắt đi qua một **quy trình** — *"mở tệp giấy phép trong nguồn đã tải, rồi vào bảng Stack, **trước khi** thêm"*. Ba gói trên đã đi qua đúng cửa đó.
 
-Đường không tốn gì — và nó **đã chạy thật trong CI từ Story 1.5** với `src/i18n/resolve.ts`: Node ≥ 22.18 bóc kiểu TypeScript mặc định, nên `scripts/check-commands.mjs` `import()` thẳng bốn tệp này và khẳng định **hành vi**, không chỉ đọc văn bản. Một dòng `import` giá trị từ `vue`, từ `../modes/**` hay từ một tệp `.json` là ba phép kiểm hành vi (C, D, E) chết ngay hôm đó.
+Đường không tốn gì — và nó **đã chạy thật trong CI từ Story 1.5** với `src/i18n/resolve.ts`: Node ≥ 22.18 bóc kiểu TypeScript mặc định, nên `scripts/check-commands.mjs` `import()` thẳng các tệp này và khẳng định **hành vi**, không chỉ đọc văn bản. Một dòng `import` giá trị từ `vue`, từ `../modes/**` hay từ một tệp `.json` là ba phép kiểm hành vi (C, D, E) chết ngay hôm đó.
 
 Điều kiện kèm theo, cú pháp **"erasable-only"**: không `enum` · không `namespace` · không parameter property (`constructor(private x)`). `type` / `interface` / annotation đều được. Ba thứ bị cấm SINH MÃ chứ không chỉ mang chú thích, nên Node từ chối bóc.
 
@@ -49,10 +51,10 @@ Khoá chấm có tiền tố miền: `mode.library` · `focus.next_panel` · `lo
 ## Thêm một command
 
 1. Thêm chuỗi nhãn vào `src/i18n/vi.json` với khoá `command.<id>`.
-2. Đăng ký trong `installCommands()` ở `index.ts` — **chỉ ở đó**:
+2. Khai cổng ở `CommandDeps` (`deps.ts`), rồi đăng ký trong hàm `register…` của miền ở `registrations/<miền>.ts` — **chỉ ở đó**:
 
 ```ts
-registry.register({
+target.register({
   id: 'lookup.search_selection',
   labelKey: 'command.lookup.search_selection',
   keys: ['Mod+L'],          // TRUNG LẬP: `Mod` = ⌘ trên macOS, Ctrl ở nơi khác

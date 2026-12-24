@@ -130,7 +130,7 @@ describe('Story 1.21 · AC2 đường CHUỘT — vòng gán phím trên WKWebVi
     // `grep` trên `src/commands/index.ts`; hợp âm này neo ở ĐÂY, ngoài tầm phép đo đó.
     //
     // 🔴 Ca này chỉ cần MỘT hợp âm còn trống, không cần hợp âm nào cụ thể. Đo 2026-08-28 bằng
-    // `grep -ohE "Mod\+Alt\+[A-Za-z0-9]+" src/commands/index.ts | sort -u`: còn trống
+    // `grep -rohE "Mod\+Alt\+[A-Za-z0-9]+" src/commands | sort -u`: còn trống
     // `A B D E F I N Y Z`. Loại `D` (macOS: ẩn/hiện Dock) và `I` (WebKit: Web Inspector) vì cả
     // hai bị hệ điều hành/engine nuốt trước khi tới webview. Chọn `Y`.
     await browser.keys(['Meta', 'Alt', 'y'])
@@ -149,7 +149,7 @@ describe('Story 1.21 · AC2 đường CHUỘT — vòng gán phím trên WKWebVi
         `ô phím của \`${TARGET_COMMAND}\` KHÔNG đổi sau lượt gán bằng chuột (vẫn "${before}").\n` +
           `Dải cảnh báo của màn hình đang nói: ${JSON.stringify(alerts)}\n` +
           'Nếu ở đó có câu XUNG ĐỘT thì nguyên nhân là hợp âm này đã bị một lệnh khác chiếm — ' +
-          'đo lại bằng `grep -ohE "Mod\\+Alt\\+[A-Za-z0-9]+" src/commands/index.ts | sort -u` rồi ' +
+          'đo lại bằng `grep -rohE "Mod\\+Alt\\+[A-Za-z0-9]+" src/commands | sort -u` rồi ' +
           'chọn một hợp âm còn trống, ĐỪNG sửa sản phẩm.\n' +
           'Nếu dải rỗng thì mới là khuyết tật WKWebView mà `captureShortcut()` ép tiêu điểm để sửa.',
       )

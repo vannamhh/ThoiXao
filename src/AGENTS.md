@@ -23,7 +23,7 @@ The frontend only renders and holds UI state. No business rule in TypeScript (AD
 ## Known pitfalls
 
 - 🔴 A `Ref` does not auto-unwrap inside `<script>`: `if (someRef)` is always true and `vue-tsc` is silent (`check:lint` exists for this).
-- 🔴 Five files must load under plain Node because gates `import()` them: `src/i18n/resolve.ts`, `src/commands/{index,registry,focus}.ts`, `src/layout/writeSchedule.ts`. No value imports from `vue`/`dockview`; no `enum`, `namespace` or parameter properties. `src/layout/dockController.ts` exists for this.
+- 🔴 Five files must load under plain Node because gates `import()` them: `src/i18n/resolve.ts`, `src/commands/{index,registry,focus}.ts`, `src/layout/writeSchedule.ts`; so must everything they import (`src/commands/deps.ts`, `src/commands/registrations/*.ts`). No value imports from `vue`/`dockview`; no `enum`, `namespace` or parameter properties. `src/layout/dockController.ts` exists for this.
 - 🔴 Startup order in `src/main.ts`: `applyTheme()` and `installCommands()` before `mount()`; `loadFonts()` starts before `await loadBootstrapConfig()`.
 - Register commands in `main.ts`, not `App.vue` (HMR re-registers and throws).
 - dockview's `onDidLayoutChange` fires continuously during a drag: every write cadence goes through `src/layout/writeSchedule.ts`.

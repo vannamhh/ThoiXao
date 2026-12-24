@@ -233,7 +233,7 @@ const tsFiles = keep(tsAll)
  * `ceil(0.85 × live)`, qua `judgeFloor`.
  */
 const VUE_FLOOR = 67
-const TS_FLOOR = 161
+const TS_FLOOR = 173
 
 /**
  * SÀN NỘI DUNG — bộ đăng ký command. Một bộ đăng ký rỗng làm Kiểm B, D và E xanh mà
@@ -501,7 +501,7 @@ for (const { p, a } of clickAttrs) {
   fail(`${at(p, a.index)} — \`${a.name}\` không phải một lời gọi \`dispatch('<id>')\``)
   detail(`… ${excerpt(p.text, a.index)} …`)
   detail('AD-34 §1: handler chuột chỉ được `dispatch` một command ĐÃ ĐĂNG KÝ, không tự cài')
-  detail('đặt thao tác tại chỗ. Đăng ký thao tác ở `src/commands/index.ts` rồi gọi id của nó.')
+  detail('đặt thao tác tại chỗ. Đăng ký thao tác ở `src/commands/registrations/` rồi gọi id của nó.')
   aBad += 1
 }
 // 🔴 SÀN NỘI DUNG. `aBad === 0` trên một danh sách RỖNG là một lượt "đạt" không kiểm gì
