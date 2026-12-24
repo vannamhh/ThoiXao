@@ -9,7 +9,7 @@ paradigm: 'Hexagonal liều thấp (ports & adapters) trong Rust core, webview m
 scope: 'Toàn bộ AuraTranslate v1 — mười nhóm năng lực C1–C10, 131 FR, 19 NFR'
 status: final
 created: '2026-08-02'
-updated: '2026-12-07'
+updated: '2026-12-24'
 binds: [C1, C2, C3, C4, C5, C6, C7, C8, C9, C10]
 sources:
   - '_bmad-output/initiative-auratranslate/prd-auratranslate/prd-auratranslate.md'
@@ -503,6 +503,13 @@ graph TD
   Nhận dạng bằng **hình dạng**, không bằng metadata hay tên file: file do người khác tạo không mang dấu của ta, và tên file thì ai cũng đổi được.
 
   **Ca sót lại, chấp nhận có ý thức:** Chương ngắn chỉ có **một đoạn** nhưng nhiều câu — hai hình dạng không phân biệt được. Hẹp hơn hẳn ca gốc và hậu quả nhẹ vì đúng là một đoạn thật.
+
+  🔵 2026-12-24: đường nhập bản reviewer có thêm một phép từ chối, đứng trước phép kiểm hình dạng (FR152, Story 12.17, Ice chọn 2026-10-16).
+  - **Vì sao:** số câu `[n]` và dòng *câu chưa xác nhận* ghép thẳng vào chữ trong ô. Bảng vẫn đúng hình dạng hai cột nên phép kiểm hình dạng cho qua: cột trái không còn khớp nguyên văn, và chữ ghép ở cột phải bị đọc như chữ của bản dịch, không báo lỗi.
+  - **Bên xuất:** bật số câu hoặc dấu chưa xác nhận thì tệp mang dấu máy đọc được: thuộc tính tuỳ chỉnh `aura.export_annotated` = `1` trong `.docx`, dòng đầu `<!-- aura:export-annotated -->` trong `.md`. Chỉ kèm phụ lục thuật ngữ thì không ghi dấu, và tệp vẫn nhập lại được. `.txt` không có đường nhập lại nên không mang dấu. Tuỳ chọn xuất nào về sau chèn chữ vào ô nguyên văn hay ô bản dịch của bản nhập lại được cũng phải bật dấu này.
+  - **Bên nhập:** gặp dấu ⇒ `export.annotated_copy_not_reimportable`, trước alignment, không ghi gì. Không đoán từ tiền tố `[n]` trong chữ.
+  - **Quan hệ với luật hình dạng:** dấu chỉ dùng để từ chối. Tệp không có dấu không được coi là an toàn, vẫn qua phép kiểm hình dạng như cũ; câu *"không bằng metadata"* ở trên giữ nguyên cho việc nhận ra bản một khối.
+  - **Ca sót lại:** chép nội dung sang tệp mới, hoặc lưu bằng trình soạn không giữ thuộc tính tuỳ chỉnh, làm mất dấu. Chưa đo Word và LibreOffice có giữ thuộc tính đó khi lưu hay không.
 
 ### AD-39 — Đường nhập là một pipeline có thứ tự cố định, dùng chung cho mọi nguồn
 
@@ -1064,9 +1071,11 @@ graph TD
 
      Một `UPDATE translation = NULL` không kèm cột mới vẫn bị chặn như hôm nay. Với trigger tự xoá, ABORT chỉ còn bắn ở lỗi lập trình, nên nó ra lỗi kho thô, không ánh xạ sang lỗi có kiểu.
   5. **Lệnh gỡ chốt.** `glossary_unconfirm_translation(tier, id, expected_translation, expected_pending_confirmed_at)`, cả hai giá trị mong đợi là chuỗi bắt buộc, không `Option`; lượt chốt trả `pending_confirmed_at` nó vừa ghi để webview gửi lại. Cùng tầng mã và cùng phép chọn kho theo tầng với lệnh chốt; tầng Work đọc kho từ `OpenWorkState`. Trong một giao dịch, lỗi có kiểu theo thứ tự, lỗi nào cũng không ghi gì:
-     - không có hàng ⇒ `glossary.not_found`;
+     - không có hàng ⇒ `glossary.entry_missing`;
      - `translation` khác `expected_translation` (so bằng byte) ⇒ `glossary.translation_changed`;
      - `pending_confirmed_at` khác `expected_pending_confirmed_at`, kể cả `NULL` ⇒ `glossary.not_unconfirmable`.
+
+     🔵 2026-12-24: ca không có hàng trước đây ghi `glossary.not_found`. Story 12.20 dùng lại `glossary.entry_missing`, mã mà lệnh xoá và lệnh đẩy lên Global đã trả cho cùng ca này (Ice chọn); không có mã `glossary.not_found`.
 
      Thành công ⇒ `SET translation = NULL, pending_confirmed_at = NULL`, không chạm cột nào khác. Truy vấn chèn của AD-36 đọc sống nên mục rời prompt từ lượt lắp kế tiếp; dấu thuật ngữ trên trình soạn làm mới bằng đúng đường làm mới sau lượt chốt.
   6. **Lối vào và vòng đời của nút.** Lối vào duy nhất là nút trên thông báo *Đã chốt* của dải. Nút chết khi dải chuyển sang mục khác hay đóng, khi đổi Chương hay Tác phẩm, và sau bất kỳ lượt ghi Glossary nào khác. Rust không đặt cửa sổ thời gian: điều kiện cho phép là trạng thái hàng ở mục 5. Lệnh là command trong `CommandRegistry` (AD-34), **không có phím mặc định** — `Mod+Z` thuộc vùng gõ (AD-49 ①), người dùng gán phím qua FR22; thông báo hiện phím thật của lệnh khi có, không in cứng `⌘Z`. Mục vừa gỡ chốt vào tập *Để sau* của dải trong phiên, để dải không mọc lại ngay trên chính thuật ngữ đó.
