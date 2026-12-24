@@ -16,7 +16,3 @@ export function closeToolsMenu(): void {
   if (open.value) restoreHeldSelection()
   open.value = false
 }
-
-export function resetToolsMenu(): void {
-  open.value = false
-}

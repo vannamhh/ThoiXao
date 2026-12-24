@@ -224,3 +224,9 @@
     `commands/project/glossary_scan.rs`); nhớ qua lần mở sau cần một bước di trú `project.db`.
     Lối ra hiện có: nút Quét lại. Chủ: Amelia.
     → ✅ ĐÃ ĐÓNG 2026-12-23: bảng `glossary_scan_pending` (bước di trú 47 của `project.db`) ghi Chương chờ quét ngay trong giao dịch nhập.
+
+## Deferred from: dọn hàm reset* không ai gọi (2026-12-24)
+
+- summary: `resetGlossaryHarvest()` và `resetTmImport()` không có chỗ gọi nào trong sản phẩm, nên `check:panel-refs`
+    xanh mà state của bảng thu hoạch Glossary và lượt nhập TMX không được dọn khi đổi Tác phẩm. Cần xét: gọi chúng
+    cạnh `resetGlossaryQueue()`, hay gỡ và miễn trừ có tên. Chủ: Amelia. Trỏ: `src/glossaryHarvestState.ts`, `src/tmImportState.ts`.

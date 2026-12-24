@@ -17,8 +17,3 @@ export async function setAiUsageVisible(next: boolean): Promise<void> {
   const err = await putConfig(SCOPE_APP_CONFIG, KEY_AI_USAGE_VISIBLE, next ? 'on' : 'off')
   if (err !== null) saveError.value = err
 }
-
-export function resetAiUsageVisible(): void {
-  changed.value = null
-  saveError.value = null
-}

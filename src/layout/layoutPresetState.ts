@@ -11,10 +11,6 @@ export function setActiveLayoutPreset(id: PresetId | null): void {
   active.value = id
 }
 
-export function resetActiveLayoutPreset(): void {
-  active.value = null
-}
-
 // ── User presets (named layouts, `ScopeKind::LayoutPreset`, Global) ────────────────────
 
 export type UserLayoutPreset = { name: string; json: string }
@@ -33,11 +29,6 @@ export function initUserLayoutPresets(raw: Readonly<Record<string, string>>): vo
   userPresets.value = Object.entries(raw)
     .map(([name, json]) => ({ name, json }))
     .sort((a, b) => a.name.localeCompare(b.name))
-}
-
-export function resetUserLayoutPresets(): void {
-  userPresets.value = []
-  presetErrorKey.value = null
 }
 
 function nameProblem(name: string, ignore: string | null): string | null {

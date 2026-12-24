@@ -135,10 +135,6 @@ export function registerChapterStartedReload(reload: ReloadChapters): void {
   reloadChapters = reload
 }
 
-export function resetChapterStartedReload(): void {
-  reloadChapters = null
-}
-
 /** Reloads the Library chapter list; a no-op until Library has registered itself. */
 export async function reloadChapterList(): Promise<void> {
   await reloadChapters?.()

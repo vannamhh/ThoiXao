@@ -558,6 +558,38 @@ const EXEMPT = new Map([
     'src/settingsQuickDataState.ts::statsSequence',
     'Bộ đếm đơn điệu bỏ phản hồi đến muộn; đặt lại thì một phản hồi cũ trùng số với lượt mới.',
   ],
+  [
+    'src/layout/layoutPresetState.ts::active',
+    'Preset bố cục đang áp cho cửa sổ — `WorkspaceDock.vue` ghi mỗi lượt áp hoặc đổi lưới; không thuộc Tác phẩm.',
+  ],
+  [
+    'src/layout/layoutPresetState.ts::userPresets',
+    'Preset người dùng đặt tên — `ScopeKind::LayoutPreset` là GlobalOnly, nên "đổi Tác phẩm" không phải một sự kiện của nó.',
+  ],
+  [
+    'src/layout/layoutPresetState.ts::presetErrorKey',
+    'Lỗi của lượt lưu, đổi tên hoặc xoá preset gần nhất — chẩn đoán của MÀN HÌNH, mỗi thao tác tự xoá nó ở dòng đầu.',
+  ],
+  [
+    'src/aiUsageVisibleState.ts::changed',
+    'Công tắc hiện token người dùng vừa đổi — ghi đè `bootstrap.ts::aiUsageVisible`, cùng loại "chỉ toàn cục".',
+  ],
+  [
+    'src/aiUsageVisibleState.ts::saveError',
+    'Lỗi của lượt lưu công tắc gần nhất — chẩn đoán của MÀN HÌNH, không của Tác phẩm.',
+  ],
+  [
+    'src/config/lifecycle.ts::reloadChapters',
+    'Hàm nạp lại danh sách Chương do `libraryChapters.ts` đăng ký MỘT lần lúc nạp module; dọn nó thì mọi lượt nạp lại sau đó im lặng không làm gì.',
+  ],
+  [
+    'src/panels/glossaryTermHoverState.ts::hovered',
+    'Dấu Glossary đang được rê tới — `glossaryMarksState.ts` dọn nó ở mỗi lượt nạp hoặc đặt lại dấu, nên đổi Tác phẩm đã dọn qua `resetGlossaryMarks()`.',
+  ],
+  [
+    'src/titlebarToolsState.ts::open',
+    'Menu Công cụ trên thanh tiêu đề đang mở hay không — state của cửa sổ, tự đóng khi mất tiêu điểm hoặc chọn một mục.',
+  ],
 ])
 
 /**

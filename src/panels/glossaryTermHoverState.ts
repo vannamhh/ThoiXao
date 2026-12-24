@@ -48,10 +48,3 @@ export function setHoveredGlossaryTerm(term: HoveredGlossaryTerm): void {
 export function clearHoveredGlossaryTerm(): void {
   hovered.value = null
 }
-
-/**
- * 🔴 Vứt state — `check:panel-refs` đòi mọi ô nhớ cấp module có một đường `reset*()`.
- */
-export function resetGlossaryTermHover(): void {
-  hovered.value = null
-}
