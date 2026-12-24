@@ -227,6 +227,7 @@
 
 ## Deferred from: dọn hàm reset* không ai gọi (2026-12-24)
 
-- summary: `resetGlossaryHarvest()` và `resetTmImport()` không có chỗ gọi nào trong sản phẩm, nên `check:panel-refs`
-    xanh mà state của bảng thu hoạch Glossary và lượt nhập TMX không được dọn khi đổi Tác phẩm. Cần xét: gọi chúng
-    cạnh `resetGlossaryQueue()`, hay gỡ và miễn trừ có tên. Chủ: Amelia. Trỏ: `src/glossaryHarvestState.ts`, `src/tmImportState.ts`.
+- summary: 25 hàm `reset*` trong `src/` không có chỗ gọi nào trong sản phẩm, nên `check:panel-refs` xanh mà không chứng minh
+    state được dọn: 4 hàm không ai gọi (`resetGlossaryHarvest`, `resetTmImport`, `resetLookupTiming`, `resetThemeState`), 21 hàm chỉ
+    test hoặc e2e gọi. Xét trước hai hàm đầu vì chúng giữ dữ liệu của Tác phẩm: gọi cạnh `resetGlossaryQueue()`, hay gỡ và miễn trừ
+    có tên. Chưa kiểm từng hàm còn lại có đường dọn khác hay không. Chủ: Amelia. Trỏ: `scripts/check-panel-refs.mjs`.

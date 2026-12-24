@@ -246,7 +246,7 @@ export function aimRowFrom(event: Event): void {
  *
  * ⚠️ Nội suy `id` vào selector không cần escape, và đó là một phép đo chứ không một lời hứa:
  * cả **34** command id đọc từ `commandRegistry.list()` đều khớp `[a-z0-9]+(\.[a-z0-9_]+)+`.
- * Chúng là chuỗi hằng trong `src/commands/index.ts` — không đường nào cho dữ liệu người dùng
+ * Chúng là chuỗi hằng trong `src/commands/` — không đường nào cho dữ liệu người dùng
  * vào một command id.
  */
 function keyCellOf(id: CommandId): HTMLElement | null {

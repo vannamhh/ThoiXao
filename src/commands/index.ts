@@ -1,5 +1,5 @@
 /**
- * Chỗ **DUY NHẤT** đăng ký thao tác — đúng khuôn "một chỗ chạm" của `src/i18n/index.ts`.
+ * Cửa **DUY NHẤT** đăng ký thao tác: lệnh khung ở đây, lệnh từng miền ở `registrations/`.
  * Story 1.6 · AC1 · AC2 · AC3 · AC6 · AD-34 · FR22.
  *
  * ─────────────────────────────────────────────────────────────────────────────

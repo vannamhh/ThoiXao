@@ -124,7 +124,7 @@ describe('Story 1.21 · AC2 đường CHUỘT — vòng gán phím trên WKWebVi
     // 🔵 SỬA 2026-08-28: `Mod+Alt+K` → `Mod+Alt+Y`, và mệnh đề cũ đã HẾT ĐÚNG.
     //
     // ⚠️ Bản trước gõ `Mod+Alt+K` kèm chú thích *"trống trên toàn bộ bộ mặc định"*. Story 5.3
-    // (2026-08-27) cấp ĐÚNG hợp âm đó cho `library.rescan` (`src/commands/index.ts`), nên lượt
+    // (2026-08-27) cấp ĐÚNG hợp âm đó cho `library.rescan` (`src/commands/`), nên lượt
     // gán ở đây đâm vào nhánh XUNG ĐỘT (AC3) và bị từ chối — ca đỏ, và thông điệp đổ lỗi cho
     // một khuyết tật WKWebView không liên quan. Story 5.3 CÓ đo trước khi cấp phím, nhưng nó
     // `grep` trên `src/commands/index.ts`; hợp âm này neo ở ĐÂY, ngoài tầm phép đo đó.
