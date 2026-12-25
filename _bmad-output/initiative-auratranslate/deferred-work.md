@@ -248,3 +248,4 @@
 - summary: Danh sách mô hình AI tự cuộn (`max-height` 420px, `overflow-y: auto`) bên trong thân cuộn của Cài đặt, trái R4 của Epic 17.
     Vào từ `022dd4f2`, sau khi epic xây xong; Kiểm L không thấy vì chỉ quét `src/*Overlay.vue`. Đọc từ mã, chưa đo trên WKWebView.
     Chủ: Amelia. Trỏ: `src/AiModelPicker.vue:178`.
+    → ✅ ĐÃ ĐÓNG 2026-12-25 (Ice chọn): bỏ vùng cuộn, danh sách hiện 10 dòng đầu và có ô lọc. Trỏ: `spec-no-amelia-2026-12-25-result.md`.
