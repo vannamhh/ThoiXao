@@ -209,6 +209,11 @@ impl LoadedText {
         (chapter.attribution.clone(), paragraphs)
     }
 
+    /// No translated paragraph and no image to write, whatever headings or appendix surround them.
+    pub fn is_blank(&self) -> bool {
+        self.chapters.iter().all(|c| c.items.is_empty())
+    }
+
     pub fn images(&self) -> Vec<&ExportImage> {
         self.chapters
             .iter()

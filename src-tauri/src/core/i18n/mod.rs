@@ -1033,6 +1033,8 @@ message_keys! {
     AiTranslateBatchUsagePartialWithCost => "ai.translate.batch_usage_partial_with_cost" ["token_count", "cost_usd", "reported_count", "sentence_count"],
     /// Phạm vi xuất không có Chương nào (chưa chọn Chương, hoặc Tác phẩm không có Chương).
     ExportScopeEmpty => "err.export.scope_empty" [],
+    /// The `.md`/`.txt` scope has no translated sentence and no image it can write.
+    ExportNothingToWrite => "err.export.nothing_to_write" [],
     /// Thư mục đích vừa chọn không dùng được (đường dẫn không đọc được thành văn bản).
     ExportFolderInvalid => "err.export.folder_invalid" [],
     /// Không ghi được tệp xuất vào thư mục đích (thư mục không ghi được, hết chỗ, …).

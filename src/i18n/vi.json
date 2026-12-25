@@ -402,6 +402,7 @@
   "err.glossary.queue_already_decided": "Hàng này đã được quyết trong phiên duyệt hiện tại — thao tác không lặp lại được nữa.",
   "err.library.not_orphaned": "Mục \"{name}\" ({work_id}) không phải mục mồ côi — có lẽ nó vừa xuất hiện lại trong thư mục gốc, hoặc đã bị gỡ ở nơi khác. Chưa có gì được xoá.",
   "err.export.scope_empty": "Phạm vi xuất chưa có Chương nào — chọn ít nhất một Chương.",
+  "err.export.nothing_to_write": "Phạm vi xuất chưa có câu dịch nào và không có ảnh nào xuất được — dịch ít nhất một câu rồi xuất lại. Chưa có tệp nào được ghi.",
   "err.export.folder_invalid": "Không ghi được tệp tại đường dẫn vừa chọn — chọn tên hoặc vị trí khác.",
   "err.export.image_file_missing": "Không tìm thấy tệp ảnh {file_name} của Chương {chapter_ord} trong kho của Tác phẩm — không thể xuất theo file ảnh.",
   "err.export.publish_copy_not_reimportable": "Đây là bản .docx dành cho đăng bài (một khối theo đoạn) nên không nhập lại được — hãy dùng bản .docx hai cột theo segment để nhập lại.",

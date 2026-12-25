@@ -7,8 +7,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use thoixao_lib::commands::export::{ExportedFile, export_text};
 use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
-use thoixao_lib::core::export::ExportContent;
-use thoixao_lib::core::export::{ExportScope, ImageMode, TextFormat};
+use thoixao_lib::core::export::{ExportContent, ExportOptions, ExportScope, ImageMode, TextFormat};
 use thoixao_lib::core::store::Transaction;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
@@ -401,9 +400,56 @@ fn a_missing_image_file_is_the_named_error_and_nothing_is_overwritten() {
 
 #[test]
 fn a_chapter_with_nothing_translated_and_no_image_is_absent() {
-    let f = fixture("empty", Some("T"), vec![seg("p", " ")]);
-    let (_, md) = f.run(ImageMode::File, MD);
-    assert_eq!(md, "");
+    let f = fixture("absent", Some("T"), vec![seg("p", "Hello")]);
+    f.open
+        .store
+        .write(|tx: &Transaction<'_>| {
+            tx.execute(
+                "INSERT INTO chapter (ord, title, source_text, status, created_at, updated_at) \
+                 SELECT ord + 1, 'Trong', source_text, status, created_at, updated_at FROM chapter LIMIT 1",
+                [],
+            )
+        })
+        .expect("them Chuong");
+    let (file, md) = f.run(ImageMode::File, MD);
+    assert_eq!(file.chapter_count, 2);
+    assert_eq!(md, "## T\n\nHello\n");
+    f.finish();
+}
+
+#[test]
+fn a_scope_with_nothing_to_write_is_the_named_error_and_leaves_the_destination_alone() {
+    let f = fixture("blank", Some("T"), vec![seg("p", " "), seg("q", "")]);
+    f.asset("a.jpg", None, 1);
+    let appendix = ExportContent {
+        options: ExportOptions {
+            glossary_appendix: true,
+            ..ExportOptions::default()
+        },
+        appendix: vec![("a".to_owned(), "b".to_owned())],
+    };
+    for (name, format) in [("Tac Pham.md", MD), ("Tac Pham.txt", TextFormat::Plain)] {
+        let out = f.out.join(name);
+        let code = |content: &ExportContent| {
+            export_text(
+                Some(&f.open),
+                &ExportScope::Work,
+                ImageMode::Link,
+                format,
+                content,
+                None,
+                &out,
+            )
+            .expect_err("phai loi")
+            .code()
+            .to_owned()
+        };
+        assert_eq!(code(&ExportContent::default()), "export.nothing_to_write");
+        assert!(!out.exists(), "{name}");
+        fs::write(&out, "ban cu").expect("ghi ban cu");
+        assert_eq!(code(&appendix), "export.nothing_to_write");
+        assert_eq!(fs::read_to_string(&out).expect("doc ban cu"), "ban cu");
+    }
     f.finish();
 }
 

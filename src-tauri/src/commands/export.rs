@@ -171,6 +171,15 @@ fn export_write_failed(detail: &str) -> IpcError {
     )
 }
 
+fn nothing_to_write() -> IpcError {
+    IpcError::new(
+        "export.nothing_to_write",
+        MessageKey::ExportNothingToWrite,
+        BTreeMap::new(),
+        false,
+    )
+}
+
 pub fn export_docx_two_column(
     open: Option<&OpenWork>,
     scope: &ExportScope,
@@ -365,6 +374,9 @@ pub fn export_text(
         content.options,
     )
     .map_err(IpcError::from)?;
+    if loaded.is_blank() {
+        return Err(nothing_to_write());
+    }
     let images = loaded.images();
     let (path, images_dir) =
         write_export_file(open, destination, image_mode, &images, |reference| {
