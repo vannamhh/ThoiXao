@@ -107,6 +107,71 @@ describe('rows', () => {
   })
 })
 
+describe('a long list', () => {
+  const many = (count: number) => Array.from({ length: count }, (_, i) => page(`vendor/claude-${String(i + 1)}`, 1, 2))
+  const typed = async (wrapper: Awaited<ReturnType<typeof mounted>>['wrapper'], text: string) => {
+    await wrapper.get('[data-model-filter]').setValue(text)
+  }
+
+  it('shows the first ten in the order Rust sent and says how many there are', async () => {
+    const models = many(12)
+    const { wrapper } = await mounted(outcome(models))
+    expect(ids(wrapper)).toEqual(models.slice(0, 10).map((m) => m.id))
+    expect(wrapper.get('[data-model-count]').text()).toBe('Hiện 10 trong 12 mô hình. Gõ để lọc.')
+  })
+
+  it('ten models or fewer need no filter', async () => {
+    const { wrapper } = await mounted(outcome(many(10)))
+    expect(ids(wrapper)).toHaveLength(10)
+    expect(wrapper.find('[data-model-filter]').exists()).toBe(false)
+    expect(wrapper.find('[data-model-count]').exists()).toBe(false)
+  })
+
+  it('the filter reaches past the first ten, matches every word in any order and ignores case', async () => {
+    const { wrapper } = await mounted(outcome([...many(12), page('openai/GPT-6-mini', 1, 2), page('openai/gpt-6', 1, 2)]))
+    await typed(wrapper, ' Mini  gpt ')
+    expect(ids(wrapper)).toEqual(['openai/GPT-6-mini'])
+    expect(wrapper.get('[data-model-count]').text()).toBe('Hiện 1 trong 1 mô hình khớp.')
+    await typed(wrapper, 'claude')
+    expect(ids(wrapper)).toHaveLength(10)
+    expect(wrapper.get('[data-model-count]').text()).toBe('Hiện 10 trong 12 mô hình khớp.')
+  })
+
+  it('no match says so instead of leaving an empty list, and clearing the filter brings the rows back', async () => {
+    const { wrapper } = await mounted(outcome(many(12)))
+    await typed(wrapper, 'zzz')
+    expect(ids(wrapper)).toHaveLength(0)
+    expect(wrapper.get('[data-model-list="no_match"]').text()).toBe('Không có mô hình nào khớp “zzz”.')
+    await typed(wrapper, '')
+    expect(ids(wrapper)).toHaveLength(10)
+  })
+
+  it('a filter still in force stays visible when an update returns a short list', async () => {
+    const { wrapper, lists } = await mounted(outcome(many(12)))
+    await typed(wrapper, 'zzz')
+    invokeMock.mockImplementation(async () => outcome(many(3)))
+    await lists.loadAiModelList('global')
+    await flushPromises()
+    expect(wrapper.find('[data-model-filter]').exists()).toBe(true)
+    expect(wrapper.find('[data-model-list="no_match"]').exists()).toBe(true)
+  })
+
+  it('the filter does not carry over to the list of another tier or provider', async () => {
+    const { wrapper, lists } = await mounted(outcome(many(12)))
+    const filter = () => (wrapper.get('[data-model-filter]').element as HTMLInputElement).value
+    await lists.loadAiModelList('work')
+    await typed(wrapper, 'zzz')
+    await wrapper.setProps({ scope: 'work' })
+    expect(filter()).toBe('')
+    await typed(wrapper, 'zzz')
+    lists.clearAiModelList('work')
+    await flushPromises()
+    await lists.loadAiModelList('work')
+    await flushPromises()
+    expect(filter()).toBe('')
+  })
+})
+
 describe('sentences', () => {
   it('M3: a saved model missing from the list is reported only when it is false', async () => {
     const missing = (await mounted(outcome([page('a', 1, 2)], { saved_model_listed: false }), { savedModel: 'retired' })).wrapper

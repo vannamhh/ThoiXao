@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { t, tError } from './i18n'
 import { aiModelLists } from './aiModelListState'
 import type { AiModelListScope } from './aiModelListState'
@@ -22,6 +22,27 @@ function onReload(): void {
 const entry = computed(() => aiModelLists.value[props.scope])
 const listed = computed(() => entry.value.listed)
 const loading = computed(() => entry.value.status === 'loading')
+
+const MAX_ROWS = 10
+const filterText = ref('')
+
+function onFilterInput(event: Event): void {
+  if (event.target instanceof HTMLInputElement) filterText.value = event.target.value
+}
+
+watch([() => props.scope, () => listed.value === null], () => {
+  filterText.value = ''
+})
+
+const filterWords = computed(() => filterText.value.toLowerCase().split(/\s+/).filter((word) => word !== ''))
+const matched = computed(() =>
+  (listed.value?.models ?? []).filter((model) => {
+    const id = model.id.toLowerCase()
+    return filterWords.value.every((word) => id.includes(word))
+  }),
+)
+const shown = computed(() => matched.value.slice(0, MAX_ROWS))
+const filterVisible = computed(() => (listed.value?.models.length ?? 0) > MAX_ROWS || filterText.value !== '')
 
 function usd(value: number): string {
   const text = value.toFixed(4).replace(/\.?0+$/, '')
@@ -120,8 +141,32 @@ const sourceIsWarning = computed(() => {
       <p v-if="listed.models.length === 0" class="model-picker-note" role="status" data-model-list="empty">
         {{ t('settings.ai_config.models_empty') }}
       </p>
-      <ul v-else class="model-picker-list" data-model-list="listed">
-        <li v-for="model in listed.models" :key="model.id" class="model-picker-row">
+      <template v-else-if="filterVisible">
+        <input
+          class="ui-field ui-field--lg"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          data-model-filter
+          :placeholder="t('settings.ai_config.models_filter')"
+          :aria-label="t('settings.ai_config.models_filter')"
+          :value="filterText"
+          @input="onFilterInput($event)"
+        />
+        <p v-if="matched.length === 0" class="model-picker-note" role="status" data-model-list="no_match">
+          {{ t('settings.ai_config.models_no_match', { query: filterText.trim() }) }}
+        </p>
+        <p v-else class="model-picker-note" role="status" data-model-count>
+          {{
+            t(filterWords.length === 0 ? 'settings.ai_config.models_count' : 'settings.ai_config.models_count_matched', {
+              shown: String(shown.length),
+              total: String(matched.length),
+            })
+          }}
+        </p>
+      </template>
+      <ul v-if="shown.length > 0" class="model-picker-list" data-model-list="listed">
+        <li v-for="model in shown" :key="model.id" class="model-picker-row">
           <form @submit.prevent="onPick(model.id)">
             <button
               type="submit"
@@ -175,8 +220,6 @@ const sourceIsWarning = computed(() => {
   display: flex;
   flex-direction: column;
   gap: calc(var(--space-unit) * 1);
-  max-height: calc(var(--space-unit) * 60);
-  overflow-y: auto;
 }
 
 .model-picker-item {
