@@ -3,7 +3,7 @@ title: 'Review Mode — bố cục hai cửa sổ side-by-side'
 type: 'feature'
 ticket: '11'
 created: '2026-10-09'
-status: 'built'
+status: done
 baseline_revision: 'de33eea7172b4183e8bed97b7ff98da971420af8'
 route: 'full'
 route_source: 'auto'

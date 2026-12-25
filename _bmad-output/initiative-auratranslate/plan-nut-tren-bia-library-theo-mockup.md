@@ -3,7 +3,7 @@ title: 'Nút "Tiếp tục dịch" và "⋯" trên bìa thẻ Library theo mocku
 type: 'bugfix'
 ticket: ''
 created: '2026-10-28'
-status: 'built'
+status: 'done'
 baseline_revision: '47b16b4a43b88e4947d61c10ccd12ddfb22843df'
 route: 'oneshot'
 route_source: 'auto'

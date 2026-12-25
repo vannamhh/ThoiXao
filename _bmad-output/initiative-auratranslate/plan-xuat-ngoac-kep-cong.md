@@ -3,7 +3,7 @@ title: 'Xuất bản dịch: đổi ngoặc kép thẳng thành cong ở hai b�
 type: 'feature'
 ticket: ''
 created: '2026-11-13'
-status: 'built'
+status: 'done'
 baseline_revision: '1f62e2ff3145d47c6b0b94f4d308ed457512a30c'
 route: 'full'
 route_source: 'auto'

@@ -3,7 +3,7 @@ title: 'Các lệnh lẻ có đường chuột'
 type: 'feature'
 ticket: '9'
 created: '2026-10-31'
-status: 'built'
+status: done
 baseline_revision: '0fd73da9f004dbcf0f5f6602568e92078b21ef90'
 route: 'full'
 route_source: 'auto'

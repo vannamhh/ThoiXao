@@ -3,7 +3,7 @@ title: 'Giảm chi phí mỗi phím gõ trong lưới để NFR18 không trượ
 type: 'bugfix'
 ticket: ''
 created: '2026-10-24'
-status: 'built'
+status: 'done'
 baseline_revision: 'e33d55536f573c5940c5b7fe49c4fd85659f3ca4'
 route: 'full'
 route_source: 'auto'

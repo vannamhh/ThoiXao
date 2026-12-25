@@ -3,7 +3,7 @@ title: 'Chấp nhận từng thay đổi'
 type: 'feature'
 ticket: '13'
 created: '2026-10-09'
-status: 'built'
+status: done
 baseline_revision: '77d4f38f5a7f17b6ef97e2ef6bc244773dd4e377'
 route: 'full'
 route_source: 'auto'

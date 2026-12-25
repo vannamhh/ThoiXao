@@ -3,7 +3,7 @@ title: 'Segment alignment — máy khớp, người sửa'
 type: 'feature'
 ticket: '10'
 created: '2026-10-08'
-status: 'built'
+status: done
 baseline_revision: 'f892b6bdac9cd618fcedb184da85345a63e10afb'
 route: 'full'
 route_source: 'auto'

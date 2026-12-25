@@ -3,7 +3,7 @@ title: 'Khối ghi nguồn'
 type: 'feature'
 ticket: '7'
 created: '2026-10-08'
-status: 'built'
+status: done
 baseline_revision: '11c10ddc991838fef50e699006cc40fd4ff7c70f'
 route: 'full'
 route_source: 'auto'

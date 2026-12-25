@@ -3,7 +3,7 @@ title: 'Màu tra từ dính ở tab Trung: tô nhịp tra bằng thuộc tính t
 type: 'bugfix'
 ticket: ''
 created: '2026-11-13'
-status: 'built'
+status: 'done'
 baseline_revision: 'ffcf4073699d3de1d92b9c95d5fb8b3f416b28aa'
 route: 'full'
 route_source: 'auto'

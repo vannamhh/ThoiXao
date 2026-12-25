@@ -3,7 +3,7 @@ title: 'Màn nhiều cột không cuộn lồng'
 type: 'feature'
 ticket: '5'
 created: '2026-11-18'
-status: 'built'
+status: done
 baseline_revision: '2e719bbb500795a2ca612dd6f07dbad4df422f69'
 route: 'full'
 route_source: 'auto'

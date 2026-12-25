@@ -3,7 +3,7 @@ title: 'Bật tắt panel bằng chuột'
 type: 'feature'
 ticket: '8'
 created: '2026-10-31'
-status: 'built'
+status: done
 baseline_revision: 'a536818e0aa1a2dfb4638bff7db7baef1c11ca49'
 route: 'full'
 route_source: 'auto'

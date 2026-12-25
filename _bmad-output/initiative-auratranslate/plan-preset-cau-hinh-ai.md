@@ -3,7 +3,7 @@ title: 'Preset nhà cung cấp AI: một lần bấm ghi nhà cung cấp, endpoi
 type: 'feature'
 ticket: ''
 created: '2026-10-25'
-status: 'built'
+status: 'done'
 baseline_revision: '29c5a09967adf59d03aee5f477ef84dbd10d8298'
 route: 'full'
 route_source: 'auto'

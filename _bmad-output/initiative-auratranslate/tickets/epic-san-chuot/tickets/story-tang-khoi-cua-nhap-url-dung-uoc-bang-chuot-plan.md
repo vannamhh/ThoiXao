@@ -3,7 +3,7 @@ title: 'Tầng khối của nhập URL dùng được bằng chuột'
 type: 'feature'
 ticket: '6'
 created: '2026-10-31'
-status: 'built'
+status: done
 baseline_revision: '216e3de8267b308e77dd1aeb6730ef763a877bce'
 route: 'full'
 route_source: 'auto'

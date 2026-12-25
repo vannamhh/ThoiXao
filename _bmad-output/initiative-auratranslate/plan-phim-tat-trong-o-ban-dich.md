@@ -3,7 +3,7 @@ title: 'Phím không ⌘ của lệnh Lưới chạy được trong ô bản d�
 type: feature
 ticket: ''
 created: '2026-12-11'
-status: built
+status: done
 baseline_revision: 'd6b5c6e181b4d8300d9ef96c97cdeeabfc72118d'
 route: full
 route_source: auto

@@ -3,7 +3,7 @@ title: 'Màn Xuất gọn: cột cấu hình, cột xem trước, chân dính'
 type: 'feature'
 ticket: '18'
 created: '2026-11-16'
-status: 'built'
+status: done
 baseline_revision: 'd455075b9b0718e39b746a5cffbc55598044d6ee'
 route: 'full'
 route_source: 'auto'

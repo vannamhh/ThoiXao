@@ -3,7 +3,7 @@ title: '"Không phải lỗi" nhớ theo Tác phẩm'
 type: 'feature'
 ticket: '5'
 created: '2026-11-10'
-status: 'built'
+status: done
 baseline_revision: 'baad0af5cefadf3b9ce83f19432d77fa22a62e99'
 route: 'full'
 route_source: 'auto'

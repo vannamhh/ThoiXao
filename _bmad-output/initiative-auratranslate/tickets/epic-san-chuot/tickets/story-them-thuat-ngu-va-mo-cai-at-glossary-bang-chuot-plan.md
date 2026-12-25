@@ -3,7 +3,7 @@ title: 'Thêm thuật ngữ và mở cài đặt Glossary bằng chuột'
 type: 'feature'
 ticket: '5'
 created: '2026-10-31'
-status: 'built'
+status: done
 baseline_revision: 'b7b877baae58d2bc30b023d89273a661c8347efd'
 route: 'full'
 route_source: 'auto'

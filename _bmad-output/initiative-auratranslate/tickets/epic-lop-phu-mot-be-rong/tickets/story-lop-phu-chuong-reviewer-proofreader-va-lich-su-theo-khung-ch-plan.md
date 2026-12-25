@@ -3,7 +3,7 @@ title: 'Lớp phủ Chương, Reviewer, Proofreader và lịch sử theo khung c
 type: 'refactor'
 ticket: '4'
 created: '2026-11-18'
-status: 'built'
+status: done
 baseline_revision: 'd6e145568e81dca0da3b7dc2ce87cb3e404648d1'
 route: 'full'
 route_source: 'auto'

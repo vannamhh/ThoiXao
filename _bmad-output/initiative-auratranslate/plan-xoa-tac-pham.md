@@ -3,7 +3,7 @@ title: 'Xoá Tác phẩm từ Library'
 type: feature
 ticket: ''
 created: '2026-12-03'
-status: built
+status: done
 baseline_revision: 'd68f246758f5f0ae13004a8f151534a4e3c7de66'
 route: full
 route_source: auto

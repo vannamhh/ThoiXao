@@ -3,7 +3,7 @@ title: 'Gõ có dấu ở Song song chậm vì mỗi lần sửa chữ bố cụ
 type: 'bugfix'
 ticket: 19
 created: '2026-11-12'
-status: 'built'
+status: done
 baseline_revision: '6ec62f9f02e843142d16a961e3fc4414ea2a3cbc'
 route: 'full'
 route_source: 'auto'

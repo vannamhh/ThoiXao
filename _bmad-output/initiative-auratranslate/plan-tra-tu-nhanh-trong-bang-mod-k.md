@@ -3,7 +3,7 @@ title: 'Tra nhanh một từ Trung↔Việt trong bảng Mod+K, gõ được pin
 type: 'feature'
 ticket: ''
 created: '2026-11-14'
-status: 'built'
+status: 'done'
 baseline_revision: '98a73f758f439c48527258d613d73d2a1f56fd09'
 route: 'full'
 route_source: 'auto'

@@ -3,7 +3,7 @@ title: 'Sửa các phát hiện review của tính năng xoá Tác phẩm'
 type: bugfix
 ticket: ''
 created: '2026-12-04'
-status: built
+status: done
 baseline_revision: 'a02b0a8818331bf1355534df7cf45b5afde8fcfd'
 route: full
 route_source: manual

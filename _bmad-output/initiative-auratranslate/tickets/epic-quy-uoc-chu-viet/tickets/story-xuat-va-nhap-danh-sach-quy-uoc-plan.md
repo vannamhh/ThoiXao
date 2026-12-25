@@ -3,7 +3,7 @@ title: 'Xuất và nhập danh sách quy ước'
 type: 'feature'
 ticket: '6'
 created: '2026-11-11'
-status: 'built'
+status: done
 baseline_revision: '275c1b5c1c7d829c30509e4e8016c69dbb1efb54'
 route: 'full'
 route_source: 'auto'

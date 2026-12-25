@@ -3,7 +3,7 @@ title: 'Ẩn tiêu đề panel một-panel, bật lại bằng "Sắp xếp pane
 type: 'feature'
 ticket: ''
 created: '2026-10-26'
-status: 'built'
+status: 'done'
 baseline_revision: '233ba4ec88ac97e921e598363fda35701812f3e3'
 route: 'full'
 route_source: 'auto'

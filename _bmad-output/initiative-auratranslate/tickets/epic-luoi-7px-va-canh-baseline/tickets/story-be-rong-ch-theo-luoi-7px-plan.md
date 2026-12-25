@@ -3,7 +3,7 @@ title: 'Bề rộng `ch` theo lưới 7px'
 type: 'refactor'
 ticket: '2'
 created: '2026-10-29'
-status: 'built'
+status: done
 baseline_revision: 'dd428222815032ca64992e737d8fa16d50048bf3'
 route: 'full'
 route_source: 'auto'

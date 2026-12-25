@@ -3,7 +3,7 @@ title: 'Tra bằng một cú bấm, cụm đang tra đổi màu chữ'
 type: 'feature'
 ticket: '23'
 created: '2026-11-12'
-status: 'built'
+status: done
 baseline_revision: '2ef314f1766e31268b5cffd5f7495126d046fd7e'
 route: 'full'
 route_source: 'auto'

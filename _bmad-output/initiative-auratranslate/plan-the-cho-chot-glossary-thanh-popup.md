@@ -3,7 +3,7 @@ title: 'Dải chờ chốt Glossary nổi thành popup, bỏ dòng xuất xứ/p
 type: 'feature'
 ticket: ''
 created: '2026-11-16'
-status: 'built'
+status: 'done'
 baseline_revision: '948977cfacde413ee1b1eb5ccb93a102d9c5e902'
 route: 'oneshot'
 route_source: 'auto'

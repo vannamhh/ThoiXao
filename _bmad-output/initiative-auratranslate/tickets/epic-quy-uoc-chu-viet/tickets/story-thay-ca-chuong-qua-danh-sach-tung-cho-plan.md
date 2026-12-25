@@ -3,7 +3,7 @@ title: 'Thay cả Chương qua danh sách từng chỗ'
 type: 'feature'
 ticket: '2'
 created: '2026-11-09'
-status: 'built'
+status: done
 baseline_revision: 'e82a1bd6bd87780240ae26cd799016bb986db5a2'
 route: 'full'
 route_source: 'auto'

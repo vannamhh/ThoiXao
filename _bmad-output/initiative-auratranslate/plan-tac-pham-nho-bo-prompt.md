@@ -3,7 +3,7 @@ title: 'Tác phẩm nhớ bộ prompt đã chọn; danh sách Bộ prompt hai c�
 type: 'feature'
 ticket: ''
 created: '2026-10-26'
-status: 'built'
+status: 'done'
 baseline_revision: '7ed0c1aa72566e81dcb3a5f349ccb4f1f03fe6ee'
 route: 'full'
 route_source: 'auto'

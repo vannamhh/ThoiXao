@@ -3,7 +3,7 @@ title: 'Chọn cách xuất hình ảnh'
 type: 'feature'
 ticket: '5'
 created: '2026-10-08'
-status: 'built'
+status: done
 baseline_revision: '9b86d5cea4fc402da23db06aebbdc29117cb7e43'
 route: 'full'
 route_source: 'auto'

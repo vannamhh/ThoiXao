@@ -3,7 +3,7 @@ title: 'Khoá API ghi nhớ nhà cung cấp đã lưu cho nó, không gửi kho�
 type: bugfix
 ticket: ''
 created: '2026-12-12'
-status: built
+status: done
 baseline_revision: '1db7f7fa7e7653fe9882dc9a189eaab066b0a753'
 route: full
 route_source: auto

@@ -3,7 +3,7 @@ title: 'Canh baseline cho mọi hàng ngang'
 type: 'refactor'
 ticket: '4'
 created: '2026-10-29'
-status: 'built'
+status: done
 baseline_revision: '94209ea5b874a4158c9ba42ebcc5644d536acc70'
 route: 'full'
 route_source: 'auto'

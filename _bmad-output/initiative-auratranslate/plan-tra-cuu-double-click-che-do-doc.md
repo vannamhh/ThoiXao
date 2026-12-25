@@ -3,7 +3,7 @@ title: 'Chế độ đọc: double-click nguyên văn chữ Hán để tra, kế
 type: 'feature'
 ticket: ''
 created: '2026-10-29'
-status: 'built'
+status: 'done'
 baseline_revision: 'd875bc494374db5d2e024cb063a583bfecd7783d'
 route: 'full'
 route_source: 'auto'

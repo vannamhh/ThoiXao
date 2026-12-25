@@ -3,7 +3,7 @@ title: 'Bảng chờ Glossary: bỏ ứng viên là số, lớp phủ rộng hơ
 type: 'feature'
 ticket: ''
 created: '2026-11-16'
-status: 'built'
+status: 'done'
 baseline_revision: '52d78217ba1e0de7a9c2a1750c2d20b45a28a875'
 route: 'full'
 route_source: 'auto'

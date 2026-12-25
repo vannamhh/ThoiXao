@@ -3,7 +3,7 @@ title: 'Thu hoạch thuật ngữ từ bản review'
 type: 'feature'
 ticket: '14'
 created: '2026-10-09'
-status: 'built'
+status: done
 baseline_revision: '35cc84af889e7a37a512d1d08aec95b560221d65'
 route: 'full'
 route_source: 'auto'

@@ -3,7 +3,7 @@ title: 'Xác nhận xong thì con trỏ tới câu chưa xác nhận kế tiếp
 type: feature
 ticket: ''
 created: '2026-12-11'
-status: built
+status: done
 baseline_revision: '50cd460cff3129a2e19e83b105ce26d6ffc22bc2'
 route: oneshot
 route_source: auto

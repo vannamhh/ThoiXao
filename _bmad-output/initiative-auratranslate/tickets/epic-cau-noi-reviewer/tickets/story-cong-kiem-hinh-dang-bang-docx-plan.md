@@ -3,7 +3,7 @@ title: 'Cổng kiểm hình dạng bảng .docx'
 type: 'feature'
 ticket: '8'
 created: '2026-10-08'
-status: 'built'
+status: done
 baseline_revision: '51c122d30cf870a9c1772a7dafdbc625e942a3d7'
 route: 'full'
 route_source: 'auto'

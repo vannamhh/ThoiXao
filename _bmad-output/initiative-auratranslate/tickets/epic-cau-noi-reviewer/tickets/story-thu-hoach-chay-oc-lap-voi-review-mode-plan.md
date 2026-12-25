@@ -3,7 +3,7 @@ title: 'Thu hoạch chạy độc lập với Review Mode'
 type: 'feature'
 ticket: '15'
 created: '2026-10-09'
-status: 'built'
+status: done
 baseline_revision: 'c3e953798a6804639cfcb6443fa4285fd155d7a7'
 route: 'full'
 route_source: 'auto'

@@ -3,7 +3,7 @@ title: 'Xuống dòng thừa ở cuối câu dịch: Chế độ đọc xuống 
 type: bugfix
 ticket: ''
 created: '2026-12-11'
-status: built
+status: done
 baseline_revision: 'a4b9e245f6cc99ebb525123b458be75e02e9c6e3'
 route: oneshot
 route_source: auto

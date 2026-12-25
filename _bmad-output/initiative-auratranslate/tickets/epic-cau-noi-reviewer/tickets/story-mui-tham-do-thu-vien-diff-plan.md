@@ -3,7 +3,7 @@ title: 'Mũi thăm dò thư viện diff'
 type: 'chore'
 ticket: '1'
 created: '2026-10-08'
-status: 'built'
+status: done
 baseline_revision: '3b686ec5446f4c423ecc0ce131adf47a030db683'
 route: 'oneshot'
 route_source: 'auto'

@@ -3,7 +3,7 @@ title: 'Menu Nguồn: kéo thả để sắp xếp thay cho nút ↑↓, và dan
 type: 'feature'
 ticket: ''
 created: '2026-11-13'
-status: 'built'
+status: 'done'
 baseline_revision: '1cfaa08e5b493b8cb2e042199c084d8393a13d54'
 route: 'full'
 route_source: 'auto'

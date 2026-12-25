@@ -3,7 +3,7 @@ title: 'Xuất .md và text thuần'
 type: 'feature'
 ticket: '6'
 created: '2026-10-08'
-status: 'built'
+status: done
 baseline_revision: 'd81c1f588605aef3bbf8c0a0f3bd6de0e48a29d3'
 route: 'full'
 route_source: 'auto'

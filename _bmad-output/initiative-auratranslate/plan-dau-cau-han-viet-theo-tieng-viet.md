@@ -3,7 +3,7 @@ title: 'Dòng âm Hán Việt dùng dấu câu tiếng Việt'
 type: feature
 ticket: ''
 created: '2026-12-01'
-status: built
+status: done
 baseline_revision: '11aeaa480fd4ab9057888436b5b046df629795a0'
 route: oneshot
 route_source: auto

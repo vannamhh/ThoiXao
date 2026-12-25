@@ -3,7 +3,7 @@ title: 'Bấm một lần để tra ở ô nguyên văn Hán Việt: tô bằng 
 type: 'bugfix'
 ticket: ''
 created: '2026-11-13'
-status: 'built'
+status: 'done'
 baseline_revision: '67a3445c5184c441d7292ed9e0433770812d2f35'
 route: 'full'
 route_source: 'auto'

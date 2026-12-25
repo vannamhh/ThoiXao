@@ -3,7 +3,7 @@ title: 'Giữ khối đoạn: bỏ đề xuất máy, thêm "đoạn nguồn ch�
 type: 'feature'
 ticket: ''
 created: '2026-12-02'
-status: built
+status: done
 baseline_revision: '37e3f5dd97143e5b73702b49e2cfd5ab2eb9f3a7'
 route: 'full'
 route_source: 'auto'

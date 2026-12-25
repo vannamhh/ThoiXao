@@ -3,7 +3,7 @@ title: 'Rà bề mặt Library, trang Tác phẩm và Chế độ đọc theo l�
 type: 'refactor'
 ticket: '7'
 created: '2026-10-30'
-status: 'built'
+status: done
 baseline_revision: '5c776887335131e53c9e269b13b959442016835a'
 route: 'full'
 route_source: 'auto'

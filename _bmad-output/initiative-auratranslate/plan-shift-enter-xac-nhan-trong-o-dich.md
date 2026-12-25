@@ -3,7 +3,7 @@ title: 'Shift+Enter gán lại cho editor.confirm_segment chạy được trong 
 type: 'bugfix'
 ticket: ''
 created: '2026-11-13'
-status: 'built'
+status: 'done'
 baseline_revision: '8917099f7bb00cdc57790d1ef22ebb0eeaf5df44'
 route: 'oneshot'
 route_source: 'auto'

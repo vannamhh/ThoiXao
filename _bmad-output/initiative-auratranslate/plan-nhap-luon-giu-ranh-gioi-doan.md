@@ -3,7 +3,7 @@ title: '"Nhập luôn, nối sau" ở Giữ khối đoạn giữ ranh giới đo
 type: bugfix
 ticket: ''
 created: '2026-12-02'
-status: built
+status: done
 baseline_revision: 'd85703b9f6d13f9f76c22c3b04a1bf4543634a79'
 route: full
 route_source: auto

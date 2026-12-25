@@ -3,7 +3,7 @@ title: 'e2e: năm spec đỏ ở nightly 39331390830 là lỗi của chính spec
 type: 'bugfix'
 ticket: ''
 created: '2026-10-20'
-status: 'built'
+status: 'done'
 baseline_revision: '0501f3edfa75923ffe74219b8db6753f51dbfd60'
 route: 'oneshot'
 route_source: 'auto'

@@ -3,7 +3,7 @@ title: 'Chế độ đọc: giãn dòng nhảy bậc 7px'
 type: 'feature'
 ticket: '5'
 created: '2026-10-30'
-status: 'built'
+status: done
 baseline_revision: '8fa8368aa02e4bf665d7bd8db90ee3d49669a685'
 route: 'oneshot'
 route_source: 'auto'

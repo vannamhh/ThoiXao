@@ -3,7 +3,7 @@ title: 'Bấm một mục "Tra riêng" ở panel Lookup thì mở popup tra cứ
 type: 'feature'
 ticket: ''
 created: '2026-11-14'
-status: 'built'
+status: 'done'
 baseline_revision: '628afb40388fe37427d1301a4b77286ab82f73fe'
 route: 'full'
 route_source: 'auto'

@@ -3,7 +3,7 @@ title: 'Ô tìm phím tắt không ăn phím bỏ dấu của bộ gõ tiếng V
 type: 'bugfix'
 ticket: ''
 created: '2026-10-25'
-status: 'built'
+status: 'done'
 baseline_revision: 'bfe8334f008e66ce2b8bdbcdf2d7c5e43f7a170a'
 route: 'oneshot'
 route_source: 'auto'

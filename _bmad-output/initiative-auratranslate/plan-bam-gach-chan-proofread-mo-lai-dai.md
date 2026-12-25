@@ -3,7 +3,7 @@ title: 'Bấm chữ gạch chân của Proofreader mở lại dải ở đúng l
 type: 'feature'
 ticket: ''
 created: '2026-11-13'
-status: 'built'
+status: 'done'
 baseline_revision: 'c7093988466811a06e70c27f2d969aaa657a2a9c'
 route: 'oneshot'
 route_source: 'auto'

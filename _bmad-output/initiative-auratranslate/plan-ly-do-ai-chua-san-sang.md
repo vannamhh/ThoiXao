@@ -3,7 +3,7 @@ title: 'Panel Đề xuất AI nêu đúng lý do chưa sẵn sàng và ghi đè 
 type: 'feature'
 ticket: ''
 created: '2026-10-26'
-status: 'built'
+status: 'done'
 baseline_revision: 'f75f7be215c51ab3995d5b7d525ca4bbfdbe4e42'
 route: 'full'
 route_source: 'auto'

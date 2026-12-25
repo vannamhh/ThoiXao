@@ -3,7 +3,7 @@ title: 'Cài đặt AI: chọn nhà cung cấp, dán khoá, chọn mô hình t�
 type: feature
 ticket: ''
 created: '2026-12-12'
-status: built
+status: done
 baseline_revision: 'cd74026039196d900b5d1dee1da152afd8bb5e20'
 route: full
 route_source: auto

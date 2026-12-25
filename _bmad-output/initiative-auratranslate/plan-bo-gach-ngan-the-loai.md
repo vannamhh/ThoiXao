@@ -3,7 +3,7 @@ title: 'Bỏ đường kẻ ngăn giữa các hàng Thể loại trong Cài đ�
 type: chore
 ticket: ''
 created: '2026-12-10'
-status: built
+status: done
 baseline_revision: '7f788a6425a1700887a8eb0d5042dc41b28519dc'
 route: oneshot
 route_source: auto

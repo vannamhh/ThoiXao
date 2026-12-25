@@ -3,7 +3,7 @@ title: 'Rà bề mặt Workspace, Tra cứu và thanh trạng thái theo lưới
 type: 'refactor'
 ticket: '6'
 created: '2026-10-30'
-status: 'built'
+status: done
 baseline_revision: '0183a30fd6affa7f9ac8b64e31d938c5e5bd90c6'
 route: 'full'
 route_source: 'auto'

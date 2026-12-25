@@ -3,7 +3,7 @@ title: 'Thanh lọc Quản lý bộ nhớ dịch: bỏ ô trống thừa trong �
 type: 'bugfix'
 ticket: ''
 created: '2026-10-28'
-status: 'built'
+status: 'done'
 baseline_revision: '0275401a9cc78b158ef1f186bf7c7a706fcd2a86'
 route: 'oneshot'
 route_source: 'auto'

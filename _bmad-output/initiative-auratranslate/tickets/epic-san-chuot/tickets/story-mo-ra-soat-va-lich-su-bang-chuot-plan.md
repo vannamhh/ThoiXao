@@ -3,7 +3,7 @@ title: 'Mở Rà soát và Lịch sử bằng chuột'
 type: 'feature'
 ticket: '4'
 created: '2026-10-30'
-status: 'built'
+status: done
 baseline_revision: 'bb2fa33ee9a237e2c803f01e4ad278dd35529a89'
 route: 'full'
 route_source: 'auto'

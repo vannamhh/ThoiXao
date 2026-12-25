@@ -3,7 +3,7 @@ title: 'Thư viện prompt: đưa thao tác lên đầu cột, gọn khối xu�
 type: feature
 ticket: ''
 created: '2026-12-10'
-status: built
+status: done
 baseline_revision: '7f0c633fa8892c82c5c303d2f8a6cd33b42c3588'
 route: full
 route_source: auto

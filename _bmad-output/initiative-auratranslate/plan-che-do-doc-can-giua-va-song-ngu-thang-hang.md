@@ -3,7 +3,7 @@ title: 'Chế độ đọc: cột chữ nằm giữa trang, nguyên văn song ng
 type: 'bugfix'
 ticket: ''
 created: '2026-10-29'
-status: 'built'
+status: 'done'
 baseline_revision: '3b77890675c4ca666bac4e6ab4e2563c517321ec'
 route: 'oneshot'
 route_source: 'auto'

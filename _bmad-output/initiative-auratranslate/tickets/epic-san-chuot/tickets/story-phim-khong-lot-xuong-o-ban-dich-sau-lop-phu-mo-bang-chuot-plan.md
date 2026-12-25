@@ -3,7 +3,7 @@ title: 'Phím không lọt xuống ô bản dịch sau lớp phủ mở bằng c
 type: 'bugfix'
 ticket: '11'
 created: '2026-11-01'
-status: 'built'
+status: done
 baseline_revision: '80ac56bd40c32eef68d8acb69a5a8072de2217cc'
 route: 'full'
 route_source: 'auto'

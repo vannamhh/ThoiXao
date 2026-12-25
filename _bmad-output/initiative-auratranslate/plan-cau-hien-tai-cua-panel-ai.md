@@ -3,7 +3,7 @@ title: 'Luồng AI lấy câu hiện tại theo con trỏ, kể cả khi tiêu �
 type: 'bugfix'
 ticket: ''
 created: '2026-10-26'
-status: 'built'
+status: 'done'
 baseline_revision: 'cc8d88c6e115dd7251138a9c1472fb6ea5825a35'
 route: 'full'
 route_source: 'auto'

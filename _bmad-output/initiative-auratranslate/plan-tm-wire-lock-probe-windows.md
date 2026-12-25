@@ -3,7 +3,7 @@ title: 'tm_wire: ca giữ OpenWorkState khi xuất Work không còn phụ thuộ
 type: 'bugfix'
 ticket: ''
 created: '2026-10-20'
-status: 'built'
+status: 'done'
 baseline_revision: '588360182698c096535519bb234934126b6881e1'
 route: 'oneshot'
 route_source: 'auto'

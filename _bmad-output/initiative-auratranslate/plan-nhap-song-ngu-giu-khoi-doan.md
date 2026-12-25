@@ -3,7 +3,7 @@ title: 'Nhập song ngữ giữ nguyên khối đoạn, không tách câu'
 type: 'feature'
 ticket: ''
 created: '2026-12-02'
-status: built
+status: done
 baseline_revision: 'cc1c6352e17ab254831867c37481f3fd48404bb5'
 route: 'full'
 route_source: 'auto'

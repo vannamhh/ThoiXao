@@ -3,7 +3,7 @@ title: 'Cài đặt và Thư viện prompt theo khung chung'
 type: 'refactor'
 ticket: '2'
 created: '2026-11-18'
-status: built
+status: done
 baseline_revision: '82882eaa3270b3aee7de7c997886d833fd1a71ec'
 route: 'full'
 route_source: 'auto'

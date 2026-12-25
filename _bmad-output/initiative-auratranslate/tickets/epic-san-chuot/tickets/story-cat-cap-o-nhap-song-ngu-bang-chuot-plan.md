@@ -3,7 +3,7 @@ title: 'Cắt cặp ở nhập song ngữ bằng chuột'
 type: 'feature'
 ticket: '7'
 created: '2026-10-31'
-status: 'built'
+status: done
 baseline_revision: 'e9742cc0ff8d0e758e86ee7eceaba6107b87d55e'
 route: 'full'
 route_source: 'auto'

@@ -3,7 +3,7 @@ title: 'ai_config_get kiểm khoá API bằng sự tồn tại, không đọc b�
 type: bugfix
 ticket: ''
 created: '2026-12-06'
-status: built
+status: done
 blocked_reason: ''
 baseline_revision: '6382d5fd79bebdc1c62d3c0a6736b2bd1e8e4e65'
 route: full

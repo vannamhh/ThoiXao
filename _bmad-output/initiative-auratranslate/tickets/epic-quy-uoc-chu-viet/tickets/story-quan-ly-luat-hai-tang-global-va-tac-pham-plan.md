@@ -3,7 +3,7 @@ title: 'Quản lý luật hai tầng Global và Tác phẩm'
 type: 'feature'
 ticket: '3'
 created: '2026-11-09'
-status: 'built'
+status: done
 baseline_revision: '99381b00144cdaedead2169e1e03cf4497a41907'
 route: 'full'
 route_source: 'auto'

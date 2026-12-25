@@ -3,7 +3,7 @@ title: 'Thanh lọc Quản lý Glossary: mọi control cùng một bậc chiều
 type: 'bugfix'
 ticket: ''
 created: '2026-10-28'
-status: 'built'
+status: 'done'
 baseline_revision: 'be61e16a44f66836da26a3c63bbd85a87a40e70e'
 route: 'oneshot'
 route_source: 'auto'

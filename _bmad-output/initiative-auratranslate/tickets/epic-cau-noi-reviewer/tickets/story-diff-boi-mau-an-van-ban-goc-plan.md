@@ -3,7 +3,7 @@ title: 'Diff bôi màu, ẩn văn bản gốc'
 type: 'feature'
 ticket: '12'
 created: '2026-10-09'
-status: 'built'
+status: done
 baseline_revision: '332fe527a90549d0e0f50c2f7180193324aaab20'
 route: 'full'
 route_source: 'auto'

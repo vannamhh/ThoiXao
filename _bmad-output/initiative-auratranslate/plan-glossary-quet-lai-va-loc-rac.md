@@ -3,7 +3,7 @@ title: 'Glossary: quét lại cả Tác phẩm, ẩn mảnh của thuật ngữ 
 type: 'feature'
 ticket: ''
 created: '2026-12-01'
-status: 'built'
+status: 'done'
 baseline_revision: '7be3f72055c5f19f195590707deea28f92b4b932'
 route: 'full'
 route_source: 'auto'

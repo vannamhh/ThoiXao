@@ -96,6 +96,7 @@
 - `check:panel-refs` đỏ từ `48ea2d4b`: `heldCaret` ở `src/commands/focus.ts:434` là ô nhớ cấp module trong tệp không có hàm `reset*`, nên `pre-push` chặn ở cổng thứ sáu dù cả ba commit chưa đẩy lên `origin`.
   Cần: đổi `dropHeldCaret` thành `resetHeldCaret` tự gán `heldCaret = null`, hoặc thêm miễn trừ có lý do; quyết cùng lúc nó có phải dọn khi đổi Tác phẩm không.
   Chủ: Story 14.11. Trỏ: `scripts/check-panel-refs.mjs`.
+  → ✅ ĐÃ ĐÓNG 2026-12-25 (Story 14.11, `341a97c9`): đổi thành `resetHeldCaret`; `check:panel-refs` xanh.
 
 ## Deferred from: `plan-nightly-e2e-xanh` (2026-11-02)
 

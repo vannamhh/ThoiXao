@@ -3,7 +3,7 @@ title: 'Tra từ ở nguồn tự đưa tab Tra cứu lên trước trong nhóm 
 type: feature
 ticket: ''
 created: '2026-12-10'
-status: built
+status: done
 baseline_revision: '86872044d9a453928420d7eeb311eba43c85a219'
 route: oneshot
 route_source: auto

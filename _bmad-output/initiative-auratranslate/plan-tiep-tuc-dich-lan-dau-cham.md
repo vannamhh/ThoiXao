@@ -3,7 +3,7 @@ title: 'Tiếp tục dịch lần đầu sau khi mở app chờ dựng Jieba'
 type: bugfix
 ticket: ''
 created: '2026-12-06'
-status: built
+status: done
 baseline_revision: '08dc8d4cea9a2f59e7639b0ddad5610586616dcd'
 route: oneshot
 route_source: auto

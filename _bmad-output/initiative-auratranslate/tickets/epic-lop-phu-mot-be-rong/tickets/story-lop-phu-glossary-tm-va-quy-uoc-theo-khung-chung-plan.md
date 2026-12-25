@@ -3,7 +3,7 @@ title: 'Lớp phủ Glossary, TM và quy ước theo khung chung'
 type: 'refactor'
 ticket: '3'
 created: '2026-11-18'
-status: 'built'
+status: done
 baseline_revision: '31929d9bf36bd870db51e23880d171dcf210366f'
 route: 'full'
 route_source: 'auto'

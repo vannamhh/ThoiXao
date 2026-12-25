@@ -3,7 +3,7 @@ title: 'Đổi phím xác nhận câu sang Enter, xuống dòng trong câu bằn
 type: feature
 ticket: ''
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: 'fc19939955bdd1c457ead08f5164c486a7303bad'
 route: full
 route_source: auto

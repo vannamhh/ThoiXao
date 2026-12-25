@@ -3,7 +3,7 @@ title: 'Quét lại sau flush và quét gợi ý ở panel AI Translation'
 type: 'feature'
 ticket: '4'
 created: '2026-11-10'
-status: 'built'
+status: done
 baseline_revision: '9d61b71a409a38662e2bbe467b5335386a15aa6b'
 route: 'full'
 route_source: 'auto'

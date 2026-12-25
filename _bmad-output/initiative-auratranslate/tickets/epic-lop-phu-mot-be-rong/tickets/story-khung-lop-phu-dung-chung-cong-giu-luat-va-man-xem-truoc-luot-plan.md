@@ -3,7 +3,7 @@ title: 'Khung lớp phủ dùng chung, cổng giữ luật, và màn Xem trướ
 type: 'feature'
 ticket: '1'
 created: '2026-11-18'
-status: 'built'
+status: done
 baseline_revision: '99b5b0c49d365e215729cbb2485d87b22e38c373'
 route: 'full'
 route_source: 'auto'

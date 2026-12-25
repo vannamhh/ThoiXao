@@ -3,7 +3,7 @@ title: 'Lưu danh sách mô hình và giá vào global.db, dòng chi phí đọc
 type: feature
 ticket: ''
 created: '2026-12-12'
-status: built
+status: done
 baseline_revision: '1ab943abcbcb4057c853aa5719802501eef9b307'
 route: full
 route_source: auto

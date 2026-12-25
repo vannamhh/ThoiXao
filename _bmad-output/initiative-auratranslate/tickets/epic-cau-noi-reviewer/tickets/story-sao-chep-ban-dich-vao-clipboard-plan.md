@@ -3,7 +3,7 @@ title: 'Sao chép bản dịch vào clipboard'
 type: 'feature'
 ticket: '19'
 created: '2026-12-08'
-status: 'built'
+status: done
 baseline_revision: 'afe8f7edb656f1dfcfd30e535c3a2d07ff95c477'
 route: 'full'
 route_source: 'auto'

@@ -3,7 +3,7 @@ title: 'Nền token, cổng và chuyển máy móc sang lưới 7px'
 type: 'refactor'
 ticket: '1'
 created: '2026-10-29'
-status: 'built'
+status: done
 baseline_revision: '29837138a603170f170a3684c8c685d73e7904d1'
 route: 'full'
 route_source: 'auto'

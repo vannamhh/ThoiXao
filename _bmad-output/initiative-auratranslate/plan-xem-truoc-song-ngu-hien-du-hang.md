@@ -3,7 +3,7 @@ title: 'Màn xem trước song ngữ hiện đủ mọi hàng của bảng, khô
 type: bugfix
 ticket: ''
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: '11d3146b0024a23c3164f3d2322d36d5d4ba24c5'
 route: full
 route_source: auto

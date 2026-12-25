@@ -3,7 +3,7 @@ title: 'Dải đề xuất TM bỏ đề xuất trùng bản dịch câu đang d
 type: 'feature'
 ticket: ''
 created: '2026-11-13'
-status: 'built'
+status: 'done'
 baseline_revision: '89518b15044eca2c3acfa35791abd3cfdd4aa939'
 route: 'oneshot'
 route_source: 'auto'

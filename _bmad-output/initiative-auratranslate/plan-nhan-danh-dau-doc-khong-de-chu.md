@@ -3,7 +3,7 @@ title: 'Nhãn "Đánh dấu · ↵ sửa" ở Chế độ đọc không đè lê
 type: 'bugfix'
 ticket: ''
 created: '2026-10-28'
-status: 'built'
+status: 'done'
 baseline_revision: '7189c7049f1483aa856028affe548b3b16317e4e'
 route: 'oneshot'
 route_source: 'auto'

@@ -3,7 +3,7 @@ title: 'Xuất .docx một khối theo đoạn cho đăng bài'
 type: 'feature'
 ticket: '4'
 created: '2026-10-08'
-status: 'built'
+status: done
 baseline_revision: '8d6a6f5980a8e3ce06f4262cba9dfaebe5e51301'
 route: 'full'
 route_source: 'auto'

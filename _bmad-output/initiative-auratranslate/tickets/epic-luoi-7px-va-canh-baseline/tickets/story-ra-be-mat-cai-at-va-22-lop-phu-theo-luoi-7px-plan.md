@@ -3,7 +3,7 @@ title: 'Rà bề mặt Cài đặt và 22 lớp phủ theo lưới 7px'
 type: 'refactor'
 ticket: '8'
 created: '2026-10-30'
-status: 'built'
+status: done
 baseline_revision: '2218d8054c5e4f9a84d678108097801d9293987a'
 route: 'full'
 route_source: 'auto'

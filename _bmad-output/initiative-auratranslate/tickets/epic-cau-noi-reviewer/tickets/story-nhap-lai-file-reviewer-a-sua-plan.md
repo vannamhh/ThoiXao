@@ -3,7 +3,7 @@ title: 'Nhập lại file reviewer đã sửa'
 type: 'feature'
 ticket: '9'
 created: '2026-10-08'
-status: 'built'
+status: done
 baseline_revision: '111f2ec460275d4ca25cd35dba22f2762be206ba'
 route: 'full'
 route_source: 'auto'

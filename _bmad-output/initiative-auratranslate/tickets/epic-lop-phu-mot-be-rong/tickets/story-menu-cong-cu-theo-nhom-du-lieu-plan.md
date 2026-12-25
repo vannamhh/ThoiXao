@@ -3,7 +3,7 @@ title: 'Menu Công cụ theo nhóm dữ liệu'
 type: 'feature'
 ticket: '6'
 created: '2026-11-18'
-status: 'built'
+status: done
 baseline_revision: '2fa5dcdfee48049f79b2dac47b6235f235bba055'
 route: 'oneshot'
 route_source: 'auto'
