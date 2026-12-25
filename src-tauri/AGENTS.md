@@ -14,6 +14,7 @@ The application core; every business rule lives here (AD-1). `rust-version 1.97.
 - No display text in Rust, not even `impl Display` (diagnostics only, unaccented). String literals under `src/**` are unaccented; `tests/**` is exempt.
 - Modules are named by domain concept; `C1`–`C10` never appear in a module name.
 - Test files: `*_contract.rs` (wire shape, declared tables, registered keys) · `*_boundary.rs` (which module may not carry another's vocabulary). Test names are assertive sentences.
+- 🔴 A test that builds a mock Tauri app (`tauri::test`) lives in `tests/`, never in a `#[cfg(test)]` module under `src/`: only `tests/` binaries get the Windows manifest (`build.rs`), so the lib test binary dies at load with `STATUS_ENTRYPOINT_NOT_FOUND`, and only on Windows CI.
 - Pin crates with `=`. `[profile.release]` is frozen. `[features]` has no `default`.
 
 ## Known pitfalls

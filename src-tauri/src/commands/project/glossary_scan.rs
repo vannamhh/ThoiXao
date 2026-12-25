@@ -321,7 +321,7 @@ pub(crate) fn guarded_dict_layers<'a>(
 /// 🔴 **Không `unwrap()`/`expect()` nào trên đường này** — `panic = "abort"` giết cả tiến
 /// trình (AGENTS.md), và một luồng nền là chỗ tệ nhất để việc đó xảy ra: không ai đang chờ
 /// kết quả của nó để thấy màn hình treo, người dùng chỉ thấy ứng dụng biến mất.
-pub(super) fn spawn_import_scan<R: tauri::Runtime>(
+pub fn spawn_import_scan<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     work_id: String,
     chapter_ids: Vec<i64>,
