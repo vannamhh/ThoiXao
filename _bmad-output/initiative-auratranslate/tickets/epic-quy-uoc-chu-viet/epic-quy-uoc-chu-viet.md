@@ -8,6 +8,7 @@ companions: [_bmad-output/initiative-auratranslate/architecture-auratranslate/ar
 after: []
 refined: true
 risk: high
+status: done
 ---
 
 # Quy ước chữ Việt — bắt và thay cụm cần tránh trong bản dịch, không gọi AI
@@ -79,3 +80,4 @@ Người dịch thấy mọi chỗ vi phạm quy ước của mình ngay trong E
 - Decision: 2026-11-03, Ice duyệt AD-67 (`5f893cde`): thực thể riêng `core/convention/` ngoài `core::ai`, chỉ quét văn bản đã lưu (mở Chương ngoài main thread, sau mỗi flush, gợi ý AI đã trọn), lượt ghi `write_convention_target` giữ chữ ký kèm phiên bản và cặp TM, thay cả Chương là một giao dịch, ngân sách ở AD-67 mục 11. Dấu của câu đang gõ hiện lại sau lượt flush kế tiếp, không trong lúc gõ.
 - Decision: 2026-11-03, Ice duyệt UX (`7b643e44`) và AD-67 mục 12b: dấu gạch chấm `on-surface-variant`, dải `convention` chỉ mở khi bấm dấu hoặc F8, F8 đi qua dấu của cả hai họ, lớp phủ Quản lý quy ước riêng (`Mod+Alt+A`), thay cả Chương gom mọi luật và lọc được theo luật.
 - Decision: 2026-11-03, Ice — Q10 PRD: Glossary thắng (R12). Q11 PRD: CSV/TSV hai cột như Glossary (R9).
+- Decision: 2026-12-25, Ice — xác nhận đã dùng thật trong app, ký done 6 story còn ở built và đóng epic theo phán quyết accepted-with-open-items của retro. Hai mục nợ vẽ lại gạch chân chuyển chủ sang Amelia, vẫn mở.

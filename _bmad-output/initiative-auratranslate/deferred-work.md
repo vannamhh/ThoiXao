@@ -113,13 +113,16 @@
 
 - Lượt vẽ lại gạch chân (`repaintProofreadHost`) gỡ rồi bọc lại mọi ô có dấu trong cả Chương, và tra mỗi câu bằng một lượt quét cả lưới. Chromium 156, 667 câu: 15 ms ở 25 ô có dấu, 72–112 ms ở 100, 0,7–1,4 s ở 667. Nó chạy mỗi lần danh sách câu hay kết quả soát lỗi/quy ước đổi, và sau mỗi `keydown`.
   Quan trọng vì Chương có nhiều dấu sẽ khựng ở mỗi lượt xác nhận và mỗi phím. Chủ: Epic 16. Trỏ: `research-go-cham-luoi-subgrid-webkit/handoff-xac-nhan-song-song.md` §Đã loại.
+  → 2026-12-25 (đóng Epic 16, Ice quyết): còn thật ở `src/panels/proofreadHighlight.ts::repaintProofreadHost`. Chủ: Amelia.
 - Trên `master` sau v1.0.2, lượt quét lại quy ước chữ sau mỗi lần lưu (`conventionState.ts`, `onEditorFlushed`) luôn thay Map kết quả mới, nên cả Chương bị vẽ lại gạch chân mỗi 2–5 giây khi đang gõ liên tục, kể cả khi không có gì đổi.
   Quan trọng vì sẽ phát hành cùng bản kế tiếp, cộng dồn với mục ngay trên. Chủ: Epic 16. Trỏ: commit `c622f334` và mục ngay trên.
+  → 2026-12-25 (đóng Epic 16, Ice quyết): còn thật ở `src/conventionState.ts:174`. Chủ: Amelia.
 
 ## Deferred from: bug 2.19 gõ có dấu ở Song song chậm (2026-11-12)
 
 - Khi một lượt ghi `target_text` không qua gõ phím (`replaceEditorSegment`) chạm câu có chữ chưa flush, mà ô đó đang giữ tiêu điểm, Vue ghi đè chữ đang gõ, và lượt chép lại không đặt lại vì bỏ qua ô có tiêu điểm. Hành vi này có từ trước bug 2.18, ca `gridRestoreEditedText` "ô đang giữ tiêu điểm" ghi nhận nó.
   Quan trọng vì nếu có chỗ gọi chạm được ca này thì người dịch mất chữ đang gõ mà không có báo lỗi. Cần lần từng chỗ gọi (`conventionState.ts`, `proofreadState.ts`, `reviewModeState.ts`, `segmentHistoryState.ts`, `editorPanelState.ts`) xem có giữ tiêu điểm ô hay flush trước không. Chủ: Epic 2. Trỏ: plan bug 2.18, Review Triage Log.
+  → 2026-12-25 (đóng Epic 2, Ice quyết): chưa ai lần hết các chỗ gọi. Chủ: Amelia.
 
 ## Deferred from: thiết kế tra bằng một cú bấm, FR21 (2026-11-12)
 
@@ -232,3 +235,13 @@
     state được dọn: 4 hàm không ai gọi (`resetGlossaryHarvest`, `resetTmImport`, `resetLookupTiming`, `resetThemeState`), 21 hàm chỉ
     test hoặc e2e gọi. Xét trước hai hàm đầu vì chúng giữ dữ liệu của Tác phẩm: gọi cạnh `resetGlossaryQueue()`, hay gỡ và miễn trừ
     có tên. Chưa kiểm từng hàm còn lại có đường dọn khác hay không. Chủ: Amelia. Trỏ: `scripts/check-panel-refs.mjs`.
+
+## Deferred from: đóng Epic 13, 14, 17 (2026-12-25)
+
+- summary: Phần chỉ kiểm được trên WebView2 của ba epic, gộp một mục vì các mục cũ rời sổ ở `eea8d3af` mà chưa được kiểm:
+    lưới 7px (baseline, `round()` với `ch`, giãn dòng, viền `forced-colors`); nút và menu câu mở bằng chuột (`click` vẫn bắn, caret
+    và phím chạy tiếp, phím Menu, `Q` không lọt sau lớp phủ); khung lớp phủ (bề rộng, một vùng cuộn).
+    Chủ: B7. Trỏ: retro của ba epic; bản cũ `git show 5ecf0aed:_bmad-output/initiative-auratranslate/deferred-work.md`.
+- summary: Danh sách mô hình AI tự cuộn (`max-height` 420px, `overflow-y: auto`) bên trong thân cuộn của Cài đặt, trái R4 của Epic 17.
+    Vào từ `022dd4f2`, sau khi epic xây xong; Kiểm L không thấy vì chỉ quét `src/*Overlay.vue`. Đọc từ mã, chưa đo trên WKWebView.
+    Chủ: Amelia. Trỏ: `src/AiModelPicker.vue:178`.

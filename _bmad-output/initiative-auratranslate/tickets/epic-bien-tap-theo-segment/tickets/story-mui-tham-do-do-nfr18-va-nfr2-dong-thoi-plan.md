@@ -1,6 +1,6 @@
 ---
 ticket: 4
-status: in-progress
+status: done
 type: chore
 baseline_revision: 6a4e6b849fc6bf9fd57dccc04551bd5e9e522c7a
 ---

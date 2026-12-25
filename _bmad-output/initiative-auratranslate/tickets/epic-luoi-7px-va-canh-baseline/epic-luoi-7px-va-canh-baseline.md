@@ -8,6 +8,7 @@ companions: [_bmad-output/initiative-auratranslate/ux-auratranslate/mockups/luoi
 after: []
 refined: true
 risk: high
+status: done
 ---
 
 # Lưới 7px và canh baseline cho toàn app
@@ -65,3 +66,4 @@ Ice dùng app hằng ngày trên một nhịp 7px đều ở mọi màn, và lư
 - Decision: 2026-10-29 — entry 3 chờ entry 4: cả hai sửa thanh tiêu đề, và ba nút cửa sổ đo trên bố cục thanh đã canh baseline xong.
 - Decision: 2026-10-29 — một làn cho phần dùng chung: entry 4 chờ 2 (cùng sửa `controls.css`), entry 5 chờ 2 (cùng chạm thước đọc của Chế độ đọc); ba story rà bề mặt chờ 2 và 4, riêng Chế độ đọc chờ thêm 5. Thứ tự bảng: 1, 2, 4, 3, 5, 6, 7, 8, 9.
 - Decision: 2026-10-29 — mục nợ lượt dùng thật (Done when 3) do Sofia ghi lúc mở epic, `Chủ: Epic 13`; Ice chạy trước khi epic lên done.
+- Decision: 2026-12-25, Ice — xác nhận đã dùng thật trong app, ký done 8 story còn ở built và đóng epic theo phán quyết accepted-with-open-items của retro. Mục `B7` của Done when 4 ghi lại vào sổ nợ, gộp với Epic 14 và 17.

@@ -8,6 +8,7 @@ companions: [_bmad-output/initiative-auratranslate/ux-auratranslate/mockups/lop-
 after: []
 refined: true
 risk: high
+status: done
 ---
 
 # Lớp phủ một bề rộng, một vùng cuộn, menu Công cụ theo nhóm
@@ -73,4 +74,5 @@ Ice mở bất kỳ màn cài đặt hay màn chức năng nào cũng gặp cùn
 - Decision: 2026-11-17 — luật cổng: bề rộng khung lớp phủ chỉ lấy từ `--overlay-max-width`; không khai vùng cuộn dọc nằm trong vùng cuộn dọc khác; miễn trừ có tên cho popup (`PaletteOverlay.vue`, `ProofreadScopeOverlay.vue`) và năm màn nhiều cột ở luật bề rộng, cho ô nhập nhiều dòng ở luật cuộn; danh sách nợ ghi từng tệp chưa chuyển kèm lý do và chết khi rỗng.
 - Decision: 2026-11-17 — entry 6 (menu) là làn riêng, không chờ khung lớp phủ; nó chỉ dùng lớp `.ui-menu-sep` có sẵn, không sửa `controls.css`.
 - Decision: 2026-11-17 — mục nợ lượt dùng thật (Done when 5) do Sofia ghi lúc mở epic, `Chủ: Epic 17`.
-- Open question: hình dạng khung dùng chung (lớp CSS chung ở `controls.css` hay component Vue có ba khe đầu/thân/chân) và chỗ đặt cổng (một Kiểm mới trong `check:tokens` hay một cổng riêng ở ba danh sách) — entry 1 trình Ice hai phương án có số đo trong plan; Ice chờ.
+- Open question: hình dạng khung dùng chung (lớp CSS chung ở `controls.css` hay component Vue có ba khe đầu/thân/chân) và chỗ đặt cổng (một Kiểm mới trong `check:tokens` hay một cổng riêng ở ba danh sách) — entry 1 trình Ice hai phương án có số đo trong plan; Ice chờ. 🔵 2026-11-18: đã chốt lớp CSS chung `.ui-overlay` ở `controls.css` và Kiểm L trong `check:tokens` (`82882eaa`).
+- Decision: 2026-12-25, Ice — xác nhận đã dùng thật trong app, ký done 7 story còn ở built và đóng epic theo phán quyết accepted-with-open-items của retro. Mục `B7` của Done when 4 và chỗ cuộn lồng ở danh sách mô hình AI ghi vào sổ nợ.

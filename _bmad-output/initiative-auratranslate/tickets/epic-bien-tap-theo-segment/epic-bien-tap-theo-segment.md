@@ -5,7 +5,7 @@ parent: initiative-auratranslate
 covers: ["FR16", "FR19", "FR21", "FR23", "FR24", "FR25", "FR26", "FR78", "FR100", "FR101", "FR117", "FR133", "FR134"]
 after: []
 assignee: ""
-status: in-progress
+status: done
 risk: medium
 ---
 
@@ -64,3 +64,4 @@ Panel Editor và lưới đối chiếu của một Chương. Không gồm Gloss
 - Decision: 2026-10-25, Ice — NFR18 nới từ 5 lên 10 giây công việc mất khi sập (PRD đã sửa). Lý do: trần buộc ghi 5 giây của AD-35 trùng đúng ngưỡng cũ nên không chừa dư; đo thật trên release `2357baf` (122 câu, 10 phím/giây, n=40) mất tối đa 5,49 s. Nghiệm thu ở nhịp gõ thật 10 phím/giây; 40 phím/giây chỉ là số chịu tải. Trần 5 giây của AD-35 giữ nguyên, spine không phải sửa.
 - Decision: 2026-10-23, Ice — Story 2.16 (lưới chia khối) đứng trước bug 2.14 và 2.15, vì cả hai bug dừng ở blocked: WebKit tính lại bố cục cả lưới khi một subgrid trải cả Chương, nên không vá nào trong lưới hiện tại đạt trần.
 - Decision: Story 2.2 và 2.5b thay đổi lời văn FR16, FR19, FR21; ba FR này nghiệm thu lại ở Story 2.5b (epics.md, 2026-08-14); FR20 đã rút.
+- Decision: 2026-12-25, Ice — xác nhận đã dùng thật trong app, ký done 2.4, 2.14, 2.19 và đóng epic dù Done when 2 chưa trọn. NFR18 đạt: mất tối đa 5,49 s, trần 10 s. Trần 50 ms KHÔNG đạt khi dời con trỏ: 57–88 ms bằng chuột, 69–97 ms bằng phím (release `8260a92`, 9.850 câu). Vế 50 ms khi auto-save chạy CHƯA có số nghiệm thu; lượt chạy thử tháng 8, trước khi chia khối lưới, cho frame tối đa 92–321 ms. Ice chấp nhận thiếu số này.

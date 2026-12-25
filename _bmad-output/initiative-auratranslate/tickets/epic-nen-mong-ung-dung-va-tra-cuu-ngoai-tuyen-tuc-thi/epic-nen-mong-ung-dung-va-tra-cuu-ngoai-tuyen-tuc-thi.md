@@ -5,7 +5,7 @@ parent: initiative-auratranslate
 covers: ["FR13", "FR16", "FR17", "FR18", "FR19", "FR21", "FR22", "FR27", "FR28", "FR29", "FR30", "FR31", "FR32", "FR33", "FR34", "FR35", "FR36", "FR37", "FR38", "FR39", "FR40", "FR41", "FR96", "FR97", "FR102", "FR103", "FR104", "FR135"]
 after: []
 assignee: ""
-status: in-progress
+status: done
 risk: medium
 ---
 
@@ -79,3 +79,4 @@ Nền móng và đường tra cứu ngoại tuyến. Không gồm nhập hàng l
 - Retrospective: epic-nen-mong-ung-dung-va-tra-cuu-ngoai-tuyen-tuc-thi-retrospective.md
 - Source conflict: FR13 chia đôi nghiệm thu; Epic này chỉ mở nhánh dán tay và `.txt`/`.md`, nhánh `.docx` đóng ở epic-duong-nhap (epics.md, ghi chú cài đặt Epic 1).
 - Decision: Story 1.22 không có bản ghi build v6; plan của nó là bản tối thiểu ghi rõ thiếu bản ghi (di trú v6 sang v7).
+- Decision: 2026-12-25, Ice — xác nhận đã dùng thật trong app, ký done 1.20, 1.21, 1.23 và đóng epic. 28 hàng kiểm tay của 1.20 và 1.21 không có bản ghi từng hàng. Vế p95 đầu-cuối ở Done when 1 không đo; PRD đã bỏ vế này ngày 2026-10-21, đường Rust đo 1,8–2,4 ms p95 (`10-9-ban-do/REPORT.md`).

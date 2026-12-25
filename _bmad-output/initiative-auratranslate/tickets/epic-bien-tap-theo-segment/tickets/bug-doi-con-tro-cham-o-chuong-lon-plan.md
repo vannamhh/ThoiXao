@@ -3,7 +3,7 @@ title: 'Dời con trỏ chậm ở Chương lớn'
 type: 'bugfix'
 ticket: 14
 created: '2026-10-22'
-status: in-progress
+status: done
 baseline_revision: 'dab86d297681f86ef0022c54bab3f931ce295a19'
 route: 'full'
 route_source: 'auto'
@@ -13,8 +13,6 @@ review_source: ''
 lenses_ran: []
 review_loop_iteration: 0
 context: []
-blocked_at: "2026-10-23"
-blocked_reason: "Ice 2026-10-23: ngừng sửa lưới, đo lại sau"
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">

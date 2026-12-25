@@ -8,6 +8,7 @@ companions: [_bmad-output/initiative-auratranslate/architecture-auratranslate/ar
 after: []
 refined: true
 risk: high
+status: done
 ---
 
 # Sàn chuột — mọi chức năng độc lập bấm được bằng chuột
@@ -79,3 +80,4 @@ Người dùng không nhớ phím vẫn tìm thấy và bấm được mọi ch�
 - Decision: 2026-11-01 Ice nới "mọi đường bàn phím đang có không đổi" cho đúng một hành vi: đóng lớp phủ trả caret về chỗ cũ, cả khi mở bằng phím (entry 11).
 - Decision: 2026-11-01 Ice chọn đóng phiên Rà soát khi Chương khác đã mở xong, không chặn, không chuyển phiên theo Chương (entry 12).
 - Open question: NFR sàn chuột chưa có số; John thêm qua correct-course ngoài cây story, rồi `covers` của epic mới trỏ được vào nó. 🔵 2026-11-01: đã thêm NFR20 (commit `37641584`), `covers` trỏ vào đó, Done when 5 đạt.
+- Decision: 2026-12-25, Ice — xác nhận đã dùng thật trong app, ký done 8 story còn ở built và đóng epic theo phán quyết accepted-with-open-items của retro. Mục `B7` của Done when 4 ghi lại vào sổ nợ, gộp với Epic 13 và 17.

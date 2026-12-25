@@ -6,7 +6,7 @@ covers: [FR54, FR87, FR88, FR89, FR90, FR91, FR92, FR93, FR94, FR95, FR121, FR13
 after: []
 assignee: ""
 risk: low
-status: in-progress
+status: done
 ---
 
 # Cầu nối Reviewer — xuất, nhập lại, đối chiếu, và hấp thụ bài học
@@ -70,3 +70,4 @@ Trao đổi file với reviewer và Review Mode. Không phải gọi AI và khô
 - Decision (2026-10-07, Claude quyết theo uỷ quyền của Ice): vị từ "thuộc bản dịch" có một bản SQL duy nhất là hằng đặt cạnh `segments_in_translation` trong `core/segment/omit.rs`; phép đếm của 8.2 và hai chỗ có sẵn trong `commands/segment/chapter_read.rs` dùng hằng đó, kèm một ca hợp đồng đối chiếu số đếm SQL với `count_in_translation` trên fixture có câu bị lược và câu về hưu. Đếm vẫn ở SQL vì phạm vi "cả Tác phẩm" không được nạp toàn bộ văn bản chỉ để đếm; `omit.rs` tự khai nó là chốt mà mọi bản xuất của Epic 8 phải đi qua.
 - Decision (2026-10-07, Claude quyết theo uỷ quyền của Ice): không gộp `commands/segment/tm_match.rs` với `commands/tm.rs`. Hai tệp chia theo trách nhiệm: `tm_match.rs` là TM dùng trong lúc soạn segment (khớp mờ, concordance, nhận vào segment — ghi `target_text` theo AD-47), `tm.rs` là quản lý kho TM (liệt kê, sửa, xoá, TMX). Gộp sẽ đổi đường dẫn và hàng census mà không đóng lỗi nào; 8.17 sửa F2.4 trong `tm_match.rs` và F2.7 trong `tm.rs` tại chỗ.
 - Decision (2026-12-08, Ice): FR163 vào Epic 8 thành một story (8.19, sau 8.18 vì nút Sao chép nằm ở chân dính màn Xuất), không mở epic mới. Ba lối vào gọi chung một lệnh và một bộ dựng chữ nên kiểm trọn trong một lượt.
+- Decision: 2026-12-25, Ice — xác nhận đã dùng thật trong app, ký done 15 story còn ở built và đóng epic theo phán quyết accepted-with-open-items của retro.
