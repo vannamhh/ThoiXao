@@ -353,10 +353,13 @@ export function replaceEditorSegment(
   const index = segments.value.findIndex((s) => s.id === id)
   if (index < 0) return
   const next = [...segments.value]
-  next[index] = { ...next[index], ...patch }
-  // The grid copies `editedText` over unfocused cells on every `segments` change; a flushed entry
-  // left behind would hide what this write just put on disk. Unflushed typing still wins.
-  if (patch.target_text !== undefined && editedText.value.has(id) && !flush.pending().has(id)) {
+  const typing = flush.pending().has(id)
+  // Vue repaints a cell whose `target_text` changes, over typing that has not been flushed yet;
+  // that typing reaches the disk after this write, so the snapshot keeps its old text.
+  next[index] = { ...next[index], ...patch, ...(typing ? { target_text: next[index].target_text } : {}) }
+  // The grid copies `editedText` back over its cells on every `segments` change; a flushed entry
+  // left behind would hide what this write just put on disk.
+  if (patch.target_text !== undefined && editedText.value.has(id) && !typing) {
     editedText.value.set(id, patch.target_text)
     const shapes = editedShape.value
     const shape = textShapeOf(patch.target_text)

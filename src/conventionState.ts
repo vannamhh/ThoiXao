@@ -151,6 +151,25 @@ export async function scanConventionNow(): Promise<void> {
   if (current !== null && !next.has(current.segmentId)) opened.value = null
 }
 
+function sameEntry(a: ConventionSegmentResult | undefined, b: ConventionSegmentResult | undefined): boolean {
+  if (a === undefined || b === undefined) return a === b
+  return (
+    a.scannedText === b.scannedText &&
+    a.spans.length === b.spans.length &&
+    a.spans.every((span, i) => {
+      const other = b.spans[i]
+      return (
+        span.start === other.start &&
+        span.end === other.end &&
+        span.rule_key === other.rule_key &&
+        span.avoid === other.avoid &&
+        span.replacement_cased === other.replacement_cased &&
+        span.tier === other.tier
+      )
+    })
+  )
+}
+
 /** Rescans exactly `segmentIds` after a flush and merges the outcome into the current results; other sentences keep their entries. */
 export async function scanConventionSegments(segmentIds: readonly number[]): Promise<void> {
   const wanted = [...new Set(segmentIds)]
@@ -171,7 +190,8 @@ export async function scanConventionSegments(segmentIds: readonly number[]): Pro
       spans: [...segment.spans].sort((a, b) => a.start - b.start),
     })
   }
-  results.value = next
+  const touched = new Set([...wanted, ...scan.segments.map((segment) => segment.segment_id)])
+  if ([...touched].some((id) => !sameEntry(results.value.get(id), next.get(id)))) results.value = next
   // `counts` is a whole-Chapter total; a scan of a few sentences cannot restate it, so it stays put.
   for (const id of wanted) mergedSinceScan.add(id)
   const current = opened.value

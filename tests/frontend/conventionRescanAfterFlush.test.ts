@@ -106,6 +106,27 @@ describe('rescan after a real flush', () => {
     expect(convention.conventionResults.value.get(12)).toBe(other)
   })
 
+  it('a rescan that finds what is already known keeps the current Map, so nothing repaints', async () => {
+    const { editor, convention } = await fresh()
+    scanSegmentsMock.mockImplementation((generation: number) => Promise.resolve({ scan: wire(generation, {}), error: null }))
+    const before = convention.conventionResults.value
+    editor.noteEditorEdit(13, 'Câu không có cụm nào.')
+    expect(await editor.flushEditorNow()).toBe('saved')
+    await settle()
+    expect(scanSegmentsMock).toHaveBeenCalledTimes(1)
+    expect(convention.conventionResults.value).toBe(before)
+
+    scanSegmentsMock.mockImplementation((generation: number) =>
+      Promise.resolve({ scan: wire(generation, { 12: 'Đảm bảo hai.' }), error: null }),
+    )
+    await convention.scanConventionSegments([12])
+    expect(convention.conventionResults.value).toBe(before)
+
+    scanSegmentsMock.mockImplementation((generation: number) => Promise.resolve({ scan: wire(generation, {}), error: null }))
+    await convention.scanConventionSegments([12])
+    expect(convention.conventionResults.value.has(12)).toBe(false)
+  })
+
   it('a flush that fails triggers no scan', async () => {
     const { editor } = await fresh()
     failSave = true

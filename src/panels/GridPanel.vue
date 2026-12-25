@@ -1345,10 +1345,8 @@ function onStripFocusOut(event: FocusEvent): void {
 /**
  * Chép văn bản đang gõ từ state **ngược lại DOM** — chạy sau mỗi lượt dựng lại lưới.
  *
- * ⚠️ **Không** chạm ô đang được gõ THẬT *(tức đang giữ tiêu điểm)*: DOM ở đó đã đúng, và một
- * lượt ghi sẽ đá caret ra. Phép kiểm hỏi `document.activeElement` — sau một lượt mount lại,
- * mọi ô vẫn `contenteditable` *(chúng luôn thế)* nhưng tiêu điểm thì không, và đó đúng là
- * lượt cần khôi phục nhất.
+ * A focused cell is skipped only during a composition. Otherwise its DOM already equals the typing
+ * buffer, unless a write that did not come from typing changed the buffer, and then it must show.
  */
 function restoreEditedText(only: ReadonlySet<number> | null = null): void {
   if (gridRoot.value === null) return
@@ -1360,21 +1358,23 @@ function restoreEditedText(only: ReadonlySet<number> | null = null): void {
   for (const [id, text] of entries) {
     if (text === undefined) continue
     const el = targetCellById(id)
-    if (el === null || document.activeElement === el) continue
+    if (el === null || (composing && document.activeElement === el)) continue
     if (el.textContent !== text) el.textContent = text
   }
   repaintProofread()
 }
 
-function idsWithChangedTargetText(
-  before: readonly { id: number; target_text: string }[],
-  after: readonly { id: number; target_text: string }[],
+// Compares objects, not `target_text`: a write can put back the text the snapshot already holds
+// while the cell shows a later, flushed edit.
+function idsWithChangedSegment(
+  before: readonly { id: number }[],
+  after: readonly { id: number }[],
 ): Set<number> | null {
   if (before.length !== after.length) return null
   const changed = new Set<number>()
   for (let i = 0; i < after.length; i += 1) {
     if (after[i].id !== before[i].id) return null
-    if (after[i].target_text !== before[i].target_text) changed.add(after[i].id)
+    if (after[i] !== before[i]) changed.add(after[i].id)
   }
   return changed
 }
@@ -1382,7 +1382,7 @@ function idsWithChangedTargetText(
 watch(
   [() => editorSegments.value, gridRoot],
   ([after, root], [before, previousRoot]) => {
-    restoreEditedText(root === previousRoot ? idsWithChangedTargetText(before, after) : null)
+    restoreEditedText(root === previousRoot ? idsWithChangedSegment(before, after) : null)
   },
   { flush: 'post' },
 )
@@ -1393,11 +1393,11 @@ function repaintProofread(): void {
   if (host === null || composing) return
   const marked = proofreadResults.value.size > 0 || conventionResults.value.size > 0
   if (!marked && !proofreadPainted) return
-  repaintProofreadHost(host, proofreadResults.value, isMeaningKind, conventionMarkEntries())
+  repaintProofreadHost(host, proofreadResults.value, isMeaningKind, conventionMarkEntries.value)
   proofreadPainted = marked
 }
 
-function conventionMarkEntries(): [number, ConventionScanEntry][] {
+const conventionMarkEntries = computed((): [number, ConventionScanEntry][] => {
   const entries: [number, ConventionScanEntry][] = []
   for (const [id, entry] of conventionResults.value) {
     entries.push([
@@ -1419,7 +1419,7 @@ function conventionMarkEntries(): [number, ConventionScanEntry][] {
     ])
   }
   return entries
-}
+})
 
 let proofreadPainted = false
 

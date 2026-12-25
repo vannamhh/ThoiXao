@@ -78,28 +78,55 @@ export function unwrapProofread(cell: Element, mergeText = false): void {
   })
 }
 
+function drawableMarks(marks: readonly ProofreadMark[], textLength: number): ProofreadMark[] {
+  const drawable: ProofreadMark[] = []
+  let drawnTo = 0
+  for (const mark of [...marks].sort((x, y) => x.start - y.start || y.end - x.end)) {
+    if (mark.start < drawnTo || mark.end <= mark.start || mark.end > textLength) continue
+    drawable.push(mark)
+    drawnTo = mark.end
+  }
+  return drawable
+}
+
+function markClass(mark: ProofreadMark): string {
+  if (mark.convention === true) return CONVENTION_MARK_CLASS
+  return mark.meaning ? PROOFREAD_MEANING_CLASS : PROOFREAD_ERROR_CLASS
+}
+
+function alreadyDrawn(spans: readonly HTMLElement[], marks: readonly ProofreadMark[]): boolean {
+  return (
+    spans.length === marks.length &&
+    marks.every((mark, i) => {
+      const span = spans[i]
+      return (
+        span.className === markClass(mark) &&
+        (mark.convention === true ? span.dataset.conventionStart : span.dataset.proofreadStart) === String(mark.start) &&
+        span.textContent.length === mark.end - mark.start &&
+        span.title === (mark.title ?? '')
+      )
+    })
+  )
+}
+
 /**
  * Wraps each mark in an inline span so a real `text-decoration` can take `text-underline-offset`.
  * Overlapping marks are dropped (first by start wins); nothing is drawn once the cell text differs from `scannedText`.
  */
 export function wrapProofread(cell: Element, scannedText: string, marks: readonly ProofreadMark[]): void {
   if (cell.textContent !== scannedText || marks.length === 0) return
-  const ordered = [...marks].sort((a, b) => a.start - b.start || b.end - a.end)
+  const drawable = drawableMarks(marks, scannedText.length)
   keepingSelection(cell, () => {
-    let drawnTo = 0
-    for (const mark of ordered) {
-      if (mark.start < drawnTo) continue
+    for (const mark of drawable) {
       const range = rangeForOffsets(cell, mark.start, mark.end)
       if (range === null) continue
       const span = cell.ownerDocument.createElement('span')
-      span.className =
-        mark.convention === true ? CONVENTION_MARK_CLASS : mark.meaning ? PROOFREAD_MEANING_CLASS : PROOFREAD_ERROR_CLASS
+      span.className = markClass(mark)
       if (mark.title !== undefined) span.title = mark.title
       if (mark.convention === true) span.dataset.conventionStart = String(mark.start)
       else span.dataset.proofreadStart = String(mark.start)
       span.appendChild(range.extractContents())
       range.insertNode(span)
-      drawnTo = mark.end
     }
   })
 }
@@ -128,7 +155,8 @@ function overlaps(a: OffsetSpan, b: OffsetSpan): boolean {
 }
 
 /**
- * Redraws every scanned cell of `host` from scratch: unwrap all, then wrap each cell that still holds its scanned text.
+ * Makes every cell of `host` show exactly its marks; a cell that already does is left alone, so a
+ * repaint costs layout only where something changed.
  * A convention mark that overlaps a Proofreader finding of the same cell is not drawn; it returns once the finding is gone.
  */
 export function repaintProofreadHost<K>(
@@ -137,13 +165,28 @@ export function repaintProofreadHost<K>(
   isMeaning: (kind: K) => boolean,
   convention: Iterable<readonly [number, ConventionScanEntry]> = [],
 ): void {
-  unwrapAllProofread(host)
+  const drawn = new Map<Element, HTMLElement[]>()
+  for (const span of host.querySelectorAll<HTMLElement>(PROOFREAD_SPAN_SELECTOR)) {
+    const cell = span.closest('[data-segment-id]')
+    if (cell === null) continue
+    const spans = drawn.get(cell)
+    if (spans === undefined) drawn.set(cell, [span])
+    else spans.push(span)
+  }
+
   const proofread = new Map<number, ScanEntry<K>>(results)
   const conventional = new Map<number, ConventionScanEntry>(convention)
-  const ids = new Set<number>([...proofread.keys(), ...conventional.keys()])
-  for (const id of ids) {
-    const cell = host.querySelector(`[data-col="tgt"][data-segment-id="${String(id)}"]`)
-    if (cell === null) continue
+  const wanted = new Set<string>([...proofread.keys(), ...conventional.keys()].map(String))
+  const cells = new Map<string, Element>()
+  if (wanted.size > 0) {
+    for (const cell of host.querySelectorAll<HTMLElement>('[data-col="tgt"][data-segment-id]')) {
+      const id = cell.dataset.segmentId ?? ''
+      if (wanted.has(id)) cells.set(id, cell)
+    }
+  }
+
+  for (const [key, cell] of cells) {
+    const id = Number(key)
     const text = cell.textContent
     const found = proofread.get(id)
     const marks: ProofreadMark[] = []
@@ -152,12 +195,17 @@ export function repaintProofreadHost<K>(
     }
     const own = conventional.get(id)
     if (own !== undefined && own.scannedText === text) {
-      const drawn = [...marks]
+      const over = [...marks]
       for (const span of own.spans) {
-        if (drawn.some((m) => overlaps(m, span))) continue
+        if (over.some((m) => overlaps(m, span))) continue
         marks.push({ start: span.start, end: span.end, meaning: false, convention: true, title: span.title })
       }
     }
+    const spans = drawn.get(cell) ?? []
+    drawn.delete(cell)
+    if (alreadyDrawn(spans, drawableMarks(marks, text.length))) continue
+    unwrapProofread(cell, true)
     wrapProofread(cell, text, marks)
   }
+  for (const cell of drawn.keys()) unwrapProofread(cell, true)
 }

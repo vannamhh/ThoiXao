@@ -152,6 +152,49 @@ describe('repaintProofreadHost after a typed edit in one segment', () => {
     expect(host.querySelectorAll('span')).toHaveLength(0)
   })
 
+  it('leaves the DOM of every cell whose marks are already right alone', async () => {
+    const host = hostWithTwoCells()
+    const results = new Map([[1, scan('ab cd')], [2, scan('ef gh')]])
+    repaintProofreadHost(host, results, isMeaning)
+    const before = [...host.querySelectorAll('span')]
+    const touched: Node[] = []
+    const observer = new MutationObserver((records) => touched.push(...records.map((r) => r.target)))
+    observer.observe(host, { childList: true, subtree: true, characterData: true, attributes: true })
+
+    repaintProofreadHost(host, new Map([[1, scan('ab cd')], [2, { ...scan('ef gh'), findings: [{ start: 0, end: 2, kind: 'spelling' }] }]]), isMeaning)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    observer.disconnect()
+
+    const first = host.querySelector('[data-segment-id="1"]') as HTMLElement
+    expect(touched.length).toBeGreaterThan(0)
+    expect(touched.filter((node) => first.contains(node))).toEqual([])
+    expect([...first.querySelectorAll('span')]).toEqual(before.slice(0, 2))
+    expect([...host.querySelectorAll('[data-segment-id="2"] span')].map((e) => e.textContent)).toEqual(['ef'])
+  })
+
+  it('clears a cell that no longer has an entry and joins its text again', () => {
+    const host = hostWithTwoCells()
+    repaintProofreadHost(host, new Map([[1, scan('ab cd')], [2, scan('ef gh')]]), isMeaning)
+    repaintProofreadHost(host, new Map([[2, scan('ef gh')]]), isMeaning)
+    const cleared = host.querySelector('[data-segment-id="1"]') as HTMLElement
+    expect(cleared.querySelectorAll('span')).toHaveLength(0)
+    expect(cleared.childNodes).toHaveLength(1)
+    expect(host.querySelectorAll('[data-segment-id="2"] span')).toHaveLength(2)
+  })
+
+  it.each([
+    ['kind', { start: 0, end: 2, kind: 'meaning' }, 'ab', PROOFREAD_MEANING_CLASS],
+    ['start', { start: 1, end: 2, kind: 'spelling' }, 'b', PROOFREAD_ERROR_CLASS],
+    ['end', { start: 0, end: 4, kind: 'spelling' }, 'ab c', PROOFREAD_ERROR_CLASS],
+  ])('redraws a cell when only the %s of its mark changed', (_, finding, text, cls) => {
+    const host = hostWithTwoCells()
+    const one = { start: 0, end: 2, kind: 'spelling' }
+    repaintProofreadHost(host, new Map([[1, { scannedText: 'ab cd', findings: [one] }]]), isMeaning)
+    repaintProofreadHost(host, new Map([[1, { scannedText: 'ab cd', findings: [finding] }]]), isMeaning)
+    const marks = [...host.querySelectorAll<HTMLElement>('[data-segment-id="1"] span')]
+    expect(marks.map((m) => [m.textContent, m.className])).toEqual([[text, cls]])
+  })
+
   it('repaint merges the text back into one node before wrapping', () => {
     const host = hostWithTwoCells()
     const results = new Map([[1, scan('ab cd')]])
@@ -192,6 +235,15 @@ describe('convention marks in repaintProofreadHost', () => {
     expect(root.querySelectorAll('.proofread-error')).toHaveLength(1)
     repaintProofreadHost(root, new Map(), isMeaning, convention)
     expect(root.querySelectorAll('.convention-mark')).toHaveLength(2)
+  })
+
+  it('redraws a convention mark when only its title changed', () => {
+    const root = host()
+    const paint = (title: string) =>
+      repaintProofreadHost(root, new Map(), isMeaning, new Map([[1, { scannedText: 'ab cd ef', spans: [{ start: 3, end: 5, title }] }]]))
+    paint('cũ')
+    paint('mới')
+    expect([...root.querySelectorAll<HTMLElement>('.convention-mark')].map((m) => m.title)).toEqual(['mới'])
   })
 
   it('draws nothing once the cell text differs from the scanned text, and unwrap removes both families', () => {

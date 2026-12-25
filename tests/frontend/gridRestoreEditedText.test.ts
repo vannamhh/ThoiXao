@@ -107,7 +107,7 @@ describe('restoreEditedText — đặt lại chữ đang gõ dở sau một lư�
   it('không quét mọi ô của cột bản dịch, chỉ tra các id trong tập chờ', async () => {
     const { state, wrapper } = await mountEditor()
     typeInto(12, 'Gió thổi tới từ đầu hành lang.')
-    await wrapper.vm.$nextTick()
+    await state.flushEditorNow()
 
     const scan = vi.spyOn(Element.prototype, 'querySelectorAll')
     state.replaceEditorSegment(12, { target_text: 'bản trên đĩa' })
@@ -115,7 +115,7 @@ describe('restoreEditedText — đặt lại chữ đang gõ dở sau một lư�
 
     const wholeColumnScans = scan.mock.calls.filter(([selector]) => selector === '[data-segment-id]')
     expect(wholeColumnScans).toHaveLength(0)
-    expect(targetCell(12).textContent).toBe('Gió thổi tới từ đầu hành lang.')
+    expect(targetCell(12).textContent).toBe('bản trên đĩa')
     wrapper.unmount()
   })
 
@@ -177,18 +177,40 @@ describe('restoreEditedText — đặt lại chữ đang gõ dở sau một lư�
     wrapper.unmount()
   })
 
-  it('ô đang giữ tiêu điểm không bị ghi khi lượt chép lại chạy', async () => {
+  it('ô đang giữ tiêu điểm giữ chữ chưa lưu và caret khi một lượt ghi khác chạm đúng câu đó', async () => {
     const { state, wrapper } = await mountEditor()
     typeInto(12, 'Chữ đã gõ.')
     await wrapper.vm.$nextTick()
     const cell = targetCell(12)
     cell.focus()
     expect(document.activeElement).toBe(cell)
+    window.getSelection()?.setPosition(cell.firstChild, 5)
+    const typed = cell.firstChild
 
-    state.replaceEditorSegment(12, { target_text: 'bản trên đĩa' })
+    state.replaceEditorSegment(12, { target_text: 'bản trên đĩa', status: 'draft' })
     await wrapper.vm.$nextTick()
 
-    expect(cell.textContent).toBe('bản trên đĩa')
+    expect(cell.textContent).toBe('Chữ đã gõ.')
+    expect(cell.firstChild).toBe(typed)
+    expect(window.getSelection()?.anchorNode).toBe(typed)
+    expect(window.getSelection()?.anchorOffset).toBe(5)
+    await state.flushEditorNow()
+    expect(cell.textContent).toBe('Chữ đã gõ.')
+    wrapper.unmount()
+  })
+
+  it.each([true, false])('lượt ghi trả đúng văn bản lúc nạp vẫn hiện ra trong ô đã sửa và đã lưu (giữ tiêu điểm: %s)', async (focused) => {
+    const { state, wrapper } = await mountEditor()
+    const loaded = targetCell(11).textContent
+    typeInto(11, 'Chữ đã sửa.')
+    await state.flushEditorNow()
+    const cell = targetCell(11)
+    if (focused) cell.focus()
+
+    state.replaceEditorSegment(11, { target_text: loaded, status: 'draft' })
+    await wrapper.vm.$nextTick()
+
+    expect(cell.textContent).toBe(loaded)
     wrapper.unmount()
   })
 })
