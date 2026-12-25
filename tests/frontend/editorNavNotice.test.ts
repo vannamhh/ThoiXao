@@ -75,10 +75,13 @@ vi.mock('../../src/config/segment', async (importOriginal) => {
   }
 })
 
+let stateDangMo: typeof import('../../src/panels/editorPanelState') | null = null
+
 /** Nạp lại module mỗi ca — state của Panel Editor là module-level singleton. */
 async function tuoi() {
   vi.resetModules()
   const state = await import('../../src/panels/editorPanelState')
+  stateDangMo = state
   const StatusBar = (await import('../../src/StatusBar.vue')).default
   ;(await import('../../src/modes/modeState')).setMode('workspace')
   return { state, StatusBar }
@@ -96,6 +99,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  // `vi.resetModules()` does not cancel the old module's autosave timer, which would write into the next case's `saveCalls`.
+  stateDangMo?.resetEditorPanel()
+  stateDangMo = null
   vi.useRealTimers()
 })
 
