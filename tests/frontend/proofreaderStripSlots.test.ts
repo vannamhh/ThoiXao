@@ -30,6 +30,7 @@ vi.mock('../../src/panels/editorPanelState', async () => {
     editorCaretSegmentId: vueRef<number | null>(null),
     editorLastCaretSegmentId: vueRef<number | null>(null),
     editorSegments,
+    editorTextOf: (id: number) => editorSegments.value.find((s) => s.id === id)?.target_text ?? null,
     onEditorFlushed: () => () => undefined,
     flushEditorBeforeDiscreteWrite: () => flushMock(),
     moveEditorCaretTo: () => true,

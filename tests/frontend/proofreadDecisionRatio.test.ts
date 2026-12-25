@@ -62,6 +62,7 @@ async function fresh() {
     editorCaretSegmentId: ref<number | null>(5),
     editorLastCaretSegmentId: ref<number | null>(5),
     editorSegments: segments,
+    editorTextOf: (id: number) => segments.value.find((s) => s.id === id)?.target_text ?? null,
     flushEditorBeforeDiscreteWrite: () => Promise.resolve('clean'),
     replaceEditorSegment: (id: number, patch: Record<string, unknown>) => {
       segments.value = segments.value.map((x) => (x.id === id ? { ...x, ...patch } : x))

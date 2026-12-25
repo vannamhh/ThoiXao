@@ -24,6 +24,7 @@ vi.mock('../../src/panels/editorPanelState', async () => {
   return {
     editorCaretSegmentId: ref<number | null>(null),
     editorSegments,
+    editorTextOf: (id: number) => editorSegments.value.find((s) => s.id === id)?.target_text ?? null,
     flushEditorBeforeDiscreteWrite: () => flushMock(),
     moveEditorCaretTo: (id: number) => moveMock(id),
     replaceEditorSegment: (id: number, patch: Record<string, unknown>) => {

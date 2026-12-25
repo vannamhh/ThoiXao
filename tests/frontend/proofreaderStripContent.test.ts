@@ -23,11 +23,13 @@ vi.mock('../../src/config/shortcutsState', () => ({ shortcutRows: chordRows, com
 vi.mock('../../src/openWorkIdentity', () => ({ openWorkId: ref('work-1') }))
 vi.mock('../../src/panels/editorPanelState', async () => {
   const { ref: vueRef } = await import('vue')
+  const editorSegments = vueRef<{ id: number; target_text: string; is_omitted: boolean }[]>([])
   return {
     editorCaretSegmentId: vueRef<number | null>(null),
     editorLastCaretSegmentId: vueRef<number | null>(null),
     onEditorFlushed: () => () => undefined,
-    editorSegments: vueRef<{ id: number; target_text: string; is_omitted: boolean }[]>([]),
+    editorSegments,
+    editorTextOf: (id: number) => editorSegments.value.find((s) => s.id === id)?.target_text ?? null,
     flushEditorBeforeDiscreteWrite: () => Promise.resolve('clean'),
     moveEditorCaretTo: () => true,
     replaceEditorSegment: () => {},

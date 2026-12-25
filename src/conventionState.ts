@@ -13,6 +13,7 @@ import {
   editorCaretSegmentId,
   editorSegmentIsPending,
   editorSegments,
+  editorTextOf,
   flushEditorBeforeDiscreteWrite,
   moveEditorCaretTo,
   onEditorFlushed,
@@ -213,10 +214,6 @@ export function clearConventionFor(segmentId: number): void {
   }
   if (opened.value?.segmentId === segmentId) opened.value = null
   dropEntry(segmentId)
-}
-
-function editorTextOf(segmentId: number): string | null {
-  return editorSegments.value.find((segment) => segment.id === segmentId)?.target_text ?? null
 }
 
 function liveEntry(segmentId: number): ConventionSegmentResult | null {

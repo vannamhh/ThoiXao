@@ -34,6 +34,7 @@ async function fresh() {
     editorCaretSegmentId: caret,
     editorLastCaretSegmentId: caret,
     editorSegments: segments,
+    editorTextOf: (id: number) => segments.value.find((s) => s.id === id)?.target_text ?? null,
     flushEditorBeforeDiscreteWrite: () => Promise.resolve('clean'),
   }))
   vi.doMock('../../src/panels/segmentSelectionState', () => ({ segmentSelectionIds: ref<number[]>([]) }))

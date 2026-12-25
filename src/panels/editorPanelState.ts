@@ -733,6 +733,16 @@ const editedText = shallowRef(new Map<number, string>())
 /** Text typed this session by `segment.id`; not reactive per keystroke, so read it imperatively. */
 export const editorEditedText: Readonly<Ref<ReadonlyMap<number, string>>> = editedText
 
+/**
+ * The text the cell shows: a flush saves typing without writing it back into `editorSegments`.
+ * Not reactive to typing, like `editorEditedText`.
+ */
+export function editorTextOf(segmentId: number): string | null {
+  // Read first: `editedText` is mutated in place, so only `segments` tells a computed about a write.
+  const row = segments.value.find((s) => s.id === segmentId)
+  return editedText.value.get(segmentId) ?? row?.target_text ?? null
+}
+
 const editedShape = shallowRef(new Map<number, TextShape>())
 /** Triggers only when a row's effective shape changes, which is all the grid renders from typed text. */
 export const editorEditedShape: Readonly<Ref<ReadonlyMap<number, TextShape>>> = editedShape

@@ -25,6 +25,7 @@ import type { IpcError } from './i18n'
 import {
   editorCaretSegmentId,
   editorSegments,
+  editorTextOf,
   flushEditorBeforeDiscreteWrite,
   moveEditorCaretTo,
   replaceEditorSegment,
@@ -352,10 +353,6 @@ function dropReverts(segmentId: number): void {
   reverts.value = next
 }
 
-function editorTextOf(segmentId: number): string | null {
-  return editorSegments.value.find((segment) => segment.id === segmentId)?.target_text ?? null
-}
-
 function flushFailure(flushed: 'failed' | 'still-dirty'): IpcError {
   const key = flushed === 'failed' ? 'proofread.accept_flush_failed' : 'proofread.accept_flush_still_dirty'
   return { code: key, message_key: key, params: {}, retryable: true }
@@ -652,7 +649,7 @@ function findingPositions(): Position[] {
   const list: Position[] = []
   for (const segment of editorSegments.value) {
     const entry = results.value.get(segment.id)
-    if (entry === undefined || entry.scannedText !== segment.target_text) continue
+    if (entry === undefined || entry.scannedText !== editorTextOf(segment.id)) continue
     entry.findings.forEach((_, index) => list.push({ segmentId: segment.id, index }))
   }
   return list
@@ -701,7 +698,7 @@ export function proofreadMarkPositions(): ProofreadMarkPosition[] {
   const list: ProofreadMarkPosition[] = []
   for (const segment of editorSegments.value) {
     const entry = results.value.get(segment.id)
-    if (entry === undefined || entry.scannedText !== segment.target_text) continue
+    if (entry === undefined || entry.scannedText !== editorTextOf(segment.id)) continue
     entry.findings.forEach((finding, index) => list.push({ segmentId: segment.id, index, start: finding.start, end: finding.end }))
   }
   return list

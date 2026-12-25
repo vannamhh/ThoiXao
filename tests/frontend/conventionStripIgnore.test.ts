@@ -42,6 +42,7 @@ vi.mock('../../src/panels/editorPanelState', () => ({
   editorLastCaretSegmentId: caret,
   editorSegmentIsPending: () => false,
   editorSegments: segments,
+  editorTextOf: (id: number) => segments.value.find((s) => s.id === id)?.target_text ?? null,
   flushEditorBeforeDiscreteWrite: () => Promise.resolve('clean'),
   moveEditorCaretTo: () => true,
   onEditorFlushed: () => () => undefined,

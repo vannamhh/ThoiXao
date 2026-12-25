@@ -127,6 +127,34 @@ describe('rescan after a real flush', () => {
     expect(convention.conventionResults.value.has(12)).toBe(false)
   })
 
+  it('a spot in a sentence typed and saved in this session opens its strip and is reached by F8', async () => {
+    const { editor, convention } = await fresh()
+    editor.moveEditorCaretTo(11)
+    editor.noteEditorEdit(11, 'Đảm bảo mới.')
+    convention.clearConventionFor(11)
+    await editor.flushEditorNow()
+    await settle()
+
+    convention.openConventionAt(11, 0)
+    expect(convention.conventionCurrent.value).toMatchObject({ segmentId: 11, scannedText: 'Đảm bảo mới.' })
+
+    editor.replaceEditorSegment(11, { target_text: 'Bản khôi phục.' })
+    expect(convention.conventionCurrent.value).toBeNull()
+    editor.replaceEditorSegment(11, { target_text: 'Đảm bảo mới.' })
+
+    convention.hideConventionStrip()
+    editor.moveEditorCaretTo(13)
+    convention.stepMarks(-1)
+    convention.stepMarks(-1)
+    expect(editor.editorCaretSegmentId.value).toBe(11)
+    expect(convention.conventionCurrent.value?.segmentId).toBe(11)
+
+    editor.noteEditorEdit(11, 'Đảm bảo mới, gõ thêm.')
+    convention.hideConventionStrip()
+    convention.openConventionAt(11, 0)
+    expect(convention.conventionCurrent.value).toBeNull()
+  })
+
   it('a flush that fails triggers no scan', async () => {
     const { editor } = await fresh()
     failSave = true
