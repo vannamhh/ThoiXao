@@ -3,7 +3,7 @@ title: 'App mặc bảng màu và khung Hồ thu'
 type: 'feature'
 ticket: '4'
 created: '2026-12-05'
-status: 'built'
+status: done
 baseline_revision: '0da906ab8a30631d08783ba43ff07d8edccdd1d6'
 route: 'full'
 route_source: 'auto'

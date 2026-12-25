@@ -3,7 +3,7 @@ title: 'Nhập .docx giữ ký tự đặc biệt và năm lỗi im lặng khác
 type: bugfix
 ticket: '6'
 created: '2026-12-09'
-status: built
+status: done
 baseline_revision: '67c282eb469f9bf5e49e5c3518381bc5ecfcd660'
 route: full
 route_source: auto

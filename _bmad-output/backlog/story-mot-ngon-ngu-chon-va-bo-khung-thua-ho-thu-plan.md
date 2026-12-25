@@ -3,7 +3,7 @@ title: 'Một ngôn ngữ chọn và bỏ khung thừa theo Hồ thu'
 type: 'feature'
 ticket: '5'
 created: '2026-12-05'
-status: 'built'
+status: done
 baseline_revision: 'e7f0257ff8d899f4e159c60994d0abba005d9106'
 route: 'full'
 route_source: 'auto'

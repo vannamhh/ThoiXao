@@ -3,7 +3,7 @@ title: 'Ba ca e2e màn nhập xanh lại theo giao diện hiện tại'
 type: chore
 ticket: '7'
 created: '2026-12-09'
-status: built
+status: done
 baseline_revision: '8e5e03215a0d3857dba696e41a8989276365cc38'
 route: oneshot
 route_source: auto
