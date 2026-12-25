@@ -114,15 +114,18 @@
 - Lượt vẽ lại gạch chân (`repaintProofreadHost`) gỡ rồi bọc lại mọi ô có dấu trong cả Chương, và tra mỗi câu bằng một lượt quét cả lưới. Chromium 156, 667 câu: 15 ms ở 25 ô có dấu, 72–112 ms ở 100, 0,7–1,4 s ở 667. Nó chạy mỗi lần danh sách câu hay kết quả soát lỗi/quy ước đổi, và sau mỗi `keydown`.
   Quan trọng vì Chương có nhiều dấu sẽ khựng ở mỗi lượt xác nhận và mỗi phím. Chủ: Epic 16. Trỏ: `research-go-cham-luoi-subgrid-webkit/handoff-xac-nhan-song-song.md` §Đã loại.
   → 2026-12-25 (đóng Epic 16, Ice quyết): còn thật ở `src/panels/proofreadHighlight.ts::repaintProofreadHost`. Chủ: Amelia.
+  → ✅ ĐÃ ĐÓNG 2026-12-25 (no-amelia): lượt vẽ chỉ chạm ô có dấu thật sự đổi và tra ô bằng một lượt quét. Trỏ: `spec-no-amelia-2026-12-25-result.md`.
 - Trên `master` sau v1.0.2, lượt quét lại quy ước chữ sau mỗi lần lưu (`conventionState.ts`, `onEditorFlushed`) luôn thay Map kết quả mới, nên cả Chương bị vẽ lại gạch chân mỗi 2–5 giây khi đang gõ liên tục, kể cả khi không có gì đổi.
   Quan trọng vì sẽ phát hành cùng bản kế tiếp, cộng dồn với mục ngay trên. Chủ: Epic 16. Trỏ: commit `c622f334` và mục ngay trên.
   → 2026-12-25 (đóng Epic 16, Ice quyết): còn thật ở `src/conventionState.ts:174`. Chủ: Amelia.
+  → ✅ ĐÃ ĐÓNG 2026-12-25 (no-amelia): kết quả quét không đổi thì giữ nguyên Map, không vẽ lại. Trỏ: `spec-no-amelia-2026-12-25-result.md`.
 
 ## Deferred from: bug 2.19 gõ có dấu ở Song song chậm (2026-11-12)
 
 - Khi một lượt ghi `target_text` không qua gõ phím (`replaceEditorSegment`) chạm câu có chữ chưa flush, mà ô đó đang giữ tiêu điểm, Vue ghi đè chữ đang gõ, và lượt chép lại không đặt lại vì bỏ qua ô có tiêu điểm. Hành vi này có từ trước bug 2.18, ca `gridRestoreEditedText` "ô đang giữ tiêu điểm" ghi nhận nó.
   Quan trọng vì nếu có chỗ gọi chạm được ca này thì người dịch mất chữ đang gõ mà không có báo lỗi. Cần lần từng chỗ gọi (`conventionState.ts`, `proofreadState.ts`, `reviewModeState.ts`, `segmentHistoryState.ts`, `editorPanelState.ts`) xem có giữ tiêu điểm ô hay flush trước không. Chủ: Epic 2. Trỏ: plan bug 2.18, Review Triage Log.
   → 2026-12-25 (đóng Epic 2, Ice quyết): chưa ai lần hết các chỗ gọi. Chủ: Amelia.
+  → ✅ ĐÃ ĐÓNG 2026-12-25 (no-amelia): chữ chưa lưu và caret được giữ; mọi chỗ gọi đều đi qua `replaceEditorSegment` nên sửa ở đó. Trỏ: `spec-no-amelia-2026-12-25-result.md`.
 
 ## Deferred from: thiết kế tra bằng một cú bấm, FR21 (2026-11-12)
 
