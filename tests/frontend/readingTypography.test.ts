@@ -200,7 +200,7 @@ describe('src/modes — mọi chỗ dọn nội dung đọc cũng phải dọn M
   it('mỗi tệp gọi `resetReading()` cũng gọi `resetReadingToc()`, cùng số lần', async () => {
     const { readFileSync } = await import('node:fs')
     const { resolve } = await import('node:path')
-    const files = ['src/modes/libraryChapters.ts', 'src/modes/libraryImport.ts']
+    const files = ['src/workScopedState.ts', 'src/modes/libraryChapters.ts']
 
     for (const file of files) {
       // ⚠️ `process.cwd()`, KHÔNG `import.meta.url`: vitest chạy tệp này qua một lượt biến

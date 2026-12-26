@@ -168,7 +168,7 @@ describe('proofread wiring in source', () => {
     expect(codeLines('src/keymapBlocked.ts').some((l) => l.includes('proofreadScopeIsOpen.value'))).toBe(true)
   })
 
-  it.each(['src/modes/libraryChapters.ts', 'src/modes/libraryImport.ts', 'src/panels/editorPanelState.ts'])('%s resets the proofread state', (path) => {
+  it.each(['src/workScopedState.ts', 'src/panels/editorPanelState.ts'])('%s resets the proofread state', (path) => {
     expect(codeLines(path).some((l) => l.trim() === 'resetProofread()')).toBe(true)
   })
 
