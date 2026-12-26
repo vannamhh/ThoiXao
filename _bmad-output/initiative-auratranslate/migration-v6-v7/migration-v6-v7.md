@@ -509,6 +509,8 @@ Id mới = số nguyên kế tiếp trên id số lớn nhất của epic (Epic 
 
 Mỗi tệp một thư mục `<kiểu>-<slug>/<kiểu>-<slug>.md` trong epic (frontmatter bổ sung: `type: handoff`, `title` = tiêu đề đầu tệp, `status: done`, `created` = ngày trong tên v6, `skill: bmad-build`, giả định vì tệp không ghi skill). `slug` = tên bản ghi tương ứng bỏ `spec-` và `<N>-<M>-`. `task0` của story nhiều lô gắn với bản ghi lô đầu theo thứ tự chữ.
 
+🔵 2026-12-26: 13 thư mục `handoff-*` trong bảng này đã xoá khỏi cây vì plan đã `done` và không còn tài liệu nào trỏ tới; đọc lại bằng `git show e9d491a9:<đường dẫn>`.
+
 | Epic | Tệp v6 | Thư mục đích |
 |---|---|---|
 | 4 | `4-10-phases-2026-09-22.md` | `handoff-loi-mang-va-loi-api-phases/` |
