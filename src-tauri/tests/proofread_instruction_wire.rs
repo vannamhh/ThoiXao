@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex, Once};
 use serde_json::Value;
 use tauri::Manager as _;
 use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
-use thoixao_lib::commands::aiconfig::{ai_config_delete_key, ai_config_save_key};
+use thoixao_lib::commands::aiconfig::ai_config_save_key;
 use thoixao_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
 use thoixao_lib::commands::promptset::{
     prompt_set_create, prompt_set_proofread_choice_set_global,
@@ -31,14 +31,16 @@ use thoixao_lib::core::store::{Store, StoreSpec};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
-fn save_key(value: &str) {
+/// The mock keychain is one entry per process, so it is written once: a test that reset it
+/// would leave a scan running in another thread without a key.
+fn save_key_once() {
     static INIT: Once = Once::new();
     INIT.call_once(|| {
         assert!(keyring::Entry::store_status().is_ok());
         keyring_core::set_default_store(keyring_core::mock::Store::new().expect("mock store"));
+        ai_config_save_key(Some(&scratch_global()), AiConfigTier::Global, "sk-wire")
+            .expect("save key");
     });
-    ai_config_delete_key(Some(&scratch_global()), AiConfigTier::Global).expect("reset key");
-    ai_config_save_key(Some(&scratch_global()), AiConfigTier::Global, value).expect("save key");
 }
 
 fn temp_dir(tag: &str) -> PathBuf {
@@ -156,7 +158,7 @@ impl Harness {
         connections: usize,
         reply: impl Fn(usize) -> String + Send + 'static,
     ) -> Self {
-        save_key("sk-wire");
+        save_key_once();
         let global_dir = temp_dir(&format!("{tag}-global"));
         let work_dir = temp_dir(&format!("{tag}-work"));
         let global =
