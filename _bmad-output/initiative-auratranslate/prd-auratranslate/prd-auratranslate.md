@@ -156,7 +156,7 @@ Sản phẩm này **không cạnh tranh ở tốc độ và không đặt mục 
 | Mất dữ liệu khi ứng dụng sập | **≤ 10 giây** công việc | Quyết định 2026-08-02, xem NFR18. 🔵 2026-10-25 Ice nới từ 5 lên 10 giây. |
 | Thao tác hoàn toàn bằng bàn phím | Một vòng dịch trọn một Chương **không chạm chuột** | Quyết định 2026-08-02, xem NFR17 |
 | Khả năng mang dữ liệu đi | Xuất được **TMX** | Trụ định vị #3 |
-| Kích thước bản cài | Dưới trần **500.000.000 byte**, **không tải thêm sau khi cài** | 🔵 Đo 2026-10-21 trên build release thật: macOS **432.363.050 byte**, Windows **415.937.424 byte** *(trần nâng từ 400.000.000 cùng ngày — NFR6 sửa lần ba)* |
+| Kích thước bản cài | Dưới trần **500.000.000 byte**, **không tải thêm sau khi cài** | 🔵 Đo 2026-12-21 trên bản phát hành v1.5.5: macOS **467.356.986 byte**, Windows **449.229.431 byte** *(trần nâng từ 400.000.000 cùng ngày — NFR6 sửa lần ba)* |
 
 ### 4.2 Tầng B — Chỉ số kết quả công việc
 
@@ -1111,7 +1111,7 @@ Phần lớn các ngưỡng dưới đây **không phải phỏng đoán** — c
 
 | ID | Yêu cầu | Ngưỡng |
 |---|---|---|
-| **NFR6** | Kích thước bản cài kèm toàn bộ từ điển | **[A2]** Trần **500.000.000 byte** *(500 MB thập phân)* cho **payload sản phẩm** — mã, font, dữ liệu từ điển — **không có cơ chế tải thêm sau khi cài**. 🔵 *(Nâng từ 400.000.000 ngày 2026-10-21, thay đổi tầng PRD do Ice ký — xem sửa lần ba. Đo trên build release thật cùng ngày: macOS **432.363.050 byte**, Windows **415.937.424 byte** — ĐẠT.)* **Bản WebView2 Runtime nhúng trên Windows nằm NGOÀI trần này**; xem giải thích dưới bảng |
+| **NFR6** | Kích thước bản cài kèm toàn bộ từ điển | **[A2]** Trần **500.000.000 byte** *(500 MB thập phân)* cho **payload sản phẩm** — mã, font, dữ liệu từ điển — **không có cơ chế tải thêm sau khi cài**. 🔵 *(Nâng từ 400.000.000 ngày 2026-10-21, thay đổi tầng PRD do Ice ký — xem sửa lần ba. Đo trên build release thật cùng ngày: macOS **432.363.050 byte**, Windows **415.937.424 byte** — ĐẠT.)* 🔵 *(2026-12-21, bản phát hành v1.5.5 với từ điển dict-v5: macOS **467.356.986 byte**, Windows **449.229.431 byte** — ĐẠT, còn dư 32.643.014 byte trên macOS.)* **Bản WebView2 Runtime nhúng trên Windows nằm NGOÀI trần này**; xem giải thích dưới bảng |
 | **NFR7** | Tra cứu khi ngoại tuyến | **100%** hoạt động không cần mạng |
 | **NFR8** | Độ chính xác dấu tiếng Việt | Chỉ mục tìm kiếm **chính** phải **phân biệt dấu**. Chế độ xoá dấu chỉ được tồn tại như một chỉ mục **phụ**, không bao giờ là mặc định. 🔵 2026-10-28 (AD-61, FR9): "mặc định" nghĩa là chỉ mục chính quyết kết quả cho mọi truy vấn có dấu, và một truy vấn có dấu không bao giờ bị gấp dấu trừ khi tìm chính xác ra 0 kết quả. Chỉ mục phụ chạy ngay từ đầu chỉ khi truy vấn không mang dấu nào, nơi không còn dấu để phân biệt. NFR8 giữ nguyên |
 | **NFR9** | Khả năng mang dữ liệu đi | TM xuất được TMX; Glossary, prompt và quy ước chữ Việt (FR159; 🔵 2026-11-03) xuất được định dạng văn bản mở; `.atproj` tự chứa và mở được trên máy khác |
