@@ -78,7 +78,7 @@ context: []
 
 ## Tasks & Acceptance
 
-Chia bốn phase theo AGENTS.md, mỗi phase một agent mới, bàn giao qua `handoff-chon-nha-cung-cap-va-mo-hinh-chi-nhap-khoa-phases.md`.
+Chia bốn phase theo AGENTS.md, mỗi phase một agent mới, bàn giao qua `handoff-chon-nha-cung-cap-va-mo-hinh-chi-nhap-khoa-phases.md` (đã xoá 2026-12-26 sau khi plan được ký, còn trong git ở `6c2f340f`).
 
 **Execution:**
 - [x] Phase 1 · `src-tauri/src/core/ai/client.rs`, `ports/translation_provider.rs` -- tách lượt `GET /models` thành hàm trả `Vec<String>` id (bỏ tiền tố `models/`) và giữ giá OpenRouter khi response có `pricing`; `check_model_list` dựng lại trên nó, hành vi cũ không đổi -- một transport cho cả Thử kết nối và danh sách.

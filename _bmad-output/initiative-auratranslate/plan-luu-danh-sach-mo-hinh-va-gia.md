@@ -70,7 +70,7 @@ context:
 
 ## Tasks & Acceptance
 
-Ba phase, mỗi phase một agent mới, bàn giao qua `handoff-luu-danh-sach-mo-hinh-va-gia-phases.md`.
+Ba phase, mỗi phase một agent mới, bàn giao qua `handoff-luu-danh-sach-mo-hinh-va-gia-phases.md` (đã xoá 2026-12-26 sau khi plan được ký, còn trong git ở `6c2f340f`).
 
 **Execution:**
 - [x] Phase 1 · `src-tauri/src/core/store/schema.rs` + test ghim số bước -- bước 19 `AI_MODEL_LIST_DDL`: `ai_model_list(provider TEXT NOT NULL, endpoint TEXT NOT NULL, listed_at_ms INTEGER NOT NULL, price_status TEXT NOT NULL, price_host TEXT NULL, price_read_at_ms INTEGER NULL, models_json TEXT NOT NULL, PRIMARY KEY (provider, endpoint))`; sửa câu đầu tài liệu và các test ghim 18.

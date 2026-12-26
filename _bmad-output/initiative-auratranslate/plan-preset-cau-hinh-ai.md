@@ -114,7 +114,7 @@ Hai giá trị cuối là mặc định của client, không phải lựa chọn
 
 ## Implementation Notes
 
-- Ba pha Rust · Webview · Tests, mỗi pha một agent mới, bàn giao qua `handoff-preset-cau-hinh-ai-phases.md`.
+- Ba pha Rust · Webview · Tests, mỗi pha một agent mới, bàn giao qua `handoff-preset-cau-hinh-ai-phases.md` (đã xoá 2026-12-26 sau khi plan được ký, còn trong git ở `6c2f340f`).
 - `config_invariants.rs`: bảng đếm lệnh tăng 106 → 107 plain vì có thêm `ai_config_save_fields`. Không có trong plan, nhưng là hệ quả bắt buộc.
 - Bấm một nút làm ô đang gõ mất tiêu điểm, và lượt lưu khi rời ô còn đang chạy. Vì vậy `selectAiConfigProvider` chờ `inFlightSave` xong rồi mới so với giá trị đã lưu. Không chờ thì endpoint vừa gõ bị ghi đè mà không hỏi. Phép đối chứng: gỡ dòng chờ thì test đỏ (gọi `aiConfigSaveFields` một lần), trả dòng lại thì xanh.
 - `check:commands` (AD-34 §1) đỏ vì hai nút của hộp xác nhận dùng `@click` gọi thẳng hàm. Đã đăng ký hai command `settings.ai_config.preset_apply` và `settings.ai_config.preset_cancel`, đều không có hợp âm mặc định, theo khuôn `history.confirm_restore`, và nối port ở `main.ts`. Test đọc mã nguồn `main.ts` để canh dây này; gỡ dòng nối port thì test đỏ.

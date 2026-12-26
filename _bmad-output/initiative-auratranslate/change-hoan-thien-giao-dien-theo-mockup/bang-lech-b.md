@@ -4,7 +4,7 @@ Phạm vi: `key-screen-workspace.html` · `workspace-dark.html` · `lookup-real-
 
 Loại: 1 khớp · 2 lệch cần sửa · 3 lệch có chủ đích · 4 app có, mockup không vẽ · 5 mockup có, app chưa có.
 
-Bằng chứng: `ảnh 1` = Workspace toàn màn, `ảnh 2` = cột nguyên văn chế độ Hán Việt, `ảnh 3` = panel Tra cứu (cả ba dpr=2, Ice chụp, nền sáng). `mã: tệp:dòng` đọc trực tiếp, không chạy app. Đường dẫn mã tính từ `src/`; mockup tính từ `ux-auratranslate/mockups/`.
+Bằng chứng: `ảnh 1` = Workspace toàn màn, `ảnh 2` = cột nguyên văn chế độ Hán Việt, `ảnh 3` = panel Tra cứu (cả ba dpr=2, Ice chụp, nền sáng). `mã: tệp:dòng` đọc trực tiếp, không chạy app. Đường dẫn mã tính từ `src/`; mockup tính từ `ux-auratranslate/mockups/`. 🔵 2026-12-26: các tệp `anh/*.png` nhắc dưới đây đã xoá khỏi cây; mô tả từng ảnh và cách lấy lại từ git ở `anh/README.md`.
 
 Hai ghi chú đọc bảng:
 - Mockup `key-screen-workspace.html` và `workspace-dark.html` vẽ bố cục 2×2 và Editor liền mạch. EXPERIENCE.md §"Bề mặt nhập — lưới hai cột đối chiếu" (UX-DR13 viết lại, Ice ký 2026-08-14) thay cả hai, nên mọi dòng "2×2" và "Editor liền mạch" là loại 3.

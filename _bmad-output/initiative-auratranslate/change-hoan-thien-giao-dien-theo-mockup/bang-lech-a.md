@@ -3,7 +3,7 @@
 Bước 1, phần của một agent trong ba. Chỉ đọc; không chạy app. Mockup đọc bằng bóc thẻ + grep CSS; mã đọc theo dòng.
 
 **Loại:** 1 khớp · 2 lệch cần sửa · 3 lệch có chủ đích (kèm nguồn) · 4 app có, mockup không vẽ · 5 mockup có, app chưa có.
-**Bằng chứng:** `ảnh L` = ảnh Library Ice chụp (dpr=2, cửa sổ rộng, chỉ thấy phần đầu trang đến hàng thẻ đầu); `ảnh W` = ảnh Workspace (chỉ dùng cho thanh tiêu đề); `mã` = `tệp:dòng` trong `src/`. Mockup viết tắt `lib-imp` = `library-and-import.html`, `lib-srch` = `library-search-results.html`. Số dòng của `LibraryMode.vue` là dòng tuyệt đối trong tệp (template bắt đầu ở 336, `<style>` ở 1504).
+**Bằng chứng:** `ảnh L` = ảnh Library Ice chụp (dpr=2, cửa sổ rộng, chỉ thấy phần đầu trang đến hàng thẻ đầu); `ảnh W` = ảnh Workspace (chỉ dùng cho thanh tiêu đề); `mã` = `tệp:dòng` trong `src/`. Mockup viết tắt `lib-imp` = `library-and-import.html`, `lib-srch` = `library-search-results.html`. Số dòng của `LibraryMode.vue` là dòng tuyệt đối trong tệp (template bắt đầu ở 336, `<style>` ở 1504). 🔵 2026-12-26: các tệp `anh/*.png` nhắc dưới đây đã xoá khỏi cây; mô tả từng ảnh và cách lấy lại từ git ở `anh/README.md`.
 Số dòng `LibraryMode.vue` suy từ vị trí tương đối trong template, có thể lệch vài dòng.
 **Không có chỗ nào trong bảng xếp loại 3 mà không có nguồn.** Chỗ cần ảnh mà không có thì ghi "cần ảnh", không xếp loại (liệt kê ở cuối).
 

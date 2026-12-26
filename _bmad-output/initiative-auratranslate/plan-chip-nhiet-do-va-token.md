@@ -105,7 +105,7 @@ Chọn `default` thay vì xoá hàng: Toàn cục là `0.2` (Mistral), áp Anthr
 
 ## Implementation Notes
 
-- Ba pha Rust · Webview · Tests, mỗi pha một agent mới, bàn giao qua `handoff-chip-nhiet-do-va-token-phases.md`.
+- Ba pha Rust · Webview · Tests, mỗi pha một agent mới, bàn giao qua `handoff-chip-nhiet-do-va-token-phases.md` (đã xoá 2026-12-26 sau khi plan được ký, còn trong git ở `6c2f340f`).
 - So chip theo giá trị số (`0.20` = `0.2`, `+4096` = `4096`). Giá trị lưu `default` mà preset là một số thì hộp xác nhận vẫn liệt kê, vì `default` là lựa chọn tường minh của người dùng.
 - Bảng hợp lệ dùng chung `tests/frontend/support/ai-config-validity.json` (Rust và TS cùng đọc) thêm `default` hợp lệ, `Default` không hợp lệ cho hai trường.
 - Nhánh `default ⇒ None` ở `resolve_call_config` không đối chứng đỏ được: trước khi sửa, `"default".parse()` cũng ra `None`. Test hợp đồng canh hành vi chứ không canh riêng nhánh.

@@ -89,7 +89,7 @@ context: []
 
 ## Implementation Notes
 
-- Chia hai pha (Rust, rồi webview), chuyển giao qua `handoff-thu-tu-nguon-va-danh-so-nghia-phases.md`.
+- Chia hai pha (Rust, rồi webview), chuyển giao qua `handoff-thu-tu-nguon-va-danh-so-nghia-phases.md` (đã xoá 2026-12-26 sau khi plan được ký, còn trong git ở `6c2f340f`).
 - Bỏ field bootstrap `dict_sources_order`: Rust đã trả `list_dict_sources` theo đúng thứ tự, nên không chỗ nào ở webview đọc field đó. Webview chỉ ghi khoá này qua `KEY_DICT_ORDER`.
 - Webview ghi toàn bộ danh sách code của menu ở mỗi lần nhấn, không chỉ cặp vừa đổi chỗ.
 - `<ol>` khai token `lookup-gloss`, để `::marker` và đơn vị `ch` của phần thụt treo đo theo font của nghĩa.

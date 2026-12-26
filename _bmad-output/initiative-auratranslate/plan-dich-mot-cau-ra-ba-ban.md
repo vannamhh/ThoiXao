@@ -73,7 +73,7 @@ context:
 ## Code Map
 
 - `architecture-auratranslate/architecture-auratranslate.md` §AD-70 (grep `### AD-70`, khoảng 106 dòng) -- hợp đồng chi tiết và ca test (a)–(s); bắt buộc đọc, không đọc phần còn lại của spine.
-- Ba pha, mỗi pha một agent mới, bàn giao qua `handoff-dich-mot-cau-ra-ba-ban-phases.md`: (1) Rust gồm mã và test Rust; (2) Webview gồm mã, i18n, command; (3) test webview, e2e và đối chứng đỏ bằng phép gỡ thật. Không commit.
+- Ba pha, mỗi pha một agent mới, bàn giao qua `handoff-dich-mot-cau-ra-ba-ban-phases.md` (đã xoá 2026-12-26 sau khi plan được ký, còn trong git ở `6c2f340f`): (1) Rust gồm mã và test Rust; (2) Webview gồm mã, i18n, command; (3) test webview, e2e và đối chứng đỏ bằng phép gỡ thật. Không commit.
 - `tests/frontend/`, `e2e/specs/` -- nút `data-ai-translate-promote` giữ nguyên (cũng là đường chuột của kết quả lô).
 
 - `src-tauri/src/core/ai/batch.rs:38-49` -- `BLOCK_FORMAT_INSTRUCTION`, `system_with_block_format`; thêm chỉ dẫn và hàm riêng cạnh đó. `BlockStream` đã đọc mọi chỉ số, không đổi.

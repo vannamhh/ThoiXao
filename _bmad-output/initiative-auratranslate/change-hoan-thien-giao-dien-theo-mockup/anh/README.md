@@ -1,5 +1,7 @@
 # Ảnh app đang chạy (macOS, dev build, nền sáng, dpr=2, cửa sổ 1280×860 điểm = 2560×1720)
 
+🔵 2026-12-26: 49 ảnh đã xoá khỏi cây sau khi Epic 12 đóng; cột mô tả dưới đây còn nguyên. Lấy lại một ảnh: `git show 0747b102:_bmad-output/initiative-auratranslate/change-hoan-thien-giao-dien-theo-mockup/anh/<tên>.png > <đích>.png`.
+
 Chụp 2026-10-13 bằng `screencapture -l`, điều khiển qua Orca. Chỉ mở Tác phẩm `test (12).atproj`. Đã đối chiếu: các `project.db` khác không đổi mtime.
 
 | Tệp | Bề mặt · trạng thái | Đã thấy gì liên quan bảng lệch |

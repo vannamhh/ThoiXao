@@ -3,7 +3,7 @@
 Phạm vi: `glossary-queue` · `glossary-manage` · `tm-manage` · `prompt-library` · `proofreader` · `reading-mode` · `reading-mode-typography` · `review-mode` · `export-share` · `export-images-attribution`. Không có ảnh app thật nào; mọi dòng là kết luận từ template/CSS/i18n, chỗ cần kích thước/mật độ/màu thật ghi "cần ảnh".
 
 Loại: 1 khớp · 2 lệch cần sửa · 3 lệch có chủ đích · 4 app có, mockup không vẽ · 5 mockup có, app chưa có.
-Quy ước đường dẫn: mã `src/...`, mockup `ux-auratranslate/mockups/...`. EXPERIENCE = `ux-auratranslate/EXPERIENCE.md`.
+Quy ước đường dẫn: mã `src/...`, mockup `ux-auratranslate/mockups/...`. EXPERIENCE = `ux-auratranslate/EXPERIENCE.md`. 🔵 2026-12-26: các tệp `anh/*.png` nhắc dưới đây đã xoá khỏi cây; mô tả từng ảnh và cách lấy lại từ git ở `anh/README.md`.
 
 Nhận xét chung cho mọi lớp phủ (áp cho các bảng dưới, không lặp từng dòng): mockup vẽ mỗi màn như một cửa sổ có thanh tiêu đề 3 tab (`.tb` + `.modes`) và nội dung tràn ngang tối đa 1150px; app dựng lớp phủ `position: fixed; inset: 0` với `.xx-panel` giới hạn 720–960px (`GlossaryQueueOverlay.vue:352` max-width 720, `GlossaryManageOverlay.vue:~714` 880, `TmManageOverlay.vue:~735` 880, `PromptLibraryOverlay.vue:~749` 960, `ExportOverlay.vue:431` 720, `AlignmentOverlay.vue:266` 960, `ReviewerImportOverlay.vue:237` 720). Độ rộng thật so với 1150px: cần ảnh.
 
