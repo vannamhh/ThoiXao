@@ -145,7 +145,8 @@ function touchedFrom(ref) {
   for (const line of out.split('\n')) {
     const f = line.trim();
     if (!f) continue;
-    const mr = f.match(/^src-tauri\/tests\/([A-Za-z0-9_]+)\.rs$/);
+    // `tests/<target>/x.rs` is a module of `tests/<target>.rs`.
+    const mr = f.match(/^src-tauri\/tests\/([A-Za-z0-9_]+)(?:\/.+)?\.rs$/);
     if (mr && rustTargets.includes(mr[1])) rust.add(mr[1]);
     if (frontTests.includes(f)) front.add(f);
   }
