@@ -374,13 +374,24 @@ export async function setOpenChapterStatus(): Promise<void> {
   await reloadChapterList()
 }
 
+/** Status of the open Work only; the Works list and its filters stay. */
+export function resetOpenWorkLifecycle(): void {
+  lifecycleSequence += 1
+  openWorkStatus.value = null
+  openWorkIsOverride.value = false
+  openWorkDerived.value = null
+  openWorkLifecycleHasLoaded.value = false
+  openWorkBusy.value = false
+  openWorkError.value = null
+  chapterDoneError.value = null
+}
+
 /**
  * 🔴 Vứt toàn bộ state — `check:panel-refs` đòi mọi ô nhớ cấp module có một đường
  * `reset*()`. Dùng bởi bàn đo/test; sản phẩm không có chỗ gọi (khối này sống suốt phiên).
  */
 export function resetLibraryWorks(): void {
   worksSequence += 1
-  lifecycleSequence += 1
   works.value = []
   worksTotal.value = 0
   worksMatched.value = 0
@@ -397,11 +408,5 @@ export function resetLibraryWorks(): void {
   // của phiên TRƯỚC bắn vào phiên SAU. `check:panel-refs` canh đúng mệnh đề này.
   worksReloadPending = false
   worksError.value = null
-  openWorkStatus.value = null
-  openWorkIsOverride.value = false
-  openWorkDerived.value = null
-  openWorkLifecycleHasLoaded.value = false
-  openWorkBusy.value = false
-  openWorkError.value = null
-  chapterDoneError.value = null
+  resetOpenWorkLifecycle()
 }

@@ -252,11 +252,6 @@ export async function cancelGlossaryImportPreview(): Promise<void> {
   }
 }
 
-/**
- * 🔴 Vứt toàn bộ state của lớp phủ — `check:panel-refs` đòi mọi ô nhớ cấp module có một
- * đường `reset*()`. **0 chỗ gọi sản phẩm hôm nay** — lớp phủ là một MODAL, và mỗi lượt mở
- * lại (`openGlossaryImportPreviewOverlay`) đã tự nạp lại state cần thiết.
- */
 export function resetGlossaryImport(): void {
   sequence += 1
   overlayOpen.value = false

@@ -52,44 +52,16 @@ import {
   resetBilingualImportPreview,
   setBilingualImportPreviewDocxSwitch,
 } from '../bilingualImportPreviewState'
-import { ensureChapterLoaded, resetSourcePanel } from '../panels/sourcePanelState'
-import { resetLookupPanel } from '../panels/lookupPanelState'
+import { ensureChapterLoaded } from '../panels/sourcePanelState'
 import {
   ensureSegmentsLoaded,
   flushChapterPositionNow,
   flushEditorNow,
-  resetEditorPanel,
 } from '../panels/editorPanelState'
-import { resetSegmentHistory } from '../panels/segmentHistoryState'
-// Story 5.11 — Chế độ đọc mang cùng lớp cache module-level của Tác phẩm đang mở, cùng lý
-// lẽ `resetEditorPanel` đã ghi ở `finishSubmit` bên dưới.
-import { resetReading, resetReadingToc } from './readingState'
 import { setMode } from './modeState'
-// 🔴 Story 4.7 loop 2, finding P4 — cùng khuyết tật và cùng bản sửa đã đặt ở
-// `libraryChapters.ts::openWorkById` (xem doc-comment tại chỗ `import` ở đó): một Tác phẩm MỚI
-// TẠO (nhập) đi qua ĐIỂM NGHẼN này, không qua `openWorkById`, nên bản ghi prompt của Tác phẩm
-// CŨ (nếu còn mở trước lượt nhập) phải bị vứt Ở ĐÂY riêng — không "rải" một lời gọi thứ hai,
-// nhưng cũng không được bỏ sót MỘT trong hai điểm nghẽn thật.
-import { resetAiPromptInspector } from '../aiPromptInspectorState'
-// 🔴 Story 4.8 — cùng khuyết tật và cùng bản sửa ngay trên: kết quả dịch cũng mang danh tính
-// THEO Tác phẩm, và cũng phải bị vứt ở đúng điểm nghẽn này.
-import { resetAiTranslate } from '../aiTranslateState'
-// 🔴 Story 4.9, Phase 3 — cùng khuyết tật và cùng bản sửa ngay trên: kết quả của một LÔ cũng
-// mang danh tính THEO Tác phẩm. Xem doc-comment đầu `aiTranslateBatchState.ts`.
-import { resetAiTranslateBatch } from '../aiTranslateBatchState'
-import { resetCopyTranslation } from '../copyTranslationState'
-import { resetProofread } from '../proofreadState'
-// 🔴 Story 4.9 — vùng chọn nhiều-segment mang hai `segment.id` (`anchor`/`focus`), cùng
-// khuyết tật và cùng bản sửa ngay trên. Xem doc-comment đầu `panels/segmentSelectionState.ts`.
-import { resetSegmentSelection } from '../panels/segmentSelectionState'
-import { resetReviewMode } from '../reviewModeState'
-import { resetGlossaryQueue } from '../glossaryQueueState'
-import { resetAlignment } from '../alignmentState'
-import { resetConventionManage } from '../conventionManageState'
-import { resetConventionImport } from '../conventionImportState'
-import { resetReviewerImport } from '../reviewerImportState'
 import { setOpenWork } from '../openWorkIdentity'
 import { restorePromptSetForWork } from '../promptSetState'
+import { resetWorkScopedState } from '../workScopedState'
 import { previewDocxImport, switchDocxImportShape } from '../config/project'
 import type { ChapterPatternInput, CreatedWork, DocxImportPreviewWire, DocxImportShape } from '../config/project'
 import { classifyImportPaths, listLibraryWorks, pickImportFiles } from '../config/library'
@@ -558,62 +530,7 @@ export function finishImportSubmission(created: CreatedWork | null, error: IpcEr
   if (created !== null) {
     setOpenWork(created.meta.work_id, created.meta.name)
     void restorePromptSetForWork(created.meta.genre)
-    resetSourcePanel()
-    resetLookupPanel()
-    // 🔴 Story 2.2 — Panel Editor mang **cùng** lớp cache module-level, nên nó phải đi cùng
-    // lượt vứt này. Bỏ nó ra là để Editor hiện segment của Tác phẩm A dưới nhãn Tác phẩm B,
-    // đúng đường hỏng mà `resetSourcePanel` đã ghi lại từ code review 2026-08-06.
-    resetEditorPanel()
-    // 🔵 THÊM Story 5.11 — Chế độ đọc mang cùng lớp cache module-level, cùng lý do dòng trên.
-    resetReading()
-    resetReadingToc()
-    // 🔴 THÊM Story 4.7 loop 2, finding P4 — cùng lý lẽ dòng trên, bản ghi prompt cũng mang
-    // danh tính THEO TÁC PHẨM; xem doc-comment tại chỗ `import`.
-    resetAiPromptInspector()
-    // 🔴 THÊM Story 4.8 — cùng lý lẽ dòng trên, kết quả dịch cũng mang danh tính THEO TÁC PHẨM.
-    resetAiTranslate()
-    // 🔴 THÊM Story 4.9, Phase 3 — cùng lý lẽ dòng trên, kết quả của một LÔ cũng mang danh
-    // tính THEO TÁC PHẨM. Xem doc-comment tại chỗ `import`.
-    resetAiTranslateBatch()
-    resetProofread()
-    // 🔴 THÊM Story 4.9 — vùng chọn nhiều-segment mang hai `segment.id` (`anchor`/`focus`),
-    // cùng lý lẽ dòng trên. Xem doc-comment đầu `panels/segmentSelectionState.ts`.
-    resetSegmentSelection()
-    resetReviewMode()
-    resetGlossaryQueue()
-    resetAlignment()
-    resetReviewerImport()
-    resetCopyTranslation()
-    // The convention rules are global, but the manage overlay's open flag, error and drafts
-    // belong to the session that opened them, so they go with this batch.
-    resetConventionManage()
-    resetConventionImport()
-
-    // ═══════════════════════════════════════════════════════════════════════════════
-    // 🔵 CODE REVIEW BA TẦNG 2026-08-19 — HÀM ĐÃ VIẾT Ở STORY 2.12 MÀ CHƯA NỐI DÂY
-    // ═══════════════════════════════════════════════════════════════════════════════
-    // 🔴 **Quyết định #4 của Story 2.12 *(đường (a), "0 dòng mã sản phẩm mới")* HẾT ĐÚNG từ
-    // 2026-08-19** — sửa tại chỗ thay vì để nó lặng lẽ sai. Lượt rà ba tầng bắt được:
-    // `resetSegmentHistory()` được viết ở `segmentHistoryState.ts:387` kèm một doc-comment mô
-    // tả đúng kịch bản hỏng dưới đây, rồi **không một lời gọi nào** trong `src/**`. Chỗ gọi duy
-    // nhất trong kho là bảng fixture `e2e/support/panelReset.mjs:64` — tức bộ đo dọn state mà
-    // sản phẩm thì không, và cổng `check:panel-refs` vẫn XANH vì nó chỉ hỏi *"tệp có một hàm
-    // `reset*` nào không"*, không hỏi **ai gọi** hàm đó.
-    //
-    // ⚠️ Kịch bản, nguyên văn từ doc-comment của chính hàm ấy: mở lịch sử phiên bản trên Tác
-    // phẩm A → tạo Tác phẩm B mà **không** đóng hộp thoại → `isOpen` còn `true` và `segmentId`
-    // còn trỏ vào một `segment.id` của A. `restoreVersion()` đọc thẳng `segmentId.value`
-    // *(`segmentHistoryState.ts:274`)* và **không** đối chiếu Tác phẩm đang mở. Hai kho đánh số
-    // `segment.id` **ĐỘC LẬP**, nên id ấy tồn tại thật ở kho mới và trỏ vào một câu khác hẳn.
-    // ⇒ Một lượt khôi phục FR101 ghi bản dịch của câu này đè lên câu kia, và *"chỗ hỏng là
-    // VĨNH VIỄN"*.
-    //
-    // 🔴 **Ice ký 2026-08-19: ĐÚNG MỘT chỗ, chính chỗ này — KHÔNG rải sang lượt đổi Chương.**
-    // Lý do là một sự khác hạng, không một sở thích: `segment.id` không tái dùng trong **cùng
-    // một** kho, nên hộp thoại còn mở qua một lượt đổi Chương ghi vào một câu **không nhìn
-    // thấy**, chứ không ghi vào **câu khác**. Cùng khuôn lý lẽ đã cho `resetLookupPanel()` ở
-    // lại ngoài lượt đổi Chương *(`editorPanelState.ts:1530-1532`)*.
-    resetSegmentHistory()
+    resetWorkScopedState()
 
     // 🔴 **VỨT state cũ là CHƯA ĐỦ — phải NẠP LẠI ngay tại đây.**
     //

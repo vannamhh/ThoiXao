@@ -683,12 +683,6 @@ export async function exportGlossaryManageTier(): Promise<void> {
   exportedPath.value = result.path
 }
 
-/**
- * 🔴 Vứt toàn bộ state của lớp phủ — `check:panel-refs` đòi mọi ô nhớ cấp module có một
- * đường `reset*()`. **0 chỗ gọi sản phẩm hôm nay**, đúng tiền lệ `resetGlossaryQueue`: lớp
- * phủ là một MODAL chắn hết tương tác phía sau nó, và mỗi lượt mở lại
- * (`openGlossaryManage`) đã tự nạp lại TOÀN BỘ state từ đầu.
- */
 export function resetGlossaryManage(): void {
   sequence += 1
   overlayOpen.value = false

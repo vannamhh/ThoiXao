@@ -408,12 +408,6 @@ function refreshGlossaryMarksAfterSave(): void {
   refreshOpenChapterMarks()
 }
 
-/**
- * 🔴 Vứt toàn bộ state của dải — `check:panel-refs` đòi mọi ô nhớ cấp module trong cây
- * nguồn TypeScript của `src/` có một đường `reset*()`. Không chỗ gọi sản phẩm nào cần nó
- * hôm nay (dải không thuộc về một Tác phẩm cụ thể — nó tự đóng và tự xoá state ở mỗi lượt
- * `Esc`/Lưu), nhưng cổng đó áp cho MỌI ô nhớ module-level, không chỉ những ô có chỗ gọi.
- */
 export function resetGlossaryQuickAdd(): void {
   sequence += 1
   isOpen.value = false

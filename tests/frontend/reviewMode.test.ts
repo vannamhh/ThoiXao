@@ -197,13 +197,15 @@ describe('reviewModeState', () => {
     error.mockRestore()
   })
 
-  it('both resets that run on a Work change call resetReviewMode', () => {
-    for (const file of ['src/modes/libraryChapters.ts', 'src/modes/libraryImport.ts']) {
-      const code = readFileSync(file, 'utf8')
+  it('both paths that change the Work run the shared reset, which calls resetReviewMode', () => {
+    const calls = (file: string) =>
+      readFileSync(file, 'utf8')
         .split('\n')
         .filter((line) => !line.trim().startsWith('//'))
         .join('\n')
-      expect(code, file).toMatch(/\bresetReviewMode\(\)/)
+    expect(calls('src/workScopedState.ts')).toMatch(/^ {2}resetReviewMode\(\)$/m)
+    for (const file of ['src/modes/libraryChapters.ts', 'src/modes/libraryImport.ts']) {
+      expect(calls(file), file).toMatch(/^ +resetWorkScopedState\(\)$/m)
     }
   })
 })

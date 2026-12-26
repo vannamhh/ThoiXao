@@ -56,8 +56,6 @@ import {
   resetEditorPanel,
 } from '../panels/editorPanelState'
 import { ensureChapterLoaded, resetSourcePanel } from '../panels/sourcePanelState'
-import { resetLookupPanel } from '../panels/lookupPanelState'
-import { resetSegmentHistory } from '../panels/segmentHistoryState'
 import { currentMode, setMode } from './modeState'
 import {
   applyOpenWorkLifecycleResult,
@@ -90,37 +88,10 @@ import type { ChapterClickModifiers } from './libraryChapterSelection'
 // Story 5.11 — Chế độ đọc mang CÙNG lớp cache module-level (`readingState.ts`), nên nó phải
 // đi cùng lượt vứt state Tác phẩm/Chương này — cùng lý lẽ `resetEditorPanel` đã ghi.
 import { resetReading, resetReadingToc } from './readingState'
-// 🔴 Story 4.7 loop 2, finding P4 — cùng lý lẽ Story 5.11 vừa ghi ở trên, một bậc khác: bản ghi
-// prompt đã lắp cũng mang danh tính THEO TÁC PHẨM (`segment_id`/`chapter_id` là khoá hàng của
-// CHÍNH `project.db` sắp rời, `commands/aiprompt.rs::clear_last_assembled_prompt_on_work_close`'s
-// doc-comment). Rust đã dọn phía nó (`replace_open_work`, finding V1) khi `openWork()` NGAY
-// DƯỚI thành công — nhưng phía webview, `aiPromptInspectorState.ts::record` không tự biết
-// điều đó cho tới lượt Đọc kế tiếp, và dòng tóm tắt của `AiTranslationPanel.vue` là LUÔN HIỆN,
-// không đợi ai mở lớp phủ Xem prompt để kích một lượt Đọc mới. Không vứt ở đây thì dòng tóm
-// tắt tiếp tục mô tả Tác phẩm VỪA RỜI đi cho tới khi người dùng tình cờ mở lớp phủ.
-import { resetAiPromptInspector } from '../aiPromptInspectorState'
-// 🔴 THÊM Story 4.8 — cùng lý lẽ dòng trên: kết quả dịch mang danh tính THEO Tác phẩm
-// (`aiTranslateState.ts::runSegmentId` chỉ có nghĩa trong `project.db` đang mở). Không vứt ở
-// đây thì `.ai-surface` tiếp tục hiện bản dịch của Tác phẩm VỪA RỜI dưới nhãn Tác phẩm mới.
-import { resetAiTranslate } from '../aiTranslateState'
-// 🔴 THÊM Story 4.9, Phase 3 — cùng lý lẽ dòng trên, kết quả của một LÔ cũng mang danh tính
-// THEO Tác phẩm (mỗi `segmentId` của một hàng chỉ có nghĩa trong `project.db` đang mở). Xem
-// doc-comment đầu `aiTranslateBatchState.ts`.
-import { resetAiTranslateBatch } from '../aiTranslateBatchState'
-import { resetCopyTranslation } from '../copyTranslationState'
-import { resetProofread } from '../proofreadState'
-// 🔴 THÊM Story 4.9 — vùng chọn nhiều-segment mang hai `segment.id` (`anchor`/`focus`), cùng
-// lý lẽ dòng trên. Xem doc-comment đầu `panels/segmentSelectionState.ts`.
-import { resetSegmentSelection } from '../panels/segmentSelectionState'
-import { resetReviewMode } from '../reviewModeState'
-import { resetGlossaryQueue } from '../glossaryQueueState'
-import { resetAlignment } from '../alignmentState'
-import { resetConventionManage } from '../conventionManageState'
-import { resetConventionImport } from '../conventionImportState'
-import { resetReviewerImport } from '../reviewerImportState'
 import type { IpcError } from '../i18n'
 import { resetOpenWorkId, setOpenWork } from '../openWorkIdentity'
 import { restorePromptSetForWork } from '../promptSetState'
+import { resetWorkScopedState } from '../workScopedState'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State module-level — singleton của cả tiến trình, cùng khuôn `libraryWorks.ts`. Mỗi khai
@@ -320,32 +291,6 @@ export function nextChapter(): void {
 /** Chuyển con trỏ lên ô trước — không vòng. No-op trên danh sách rỗng. */
 export function prevChapter(): void {
   if (chapterCursor.value > 0) chapterCursor.value -= 1
-}
-
-/**
- * Drops every cache that carries the identity of the Work that was open: panels, reading,
- * prompt and translation results, selections. Shared by opening another Work and by a Work
- * that vanished with its last Chapter.
- */
-function resetWorkScopedState(): void {
-  resetSourcePanel()
-  resetLookupPanel()
-  resetEditorPanel()
-  resetSegmentHistory()
-  resetConventionManage()
-  resetConventionImport()
-  resetReading()
-  resetReadingToc()
-  resetAiPromptInspector()
-  resetAiTranslate()
-  resetAiTranslateBatch()
-  resetProofread()
-  resetSegmentSelection()
-  resetReviewMode()
-  resetGlossaryQueue()
-  resetAlignment()
-  resetReviewerImport()
-  resetCopyTranslation()
 }
 
 /** Rust no longer holds this Work (removed, or its folder deletion failed after the Store closed). */

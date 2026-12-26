@@ -395,9 +395,11 @@ export async function runExport(): Promise<void> {
   runStatus.value = result.error === null ? 'ipc_unavailable' : 'error'
 }
 
-export function resetExport(): void {
+/** Drops what names Chapters of the open Work; the format and content options stay as chosen. */
+export function resetExportWorkScope(): void {
   sequence += 1
   pickerSequence += 1
+  previewSequence += 1
   overlayOpen.value = false
   loadStatus.value = 'unknown'
   loadError.value = null
@@ -412,6 +414,14 @@ export function resetExport(): void {
   destinationError.value = null
   destinationUnavailable.value = false
   choosingDestination.value = false
+  preview.value = null
+  previewError.value = null
+  previewLoading.value = false
+  clearRun()
+}
+
+export function resetExport(): void {
+  resetExportWorkScope()
   format.value = 'docx_two_column'
   imageMode.value = 'file'
   attribution.value = false
@@ -419,11 +429,6 @@ export function resetExport(): void {
   glossaryAppendix.value = false
   markUnconfirmed.value = false
   curlyQuotes.value = true
-  previewSequence += 1
-  preview.value = null
-  previewError.value = null
-  previewLoading.value = false
   translatorName.value = null
   translatorNameError.value = null
-  clearRun()
 }
