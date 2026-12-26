@@ -75,6 +75,7 @@ import { panelHeadersShown, setPanelHeadersShown } from './layout/panelHeadersSt
 // ⚠️ Cùng lý do và cùng cửa với ba cổng bố cục ngay trên: `lookupDrawerState.ts` dùng `ref`
 // của Vue — import nó ở `src/commands/index.ts` giết Kiểm C/D/E cùng lúc.
 import { closeLookupDrawer, openLookupDrawer } from './layout/lookupDrawerState'
+import { lookUpInPanel } from './lookUpInPanel'
 import { dismissOverlaysForModeSwitch } from './modes/modeSwitchOverlays'
 import { addGenre, deleteSelectedGenre, loadGenres, renameSelectedGenre } from './genreState'
 import { openLibraryImportForm, openLibraryImportOnTab, openLibraryImportToAddChapters } from './modes/libraryImportFocus'
@@ -1031,7 +1032,7 @@ async function boot(): Promise<void> {
       ...tmFuzzyCommandDeps(),
       ...tmConcordanceCommandDeps(),
       ...tmManageCommandDeps(),
-      ...paletteCommandDeps({ runLookup }),
+      ...paletteCommandDeps({ runLookup: lookUpInPanel }),
       ...exportCommandDeps(),
       ...readingExportCommandDeps(),
       ...copyChapterCommandDeps(),

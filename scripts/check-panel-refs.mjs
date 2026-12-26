@@ -230,6 +230,11 @@ const EXEMPT = new Map([
     'Các hàm do `main.ts` TIÊM vào (`src/layout/README`: `main.ts` tiêm, không import) — một ' +
       'bảng nối dây cấp ứng dụng. Dọn nó làm mọi lệnh bố cục ném vì chưa được nối.',
   ],
+  [
+    'src/layout/dockController.ts::liveWaiters',
+    'Lời chờ `live` có dock, không mang dữ liệu Tác phẩm; `setDockController` trả lời rồi làm rỗng ở mỗi lượt ' +
+      'dock được nối hoặc gỡ. Dọn nó ở chỗ khác là để `whenDockLive()` treo mãi.',
+  ],
   // ── Phím tắt + bố cục: BA loại "chỉ toàn cục" của AD-18 ──────────────────────────
   //
   // 🔴 `ScopeResolver` **trả lỗi** khi có ai ghi ba loại này ở tầng Tác phẩm — phím tắt,

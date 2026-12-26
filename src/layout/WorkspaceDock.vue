@@ -234,15 +234,26 @@ function activePanelId(): string | null {
 function revealPanelTab(panelId: string): boolean {
   const panel = dock.value?.getPanel(panelId)
   if (panel === undefined) return false
-  const group = panel.group
-  const shown = group.activePanel
+  const shown = panel.group.activePanel
   if (shown === panel) return true
   if (shown?.id === 'panel.grid') return false
+  bringTabForward(panel)
+  return true
+}
+
+function openPanel(panelId: string): boolean {
+  const panel = dock.value?.getPanel(panelId)
+  if (panel === undefined) return togglePanel(panelId)
+  if (panel.group.activePanel !== panel) bringTabForward(panel)
+  return true
+}
+
+function bringTabForward(panel: IDockviewPanel): void {
+  const group = panel.group
   // dockview tags a direct model call with origin 'user', which would make `onDidActivePanelChange` move focus.
   if (group.api.isActive) panel.api.setActive()
   else group.model.openPanel(panel, { index: group.panels.indexOf(panel), skipSetGroupActive: true })
-  if (isPanelId(panelId)) restoreFocusIfLost(panelId)
-  return true
+  if (isPanelId(panel.id)) restoreFocusIfLost(panel.id)
 }
 
 const isPanelId = (id: string): id is PanelId => (PANEL_IDS as readonly string[]).includes(id)
@@ -1179,6 +1190,7 @@ function onReady(event: DockviewReadyEvent): void {
     visiblePanelsInLayoutOrder,
     activePanelId,
     revealPanelTab,
+    openPanel,
     currentLayoutJson,
     applyLayoutJson,
   })
@@ -1248,6 +1260,7 @@ onActivated(() => {
       visiblePanelsInLayoutOrder,
         activePanelId,
       revealPanelTab,
+      openPanel,
       currentLayoutJson,
       applyLayoutJson,
     })

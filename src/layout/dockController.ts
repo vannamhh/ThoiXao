@@ -54,6 +54,8 @@ export type DockController = {
   activePanelId(): string | null
   /** Makes a visible panel the shown tab of its group without activating the group or moving focus. */
   revealPanelTab(panelId: string): boolean
+  /** Shows a panel the user asked for by name: restores a hidden one, brings a covered one to the front. */
+  openPanel(panelId: string): boolean
   /** The layout as it would be persisted now, or `null` when it cannot be serialised. */
   currentLayoutJson(): string | null
   /** Applies a layout JSON saved earlier (a user preset). */
@@ -61,6 +63,7 @@ export type DockController = {
 }
 
 let live: DockController | null = null
+let liveWaiters: ((isLive: boolean) => void)[] = []
 let suspended = false
 const REVIEW_RING: readonly string[] = ['panel.review_mine', 'panel.review_copy']
 
@@ -91,6 +94,19 @@ export function activeDockPanelId(): string | null {
  */
 export function setDockController(controller: DockController | null): void {
   live = controller
+  settleLiveWaiters(controller !== null)
+}
+
+function settleLiveWaiters(isLive: boolean): void {
+  const waiters = liveWaiters
+  liveWaiters = []
+  for (const resolve of waiters) resolve(isLive)
+}
+
+/** Resolves `true` once the Workspace dock can take calls, `false` when it is left before that. */
+export function whenDockLive(): Promise<boolean> {
+  if (live !== null) return Promise.resolve(true)
+  return new Promise((resolve) => liveWaiters.push(resolve))
 }
 
 /** Có đang có một dock sống không? Dùng ở chỗ cần rẽ nhánh, không dùng để nuốt lỗi. */
@@ -142,6 +158,11 @@ export function panelRing(): readonly string[] {
 export function revealPanelTab(panelId: string): boolean {
   if (suspended || live === null) return false
   return live.revealPanelTab(panelId)
+}
+
+export function openPanel(panelId: string): boolean {
+  if (suspended) return refused(`openPanel(${panelId})`)
+  return live === null ? absent(`openPanel(${panelId})`) : live.openPanel(panelId)
 }
 
 /** The live layout as JSON for saving a user preset; `null` when no dock is live (or while Review Mode hides it). */
