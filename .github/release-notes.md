@@ -2,11 +2,16 @@
 
 Bộ tra từ điển và dịch thuật chạy hoàn toàn ngoại tuyến.
 
-### Có gì mới ở v1.5.5
+### Có gì mới ở v1.5.6
 
-- **Đổi phím xác nhận câu sang `Enter`, xuống dòng trong câu bằng `Shift+Enter`**: khi con trỏ ở trong ô bản dịch, bấm `Enter` xác nhận câu đang sửa và chuyển sang câu chưa xác nhận kế tiếp; bấm `Shift+Enter` xuống dòng ngay trong câu mà không tách câu.
-- **Bảo vệ điều hướng ngoài ô bản dịch và bộ gõ tiếng Việt (IME)**: `Enter` trần chỉ bắn khi tiêu điểm nằm trong ô bản dịch, không cướp phím trên nút bấm, thẻ Thư viện, Chế độ đọc, thanh TM/Glossary hay các ô nhập khác; chốt IME (`isComposing` và `keyCode === 229`) áp dụng cho cả lúc gõ lẫn màn bắt phím tắt.
-- **Lưu ý cho người dùng đã tự gán phím trước đó**: cấu hình phím tắt đã lưu riêng không bị tự động xoá; nếu trước đây từng gán `Shift+Enter` cho *Xác nhận câu đang sửa*, mở **Cài đặt → Phím tắt** và bấm **Về mặc định** để chuyển sang `Enter`.
+- **Đổi Tác phẩm không còn mang theo dữ liệu của Tác phẩm cũ**: dải thêm nhanh Glossary tự đóng khi mở Tác phẩm khác. Trước đây, bấm *Lưu* ở dải còn mở có thể ghi đè một thuật ngữ của Tác phẩm mới. Màn Xuất trở về phạm vi cả Tác phẩm, và panel AI hiện đúng nhà cung cấp, mô hình của Tác phẩm đang mở.
+- **Giữ chữ đang gõ trong ô bản dịch** khi một lượt ghi khác chạm cùng câu.
+- **Gạch chân soát lỗi và quy ước chữ**: bấm vào gạch chân hoặc nhấn `F8` nay mở được dải gợi ý ở cả câu vừa gõ và đã lưu.
+- **Tra từ từ bảng lệnh (`Ctrl+K`, trên macOS là `⌘K`)**: nhấn `Enter` luôn đưa panel Tra cứu ra màn hình, kể cả khi panel đang ẩn hoặc bạn đang ở Thư viện, Chế độ đọc.
+- **Xuất `.md` và `.txt`** khi chưa có gì để ghi nay báo lỗi, không còn ghi tệp rỗng đè lên tệp cũ cùng tên.
+- **Danh sách mô hình AI trong Cài đặt** có ô lọc và hiện 10 dòng đầu.
+- **Glossary** nhớ lượt quét ứng viên còn dở sau khi thoát ứng dụng.
+- **Lưu ý khi muốn quay lại bản cũ**: Tác phẩm đã mở bằng v1.5.6 sẽ không mở được bằng v1.5.5 trở về trước. Bản cũ báo lỗi và không thay đổi gì trong Tác phẩm. Nếu có thể cần quay lại, hãy sao lưu thư mục Tác phẩm trước khi cập nhật.
 
 ### Bản cài này không được ký số
 
