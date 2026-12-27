@@ -15,10 +15,12 @@ import LookupRecord from './LookupRecord.vue'
 import LookupCharPopup from './LookupCharPopup.vue'
 import LookupSourcesMenu from './LookupSourcesMenu.vue'
 import AppIcon from '../AppIcon.vue'
+import QuickLookupResults from '../QuickLookupResults.vue'
+import QuickLookupRow from '../QuickLookupRow.vue'
 import type { DockviewPanelProps } from '../layout/panelProps'
 import { t } from '../i18n'
 import { dispatch } from '../commands'
-import { dictSources, enabledSourceCount } from './dictSourcesState'
+import { dictSources, dictSourcesRevision, enabledSourceCount } from './dictSourcesState'
 import { shortcutRows } from '../config/shortcutsState'
 import { useSelectionSurface } from './selectionContract'
 import { markPainted } from './lookupTiming'
@@ -39,6 +41,15 @@ import {
   someLayerTruncated,
 } from './lookupPanelState'
 import { lookupCharPopupChar } from './lookupCharPopupState'
+import {
+  hideLookupSearchResults,
+  lookupSearch,
+  lookupSearchIsShowing,
+  lookupSearchQuery,
+  refreshLookupSearch,
+  setLookupSearchQuery,
+  showLookupSearchResults,
+} from './lookupSearchState'
 import { historyTimeLabel } from './segmentHistoryTime'
 import type { TmConcordanceHit } from '../config/segment'
 // ── Story 1.20 — dải tab, lịch sử trong phiên, bộ ghim ──────────────────────────────
@@ -107,6 +118,54 @@ const concordanceNotSearchedKey = computed(() =>
 
 /** `id` của tab đang chọn — `aria-labelledby` của vùng nội dung trỏ về đúng nút đó. */
 const tabpanelLabelledBy = computed(() => `lookup-tab-${lookupTab.value}`)
+
+const {
+  cursor: searchCursor,
+  rows: searchRows,
+  selectNext: selectNextSearchRow,
+  selectPrev: selectPrevSearchRow,
+} = lookupSearch
+
+const searchActiveId = computed(() =>
+  lookupSearchIsShowing.value && searchRows.value.length > 0
+    ? `lookup-search-option-${String(searchCursor.value)}`
+    : undefined,
+)
+
+watch(dictSourcesRevision, refreshLookupSearch)
+
+function aimLookupSearchRow(index: number): void {
+  lookupSearch.aim(index)
+}
+
+function onSearchInput(event: Event): void {
+  if (!(event.target instanceof HTMLInputElement)) return
+  setLookupSearchQuery(event.target.value, event instanceof InputEvent && event.isComposing)
+}
+
+function onSearchCompositionEnd(event: CompositionEvent): void {
+  if (event.target instanceof HTMLInputElement) setLookupSearchQuery(event.target.value)
+}
+
+function onSearchKeydown(event: KeyboardEvent): void {
+  if (event.isComposing) return
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    if (lookupSearchIsShowing.value) selectNextSearchRow()
+    else showLookupSearchResults()
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    if (lookupSearchIsShowing.value) selectPrevSearchRow()
+  } else if (event.key === 'Enter') {
+    event.preventDefault()
+    dispatch('lookup.open_search_result')
+  } else if (event.key === 'Escape' && lookupSearchIsShowing.value) {
+    // Stopped here so the drawer that can hold this panel stays open.
+    event.preventDefault()
+    event.stopPropagation()
+    hideLookupSearchResults()
+  }
+}
 
 const probeTotal = computed(() => concordanceProbeTotalFor(currentQuery.value))
 
@@ -421,6 +480,49 @@ onBeforeUnmount(() => {
       </div>
       </div>
 
+      <input
+        v-if="lookupTab === 'record'"
+        class="ui-field ui-field--full lookup-search"
+        type="text"
+        role="combobox"
+        aria-controls="lookup-search-list"
+        aria-autocomplete="list"
+        :aria-expanded="lookupSearchIsShowing && searchRows.length > 0"
+        :aria-activedescendant="searchActiveId"
+        :aria-label="t('palette.lookup.input_label')"
+        :placeholder="t('panel.lookup.search_placeholder')"
+        :title="t('palette.lookup.input_placeholder')"
+        :value="lookupSearchQuery"
+        autocomplete="off"
+        spellcheck="false"
+        data-lookup-search-input
+        @mousedown="showLookupSearchResults()"
+        @input="onSearchInput($event)"
+        @compositionend="onSearchCompositionEnd($event)"
+        @keydown="onSearchKeydown($event)"
+      />
+      <template v-if="lookupSearchIsShowing">
+        <p v-if="pinNoticeKey !== null" class="lookup-banner">{{ t(pinNoticeKey) }}</p>
+        <p v-if="pinWriteError !== null" class="lookup-banner">{{ tError(pinWriteError) }}</p>
+      </template>
+      <QuickLookupResults
+        v-if="lookupSearchIsShowing"
+        class="lookup-search-results"
+        id-prefix="lookup-search"
+        :search="lookupSearch"
+      >
+        <template #row="{ row, index, id, current }">
+          <QuickLookupRow
+            :id="id"
+            :row="row"
+            :current="current"
+            data-lookup-search-row
+            @mousedown.prevent="aimLookupSearchRow(index)"
+            @click="dispatch('lookup.open_search_result')"
+          />
+        </template>
+      </QuickLookupResults>
+
       <!--
         🔴 AC7 — vùng đầu mục CHIỀU CAO CỐ ĐỊNH, không đổi một pixel **kể cả giữa bốn trạng
         thái của AC6**. Vì thế nó render ở MỌI trạng thái, kể cả "chưa tra gì": bản đầu bọc
@@ -436,7 +538,7 @@ onBeforeUnmount(() => {
         chúng ở đây làm cổng cắt nhầm và **mọi** miễn trừ `aura-allow-text` phía dưới mất
         hiệu lực cùng lúc (bắt lúc chạy cổng, 2026-08-07).
       -->
-      <div class="lookup-head" @mousedown="aimLookupEntryFrom($event)">
+      <div v-show="!lookupSearchIsShowing" class="lookup-head" @mousedown="aimLookupEntryFrom($event)">
         <div class="lookup-head-row">
           <!-- aura-allow-text: truy vấn vừa tra — DỮ LIỆU người dùng chọn, không chuỗi giao diện. -->
           <p class="lookup-headword">{{ currentQuery }}</p>
@@ -496,6 +598,7 @@ onBeforeUnmount(() => {
         thôi cuộn, `.lookup-scroll` nhận `overflow: auto`.
       -->
       <div
+        v-show="!lookupSearchIsShowing"
         id="lookup-tabpanel"
         ref="scroller"
         role="tabpanel"
@@ -939,6 +1042,16 @@ onBeforeUnmount(() => {
  * thanh nhịp tràn quá một dòng (`flex-wrap: wrap`), và cắt bằng `overflow` giữ chiều cao
  * bất biến thay vì để nội dung tự ý đẩy khung xuống.
  */
+.lookup-search {
+  flex: none;
+  box-sizing: border-box;
+}
+
+.lookup-search-results {
+  --quick-lookup-preview-max: 50%;
+  flex: 1;
+}
+
 .lookup-head {
   --lookup-head-height: 42px;
   flex: none;

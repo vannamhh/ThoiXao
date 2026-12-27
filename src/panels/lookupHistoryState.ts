@@ -507,6 +507,12 @@ function resolvePinTarget(): PinTarget | null {
  */
 let pinWriteQueue: Promise<void> = Promise.resolve()
 
+/** Says that no entry can be pinned from where the user stands. */
+export function refuseLookupPin(): void {
+  aimedKey = null
+  pinNotice.value = KEY_PIN_NO_TARGET
+}
+
 /**
  * Handler thật của `lookup.toggle_pin` — ghim hoặc bỏ ghim mục từ **đang xem** (AC2).
  *

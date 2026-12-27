@@ -16,6 +16,7 @@ import { resetOpenWorkLifecycle } from './modes/libraryWorks'
 import { resetReading, resetReadingToc } from './modes/readingState'
 import { resetEditorPanel } from './panels/editorPanelState'
 import { resetLookupPanel } from './panels/lookupPanelState'
+import { resetLookupSearch } from './panels/lookupSearchState'
 import { resetSegmentHistory } from './panels/segmentHistoryState'
 import { resetSegmentSelection } from './panels/segmentSelectionState'
 import { resetSourcePanel } from './panels/sourcePanelState'
@@ -33,6 +34,7 @@ import { resetTmImport } from './tmImportState'
 export function resetWorkScopedState(): void {
   resetSourcePanel()
   resetLookupPanel()
+  resetLookupSearch()
   resetEditorPanel()
   resetSegmentHistory()
   resetConventionManage()

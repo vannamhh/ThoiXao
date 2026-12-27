@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
-import { t, tError } from './i18n'
-import LookupRecord from './panels/LookupRecord.vue'
-import { toneMarkedReading } from './panels/pinyin'
-import { sensesOfGroup } from './panels/lookupView'
-import { enabledSourceCount } from './panels/dictSourcesState'
+import { t } from './i18n'
+import QuickLookupResults from './QuickLookupResults.vue'
+import QuickLookupRow from './QuickLookupRow.vue'
 import { dispatch } from './commands'
 import { focusReturnTargetOnOpen } from './commands/focus'
 import {
@@ -22,21 +20,7 @@ import {
   exitPaletteLookupMode,
   setPaletteQuery,
 } from './paletteState'
-import {
-  paletteLookupActive,
-  paletteLookupCursor,
-  paletteLookupError,
-  paletteLookupGroups,
-  paletteLookupPreviewBody,
-  paletteLookupPreviewError,
-  paletteLookupPreviewHeadword,
-  paletteLookupPreviewPending,
-  paletteLookupPreviewResponse,
-  paletteLookupQueryTruncated,
-  paletteLookupRows,
-  paletteLookupSkipped,
-  paletteLookupStatus,
-} from './paletteLookupState'
+import { paletteLookup, paletteLookupActive, paletteLookupCursor, paletteLookupRows } from './paletteLookupState'
 import { libraryWorksMatched, libraryWorksTotal } from './modes/libraryWorks'
 import { trapTab } from './commands/focusTrap'
 
@@ -63,29 +47,6 @@ watch(paletteIsOpen, (open) => {
 
 watch(paletteLookupActive, () => {
   void nextTick(() => input.value?.focus())
-})
-
-watch([paletteLookupCursor, paletteLookupRows], () => {
-  if (!paletteLookupActive.value) return
-  void nextTick(() => {
-    const row = panel.value?.querySelector(`#${optionId(paletteLookupCursor.value)}`)
-    row?.scrollIntoView({ block: 'nearest' })
-  })
-})
-
-const lookupErrorText = computed(() => (paletteLookupError.value === null ? null : tError(paletteLookupError.value)))
-const lookupPreviewErrorText = computed(() =>
-  paletteLookupPreviewError.value === null ? null : tError(paletteLookupPreviewError.value),
-)
-const lookupPreviewGroups = computed(() => paletteLookupPreviewResponse.value?.grouped.groups ?? [])
-/** First row index of each visible group in the flat cursor order. */
-const lookupGroupStarts = computed(() => {
-  let start = 0
-  return paletteLookupGroups.value.map((group) => {
-    const at = start
-    start += group.rows.length
-    return at
-  })
 })
 
 const activeId = computed(() => {
@@ -142,10 +103,6 @@ function onCompositionEnd(event: CompositionEvent): void {
   if (event.target instanceof HTMLInputElement) setPaletteQuery(event.target.value)
 }
 
-function readingOf(raw: string | null): string | null {
-  return raw === null ? null : toneMarkedReading(raw)
-}
-
 function tabStops(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>('input:not([disabled])'))
 }
@@ -191,99 +148,25 @@ function tabStops(root: HTMLElement): HTMLElement[] {
           {{ t('palette.lookup.mode_button') }}
         </button>
       </div>
-      <div v-if="paletteLookupActive" class="pal-body pal-body--shown pal-body--lookup" data-palette-lookup-body>
-        <p v-if="paletteLookupStatus === 'idle'" class="pal-status" role="status">{{ t('palette.lookup.hint') }}</p>
-        <p v-else-if="paletteLookupStatus === 'loading'" class="pal-status" role="status">{{ t('palette.lookup.loading') }}</p>
-        <p v-else-if="paletteLookupStatus === 'error'" class="pal-status pal-status--error" role="alert" data-palette-lookup-error>
-          {{ t('palette.lookup.error') }}
-          <!-- aura-allow-text: result of tError() on the quick-lookup failure. -->
-          <span>{{ lookupErrorText }}</span>
-        </p>
-        <p v-else-if="paletteLookupStatus === 'unavailable'" class="pal-status pal-status--error" role="alert">
-          {{ t('palette.lookup.unavailable') }}
-        </p>
-        <p v-else-if="paletteLookupStatus === 'no_layers'" class="pal-status" role="status">{{ t('palette.lookup.no_layers') }}</p>
-        <p v-else-if="paletteLookupStatus === 'no_results'" class="pal-status" role="status" data-palette-lookup-empty>
-          {{ t('palette.lookup.no_results') }}
-        </p>
-        <p v-if="paletteLookupQueryTruncated" class="pal-status" role="status">{{ t('palette.lookup.truncated') }}</p>
-        <p v-if="paletteLookupSkipped.length > 0" class="pal-status" role="status">{{ t('palette.lookup.skipped') }}</p>
-        <div id="palette-list" class="pal-list pal-list--lookup" role="listbox" :aria-label="t('palette.lookup.mode_label')">
-          <div
-            v-for="(group, g) in paletteLookupGroups"
-            :key="group.id"
-            class="pal-group"
-            role="group"
-            :aria-labelledby="`palette-lookup-group-${group.id}`"
-            :data-palette-lookup-group="group.id"
-          >
-            <h3 :id="`palette-lookup-group-${group.id}`" class="pal-group-title">{{ t(`palette.lookup.group_${group.id}`) }}</h3>
-            <p v-if="group.status === 'outdated_dictionary'" class="pal-status" role="status">{{ t('palette.lookup.group_outdated') }}</p>
-            <p v-else-if="group.status === 'error'" class="pal-status pal-status--error" role="alert">
-              {{ t('palette.lookup.group_error') }}
-              <!-- aura-allow-text: result of tError() on the group failure. -->
-              <span>{{ group.error === null ? '' : tError(group.error) }}</span>
-            </p>
-            <p v-if="group.incomplete" class="pal-status" role="status">{{ t('palette.lookup.group_incomplete') }}</p>
-            <div
-              v-for="(row, i) in group.rows"
-              :id="optionId(lookupGroupStarts[g] + i)"
-              :key="`${group.id}:${String(i)}`"
-              class="ui-menu-item pal-option"
-              :class="{ 'pal-option-current': lookupGroupStarts[g] + i === paletteLookupCursor }"
-              role="option"
-              :aria-selected="lookupGroupStarts[g] + i === paletteLookupCursor"
-              data-palette-kind="lookup"
-              @mousedown.prevent="aimPaletteItem(lookupGroupStarts[g] + i)"
-              @click="dispatch('palette.run_selected')"
-            >
-              <!-- aura-allow-text: dictionary headword — DATA. -->
-              <span class="pal-headword">{{ row.headword }}</span>
-              <!-- aura-allow-text: reading — dictionary DATA, tone-marked by toneMarkedReading. -->
-              <span v-if="row.reading !== null" class="pal-hint">{{ readingOf(row.reading) }}</span>
-              <!-- aura-allow-text: first gloss — dictionary DATA. -->
-              <span class="pal-label pal-gloss">{{ row.gloss ?? '' }}</span>
-            </div>
-            <p v-if="group.has_more" class="pal-status" role="status">{{ t('palette.lookup.group_more') }}</p>
-          </div>
-        </div>
-        <section
-          v-if="paletteLookupPreviewHeadword !== null"
-          class="pal-preview"
-          :aria-label="t('palette.lookup.preview_label')"
-          data-palette-preview
-        >
-          <p v-if="paletteLookupPreviewBody === 'waiting' && paletteLookupPreviewPending" class="pal-status" role="status">
-            {{ t('palette.lookup.preview_loading') }}
-          </p>
-          <p v-else-if="paletteLookupPreviewBody === 'waiting'" class="pal-status pal-status--error" role="alert">
-            {{ t('palette.lookup.unavailable') }}
-          </p>
-          <p v-else-if="paletteLookupPreviewBody === 'error'" class="pal-status pal-status--error" role="alert">
-            {{ t('panel.lookup.lookup_failed') }}
-            <!-- aura-allow-text: result of tError() on the preview failure. -->
-            <span>{{ lookupPreviewErrorText }}</span>
-          </p>
-          <p v-else-if="paletteLookupPreviewBody === 'no_layers'" class="pal-status">{{ t('panel.lookup.no_layers') }}</p>
-          <p v-else-if="paletteLookupPreviewBody === 'too_short'" class="pal-status">{{ t('panel.lookup.query_too_short') }}</p>
-          <p v-else-if="paletteLookupPreviewBody === 'all_sources_off'" class="pal-status">{{ t('panel.lookup.all_sources_off') }}</p>
-          <template v-else-if="paletteLookupPreviewBody === 'not_found'">
-            <!-- aura-allow-text: not-found title — the headword is DATA passed to t(). -->
-            <p class="pal-status">{{ t('panel.lookup.not_found', { query: paletteLookupPreviewHeadword }) }}</p>
-            <p class="pal-status">{{ t('panel.lookup.not_found_checked', { n: String(enabledSourceCount) }) }}</p>
-          </template>
-          <template v-else-if="paletteLookupPreviewBody === 'results'">
-            <LookupRecord
-              v-for="group in lookupPreviewGroups"
-              :key="`${group.layer}:${group.source.code}`"
-              :group="group"
-              :senses="sensesOfGroup(group, paletteLookupPreviewResponse?.senses_by_layer ?? {})"
-              :senses-failed="(paletteLookupPreviewResponse?.senses_failed ?? []).includes(group.layer)"
-              no-pin
-            />
-          </template>
-        </section>
-      </div>
+      <QuickLookupResults
+        v-if="paletteLookupActive"
+        class="pal-body--shown"
+        data-palette-lookup-body
+        id-prefix="palette"
+        :search="paletteLookup"
+        :idle-hint="t('palette.lookup.hint')"
+      >
+        <template #row="{ row, index, id, current }">
+          <QuickLookupRow
+            :id="id"
+            :row="row"
+            :current="current"
+            data-palette-kind="lookup"
+            @mousedown.prevent="aimPaletteItem(index)"
+            @click="dispatch('palette.run_selected')"
+          />
+        </template>
+      </QuickLookupResults>
       <div v-else class="pal-body" :class="{ 'pal-body--shown': bodyShown }">
         <p v-if="worksNotice === 'loading'" class="pal-status" role="status">{{ t('palette.works_loading') }}</p>
         <p v-else-if="worksNotice === 'error'" class="pal-status pal-status--error" role="alert">
@@ -393,34 +276,6 @@ function tabStops(root: HTMLElement): HTMLElement[] {
   font-weight: var(--weight-ui-md-strong);
   line-height: var(--leading-ui-sm);
   color: var(--color-primary);
-}
-
-.pal-headword {
-  flex: none;
-  font-weight: var(--weight-ui-md-strong);
-}
-
-.pal-gloss {
-  flex: 1 1 auto;
-  text-align: end;
-  color: var(--color-on-surface-variant);
-}
-
-.pal-body--lookup {
-  overflow: hidden;
-}
-
-.pal-list--lookup {
-  flex: 1 1 auto;
-}
-
-.pal-preview {
-  flex: 0 1 auto;
-  max-height: 24vh;
-  overflow-y: auto;
-  margin-top: calc(var(--space-unit) * 1);
-  padding: 0 calc(var(--space-unit) * 2) calc(var(--space-unit) * 1);
-  border-top: 1px solid var(--color-outline-faint);
 }
 
 .pal-body {

@@ -586,6 +586,7 @@ Một Chương bị xếp vào nhóm *cần xem* khi có ít nhất một dấu 
 **FR161.** **Tra nhanh một từ ở bảng Mod+K.** Người dùng mở Mod+K, vào chế độ **Tra từ**, gõ một từ và xem nghĩa ngay trong khung, không rời chỗ đang làm. Từ đó là chữ Hán, pinyin, tiếng Việt hoặc tiếng Anh.
 
 - **Vào và ra.** Gõ `/` ở ô trống, hoặc bấm lệnh **Tra từ** bằng chuột. Backspace ở ô trống đưa bảng về danh sách lệnh.
+  🔵 2026-12-27: lối vào thứ hai là ô gõ ở tab **Từ điển** của Panel Tra cứu, cùng nhóm kết quả và cùng quy tắc xem trước; Enter mở bản ghi ngay trong tab.
 - **Nhóm kết quả theo hình dạng câu tra, không gộp.** Câu có chữ Hán ra một nhóm Trung → Việt, cùng kết quả với panel Lookup. Câu bằng chữ Latin ra ba nhóm: Hán theo pinyin, Việt → Trung, Anh → Việt; nhóm không có mục thì ẩn. Mỗi dòng mang nguồn của nghĩa nó đưa ra (FR31), và nguồn không bao giờ gộp (FR32).
 - **Pinyin.** Gõ liền hay cách, có hay không có dấu thanh hoặc số thanh, đều tra cùng một khoá; thanh bị bỏ qua khi tra, còn dòng kết quả vẫn hiện dấu thanh. Khớp hẳn đứng trước khớp phần đầu.
 - **Việt → Trung.** Không có từ điển Việt → Trung riêng: kết quả là các đầu mục chữ Hán mà nghĩa tiếng Việt của chúng chứa câu tra. Nghĩa trùng khít câu tra đứng đầu. Câu có dấu chỉ khớp đúng dấu (NFR8); câu không mang dấu nào khớp cả các biến thể dấu, cùng cách đọc của FR9.

@@ -2694,6 +2694,11 @@ const HANDLER_TABLE = {
   'src/panels/LookupSourcesMenu.vue::onKeydown': { nonCommand: R_CATEGORY_NAV },
   'src/panels/LookupPanel.vue::aimLookupCharFrom': { nonCommand: R_CURSOR_IMPORTED },
   'src/panels/LookupRecord.vue::aimSourceCollapseFrom': { nonCommand: R_CURSOR_IMPORTED },
+  'src/panels/LookupPanel.vue::onSearchKeydown': { ids: ['lookup.open_search_result'] },
+  'src/panels/LookupPanel.vue::showLookupSearchResults': {
+    nonCommand: 'brings the result list back on a press in the search box — view state, no dispatch',
+  },
+  'src/panels/LookupPanel.vue::aimLookupSearchRow': { nonCommand: R_CURSOR_LOCAL },
   'src/panels/LookupPanel.vue::moveTabFocus': { nonCommand: R_DISPATCH_VIA_PARAM },
   'src/panels/LookupPanel.vue::aimLookupEntryFrom': { nonCommand: R_CURSOR_IMPORTED },
   'src/modes/ReadingLookupPopup.vue::aimLookupEntryFrom': { nonCommand: R_CURSOR_IMPORTED },

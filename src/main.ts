@@ -210,7 +210,8 @@ import { selectSourceTab, toggleHanVietView } from './panels/sourcePanelState'
 //
 // ⚠️ Cùng lý do và cùng cửa với `sourcePanelState.ts`: `lookupPanelState.ts` dùng
 // `ref`/`computed` của Vue.
-import { activateAimedLookupChar, runLookup, toggleAimedSourceCollapse } from './panels/lookupPanelState'
+import { activateAimedLookupChar, toggleAimedSourceCollapse } from './panels/lookupPanelState'
+import { openLookupSearchResult, runLookupInRecord, toggleVisibleLookupPin } from './panels/lookupSearchState'
 // ── Story 1.18 — hợp đồng vùng chọn dùng chung ──────────────────────────────────────
 //
 // ⚠️ Cùng lý do và cùng cửa với `lookupPanelState.ts`: `selectionContract.ts` dùng
@@ -248,7 +249,6 @@ import {
   loadPinnedEntries,
   selectLookupHistoryScope,
   selectLookupTab,
-  toggleLookupPin,
 } from './panels/lookupHistoryState'
 // ── Story 1.21 — màn hình phím tắt ───────────────────────────────────────────────────
 //
@@ -822,7 +822,7 @@ async function boot(): Promise<void> {
       dismissChapterDoneSuggestion,
       selectSourceTab,
       toggleHanVietView,
-      runLookup,
+      runLookup: runLookupInRecord,
       revealPanelTab,
       // Story 2.5 — xác nhận segment (FR24 · AD-31). ⚠️ Cổng này đi qua
       // `confirmCurrentSegment`, KHÔNG thẳng `confirmSegment` của `config/segment.ts`:
@@ -973,11 +973,12 @@ async function boot(): Promise<void> {
       closeLicenseText,
       // Story 1.20 · AC5 · AC6 — bốn command tĩnh cho dải tab, ghim và xoá lịch sử.
       selectLookupTab,
-      toggleLookupPin,
+      toggleLookupPin: toggleVisibleLookupPin,
       clearLookupHistory,
       toggleLookupSourcesMenu: toggleSourcesMenu,
       toggleLookupSourceCollapse: toggleAimedSourceCollapse,
       lookupAimedChar: activateAimedLookupChar,
+      openLookupSearchResult,
       selectLookupHistoryScope,
       // Story 1.21 · AC1 · AC2 · AC8 — bốn handler tĩnh; hàng đang nhắm đọc lúc chạy.
       openShortcuts: () => openSettingsToSection('shortcuts'),

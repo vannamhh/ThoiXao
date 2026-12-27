@@ -40,6 +40,7 @@
 import { onBeforeUnmount, watch } from 'vue'
 import type { Ref } from 'vue'
 import { currentQuery } from './lookupPanelState'
+import { lookupSearchIsShowing } from './lookupSearchState'
 
 /**
  * Vai của một bề mặt chữ trong hợp đồng.
@@ -385,18 +386,20 @@ export function attachSelectionWatcher(target: Document, dispatchLookup: () => v
     },
     { flush: 'sync' },
   )
-  const shouldDispatch = (text: string): boolean =>
-    text !== '' && text !== currentQuery.value && text !== lastAutoDispatched
+  const shouldDispatch = (text: string, releasedOnSource: boolean): boolean =>
+    text !== '' &&
+    ((releasedOnSource && lookupSearchIsShowing.value) ||
+      (text !== currentQuery.value && text !== lastAutoDispatched))
 
-  const onSelectionSettled = (): void => {
+  const onSelectionSettled = (releasedOnSource: boolean): void => {
     try {
-      settle()
+      settle(releasedOnSource)
     } finally {
       resetPointLookup()
     }
   }
 
-  const settle = (): void => {
+  const settle = (releasedOnSource: boolean): void => {
     if (skipSettle) return
     const text = sourceSelectionText(true)
 
@@ -404,7 +407,7 @@ export function attachSelectionWatcher(target: Document, dispatchLookup: () => v
     // bắn `mouseup` và thu vùng chọn về một caret. Xoá panel ở đó nghĩa là kết quả biến
     // mất **mỗi lần** người dùng bấm vào văn bản để đọc tiếp — không lỗi, không cổng nào đỏ, và
     // nó phá đúng thứ FR21 vừa mua.
-    if (!shouldDispatch(text)) return
+    if (!shouldDispatch(text, releasedOnSource)) return
     lastAutoDispatched = text
 
     // ⚠️ `registry.dispatch` **NÉM** với một id chưa đăng ký. Ném không tháo listener — trình
@@ -423,8 +426,9 @@ export function attachSelectionWatcher(target: Document, dispatchLookup: () => v
     }
   }
 
-  const onMouseUp = (): void => {
-    onSelectionSettled()
+  const onMouseUp = (event: MouseEvent): void => {
+    const target = event.target
+    onSelectionSettled(target instanceof Node && surfaces.some((s) => s.role === 'source' && s.el.contains(target)))
   }
 
   /**
@@ -437,7 +441,7 @@ export function attachSelectionWatcher(target: Document, dispatchLookup: () => v
    */
   const onKeyUp = (event: KeyboardEvent): void => {
     if (event.key !== 'Shift') return
-    onSelectionSettled()
+    onSelectionSettled(false)
   }
 
   target.addEventListener('mouseup', onMouseUp)

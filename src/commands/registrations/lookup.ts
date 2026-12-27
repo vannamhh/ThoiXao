@@ -332,6 +332,7 @@ export function registerLookup(target: Registry, deps: CommandDeps): void {
     ['lookup.toggle_sources_menu', 'toggleLookupSourcesMenu'],
     ['lookup.toggle_source_collapse', 'toggleLookupSourceCollapse'],
     ['lookup.lookup_char', 'lookupAimedChar'],
+    ['lookup.open_search_result', 'openLookupSearchResult'],
   ] as const) {
     target.register({
       id,

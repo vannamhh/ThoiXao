@@ -145,11 +145,8 @@ const EXEMPT = new Map([
   ),
   ...exemptCells(
     'src/paletteLookupState.ts',
-    [
-      'active', 'response', 'error', 'pending', 'asked', 'cursor',
-      'previewHeadword', 'previewResponse', 'previewError', 'previewPending', 'sequence', 'previewSequence',
-    ],
-    'Dictionary results of the palette lookup mode, not Work data; `leavePaletteLookup` clears every cell on each palette open and close.',
+    ['active'],
+    'Mode flag of the Mod+K palette, not Work data; `leavePaletteLookup` clears it and the results on each palette open and close.',
   ),
   [
     'src/genreState.ts::genreRows',

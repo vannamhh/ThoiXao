@@ -591,6 +591,8 @@ export type CommandDeps = {
 
   /** Chọn tab của Panel Lookup. Handler của `lookup.select_tab_*` (AC5, AC6). */
   selectLookupTab?: (tab: 'record' | 'concordance' | 'history') => void
+  /** Opens the row under the cursor of the Dictionary tab's search box. Handler of `lookup.open_search_result`. */
+  openLookupSearchResult?: () => void
   /**
    * Ghim hoặc bỏ ghim mục từ **đang xem**. Handler của `lookup.toggle_pin` (AC2).
    *
