@@ -496,7 +496,7 @@ pub mod wire {
         super::lookup(managed.as_deref(), &query, &disabled, &order)
     }
 
-    #[tauri::command]
+    #[tauri::command(async)]
     pub fn quick_lookup(app: tauri::AppHandle, query: String) -> QuickLookupResponse {
         use tauri::Manager as _;
 
