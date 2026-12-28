@@ -208,7 +208,7 @@ describe('Story 17-5 -- multi-column screens without nested scroll', () => {
     }
   })
 
-  it('Import preview: the sticky config column is the one named nested scroller', async () => {
+  it('Import preview: the config card and the text sheet scroll side by side, nothing nested', async () => {
     await backToLibrary()
     await openImportOverlay()
     await selectImportTab('paste')
@@ -219,12 +219,10 @@ describe('Story 17-5 -- multi-column screens without nested scroll', () => {
     await $('.ip-screen').waitForDisplayed({ timeout: 30_000 })
     await $('.ip-config').waitForDisplayed({ timeout: 10_000 })
     try {
-      const host = await tagHostScroller('.ip-screen')
-      const frame = await measureOverlayFrame(host)
-      await expect(frame.nested).toBe(1)
-      await expect(frame.scrollers.filter((s) => s.includes('ip-config')).length).toBe(1)
+      const frame = await measureOverlayFrame('.mode:has(> .ip-screen)')
+      await expect(frame.nested).toBe(0)
+      await expect(frame.scrollers.map((s) => s.split('.')[1]).sort()).toEqual(['ip-config', 'ip-main-scroll'])
     } finally {
-      await untagHostScroller()
       await closeImportScreens('.ip-screen')
     }
   })

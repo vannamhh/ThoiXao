@@ -12,7 +12,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { realClick } from '../support/pointer.mjs'
-import { dropFiles, openUrlImportTab } from '../support/importForm.mjs'
+import { dropFiles, openPreviewRow, openUrlImportTab } from '../support/importForm.mjs'
 
 const RUN_TAG = `${Date.now() % 1_000_000}`
 const URL_WORK = `e2e-623-url-${RUN_TAG}`
@@ -55,7 +55,7 @@ async function configTop() {
 
 async function scrollTextColumn(fraction) {
   const result = await browser.execute((fraction) => {
-    let node = document.querySelector('.ip-screen .ip-main')
+    let node = document.querySelector('.ip-screen .ip-main-scroll')
     while (node !== null) {
       const overflow = getComputedStyle(node).overflowY
       if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight) break
@@ -133,7 +133,7 @@ describe('Story 6-23: import preview frame', () => {
 
     await scrollTextColumn(0)
     expect(await footerButtonInView()).toBe(true)
-    expect(await configTop()).toBeGreaterThanOrEqual(pinnedAtEnd)
+    expect(await configTop()).toBe(pinnedAtEnd)
 
     await realClick(await $(`${SCREEN} .ip-band`))
     await browser.waitUntil(async () => (await $$(`${SCREEN} .ip-block`)).length === blocksClosed, { timeout: 15_000 })
@@ -159,6 +159,7 @@ describe('Story 6-23: import preview frame', () => {
     await realClick(await $('.li-panel [data-import-preview-open]'))
     await $(SCREEN).waitForDisplayed({ timeout: 60_000 })
 
+    await openPreviewRow('ip-split-title')
     const patternInput = await $(`${SCREEN} .ip-chapters-pattern-input`)
     await patternInput.waitForDisplayed({ timeout: 15_000 })
     expect(await footerButtonInView()).toBe(true)

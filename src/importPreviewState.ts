@@ -9,9 +9,7 @@
  *
  * 🔵 **SỬA 2026-09-05 (Story 6.5) — "chỉ tầng 1 có thân" đã HẾT ĐÚNG.** Tầng 3 (luật làm
  * sạch) nay có thân thật ([`importPreviewSelectedCleanup`] + bốn hành động CRUD luật ngay
- * dưới) — chỉ còn tầng 2 (ranh giới nội dung, Story 6.9) rỗng, và
- * [`importPreviewEmptyReasonForTier`] (hẹp lại còn tham số `2`) nói ra vì sao (§Always spec
- * 6.3: "rỗng phải nói vì sao nó rỗng", khuôn `glossaryImportState.ts::importEmptyReasonFor`).
+ * dưới).
  *
  * 🔴 **Chọn một ứng viên khác KHÔNG gọi lại Rust** — `preview.candidates` đã mang bản dựng
  * thật của MỖI ứng viên (`core::segment::encoding::render_candidates` giải mã CẢ NĂM trên
@@ -664,11 +662,19 @@ export const importPreviewStripIsOpen = computed<boolean>(() => {
   return p.confidence === 'low' || stripForcedOpen.value
 })
 
-/** Buộc mở dải — handler của `import.preview.open_picker` (`E`). No-op khi chưa có `preview`
- * (chưa có gì để mở) hoặc khi dải không có ứng viên nào (nhánh tự khai thật). */
+const openPickerSignal = ref(0)
+export const importPreviewOpenPickerSignal: DeepReadonly<Ref<number>> = readonly(openPickerSignal)
+
+export function setImportPreviewStripForcedOpen(open: boolean): void {
+  if (open && (preview.value === null || preview.value.candidates.length === 0)) return
+  stripForcedOpen.value = open
+}
+
+/** Handler of `import.preview.open_picker`; the signal asks the overlay to move focus into the row. */
 export function openImportPreviewCandidatePicker(): void {
   if (preview.value === null || preview.value.candidates.length === 0) return
-  stripForcedOpen.value = true
+  setImportPreviewStripForcedOpen(true)
+  openPickerSignal.value += 1
 }
 
 /** Ứng viên ĐANG CHỌN — dùng bởi tầng 1 để hiện chip trạng thái + nổi bật đúng ô trong dải. */
@@ -1315,19 +1321,6 @@ function toggleImportPreviewBand(band: { start: number; end: number; open: boole
   blockActionError.value = null
 }
 
-/**
- * Tầng 2 CHƯA có thân (§Always spec 6.3) — lý do RỖNG kèm tên story chủ, không phải một
- * chuỗi hiển thị (khoá `mode.library.preview.tier_empty_*`, frontend tự `t()`).
- *
- * 🔵 **SỬA 2026-09-05 (Story 6.5) — nhánh `3` đã CHẾT.** Tầng 3 (luật làm sạch) nay CÓ THÂN
- * (xem [`importPreviewSelectedCleanup`]) — chỉ tầng 2 (ranh giới nội dung, Story 6.9) còn
- * rỗng. Tham số hẹp lại còn `2` để TypeScript bắt được mọi chỗ gọi cũ còn truyền `3`.
- */
-export function importPreviewEmptyReasonForTier(tier: 2): 'story_6_9' {
-  void tier
-  return 'story_6_9'
-}
-
 type PreviewCall = () => ReturnType<typeof previewImportEncodingFromText>
 
 // 🔵 SỬA 2026-09-15 (Story 6.6b) — `from: 'text' | 'file'` hẹp lại còn `'text'`. Nhánh TỆP
@@ -1386,6 +1379,7 @@ async function openWith(
   blockRangeConfirming.value = false
   blockActionError.value = null
   jumpToCleanupRulesSignal.value = 0
+  openPickerSignal.value = 0
   chapterCursor.value = 0
   chapterFilterActive.value = false
   chapterDetailCleanup.value = null
@@ -1558,6 +1552,7 @@ async function openFileImportPreview(
   blockRangeConfirming.value = false
   blockActionError.value = null
   jumpToCleanupRulesSignal.value = 0
+  openPickerSignal.value = 0
   chapterCursor.value = 0
   chapterFilterActive.value = false
   chapterDetailCleanup.value = null
@@ -1680,6 +1675,7 @@ export async function openImportPreviewFromUrls(
   blockRangeConfirming.value = false
   blockActionError.value = null
   jumpToCleanupRulesSignal.value = 0
+  openPickerSignal.value = 0
   chapterCursor.value = 0
   chapterFilterActive.value = false
   chapterDetailCleanup.value = null
@@ -2945,6 +2941,7 @@ export function resetImportPreview(): void {
   blockRangeConfirming.value = false
   blockActionError.value = null
   jumpToCleanupRulesSignal.value = 0
+  openPickerSignal.value = 0
   chapterCursor.value = 0
   chapterFilterActive.value = false
   chapterDetailCleanup.value = null

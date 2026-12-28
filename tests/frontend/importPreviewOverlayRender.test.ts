@@ -127,33 +127,33 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 
-describe('ImportPreviewOverlay.vue — chip tin cậy + hai tầng rỗng dựng ĐÚNG chữ (mục 22)', () => {
-  it.each([
-    ['self_declared', 'Nguồn tự khai bảng mã'],
-    ['low', 'Tự đoán từ 4 KiB đầu tệp · độ tin cậy thấp'],
-  ] as const)('confidence=%s dựng đúng chip "%s"', async (confidence, expectedText) => {
+describe('ImportPreviewOverlay.vue — dòng Bảng mã + hai tầng rỗng dựng ĐÚNG chữ (mục 22)', () => {
+  it('confidence=low: dòng Bảng mã ghi "tin cậy thấp" bằng màu lỗi, tự mở và nói vì sao', async () => {
     const { state, ImportPreviewOverlay } = await freshOverlay()
-    previewTextMock.mockResolvedValue({ preview: preview({ confidence }), error: null })
+    previewTextMock.mockResolvedValue({ preview: preview({ confidence: 'low' }), error: null })
     await state.openImportPreviewFromText('Ten', 'en', '', 'text', null)
 
     const wrapper = mount(ImportPreviewOverlay, { attachTo: document.body })
-    expect(wrapper.find('.ip-confidence-chip').text()).toContain(expectedText)
+    const row = wrapper.get('details.ip-tier-1')
+    expect((row.element as HTMLDetailsElement).open).toBe(true)
+    expect(row.get('.ip-row-value').text()).toBe('UTF-8 · tin cậy thấp')
+    expect(row.get('.ip-row-value').classes()).toContain('ip-row-value--invalid')
+    expect(row.get('.ip-confidence-note').text()).toBe('Tự đoán từ 4 KiB đầu tệp · độ tin cậy thấp')
 
     wrapper.unmount()
     state.resetImportPreview()
   })
 
-  it('confidence=high thu bảng mã còn một dòng "tên · tin cậy cao · Đổi E", không chip', async () => {
+  it('confidence=high: dòng Bảng mã gập, ghi "tên · tin cậy cao" và "Đổi E"', async () => {
     const { state, ImportPreviewOverlay } = await freshOverlay()
     previewTextMock.mockResolvedValue({ preview: preview({ confidence: 'high' }), error: null })
     await state.openImportPreviewFromText('Ten', 'en', '', 'text', null)
 
     const wrapper = mount(ImportPreviewOverlay, { attachTo: document.body })
-    const line = wrapper.get('[data-ip-encoding-line]')
-    expect(line.get('.ip-encoding-name').text()).toBe('UTF-8')
-    expect(line.get('.ip-encoding-confidence').text()).toBe('· tin cậy cao')
-    expect(line.get('button').text()).toContain('Đổi')
-    expect(wrapper.find('.ip-confidence-chip').exists()).toBe(false)
+    const row = wrapper.get('details.ip-tier-1')
+    expect((row.element as HTMLDetailsElement).open).toBe(false)
+    expect(row.get('.ip-row-value').text()).toBe('UTF-8 · tin cậy cao')
+    expect(row.get('.ip-row-action').text()).toMatch(/^Đổi\s*E$/)
     expect(wrapper.find('.ip-strip').exists()).toBe(false)
 
     wrapper.unmount()
@@ -573,7 +573,7 @@ describe('ImportPreviewOverlay.vue — bộ lọc "cần xem" đổi thứ HIỆ
 
     const wrapper = mount(ImportPreviewOverlay, { attachTo: document.body })
 
-    expect(wrapper.find('.ip-confidence-chip').text()).toContain('độ tin cậy thấp')
+    expect(wrapper.get('.ip-confidence-note').text()).toContain('độ tin cậy thấp')
 
     const bar = wrapper.find('.ip-chapter-filter-bar').text()
     expect(bar).toContain('2 Chương cần xem')

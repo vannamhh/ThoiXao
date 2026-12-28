@@ -260,7 +260,7 @@ describe('đường tệp và dán tay: văn bản Chương ở cột văn bản
 
     const tier2 = wrapper.get('[aria-labelledby="ip-tier-2-title"]')
     const tier3 = wrapper.get('[aria-labelledby="ip-tier-3-title"]')
-    expect(tier2.get('h4.ip-tier-title').text()).toBe('Văn bản Chương')
+    expect(tier2.get('h3.ip-tier-title').text()).toBe('Văn bản Chương')
     expect(tier2.get('.ip-cleanup-window-note').text()).toContain('Chỉ xem trước phần đầu Chương')
     const struck = tier2.findAll('.ip-cleanup-struck')
     expect(struck).toHaveLength(1)

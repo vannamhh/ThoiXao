@@ -393,13 +393,13 @@ describe('importPreviewState — setImportPreviewChapterPattern', () => {
 })
 
 describe('ImportPreviewOverlay.vue — tầng 4 dựng đúng danh sách, sắp xếp, và gửi mẫu', () => {
-  it('hiện số Chương nhận ra, ord, title, độ dài', async () => {
+  it('hiện số Chương, ord, title, độ dài', async () => {
     const { state, ImportPreviewOverlay } = await freshOverlay()
     previewTextMock.mockResolvedValue({ preview: preview(), error: null })
     await state.openImportPreviewFromText('Ten', 'en', '', 'x', null)
 
     const wrapper = mount(ImportPreviewOverlay, { attachTo: document.body })
-    expect(wrapper.get('[data-ip-footer-chapters]').text()).toMatch(/Chương nhận ra\s*2(\D|$)/)
+    expect(wrapper.get('[data-ip-footer-chapters]').text()).toBe('2 Chương')
     const rows = wrapper.findAll('.ip-chapters-entry')
     expect(rows).toHaveLength(2)
     expect(rows[0]?.find('.ip-chapters-title').text()).toBe('Chuong 1: Mo Dau')
@@ -1464,7 +1464,7 @@ describe('ImportPreviewOverlay.vue — dòng giải thích khi mẫu regex neo `
     await state.setImportPreviewChapterPattern('^Chuong', 'regex')
 
     const wrapper = mount(ImportPreviewOverlay, { attachTo: document.body })
-    expect(wrapper.get('[data-ip-footer-chapters]').text()).toMatch(/Chương nhận ra\s*1(\D|$)/)
+    expect(wrapper.get('[data-ip-footer-chapters]').text()).toBe('1 Chương')
     expect(wrapper.find('.ip-chapters-anchor-hint').exists()).toBe(true)
     expect(wrapper.find('.ip-chapters-anchor-hint').text().length).toBeGreaterThan(0)
 
@@ -1480,7 +1480,7 @@ describe('ImportPreviewOverlay.vue — dòng giải thích khi mẫu regex neo `
     await state.setImportPreviewChapterPattern('^Chuong', 'regex')
 
     const wrapper = mount(ImportPreviewOverlay, { attachTo: document.body })
-    expect(wrapper.get('[data-ip-footer-chapters]').text()).toMatch(/Chương nhận ra\s*2(\D|$)/)
+    expect(wrapper.get('[data-ip-footer-chapters]').text()).toBe('2 Chương')
     expect(wrapper.find('.ip-chapters-anchor-hint').exists()).toBe(false)
 
     wrapper.unmount()
@@ -1498,7 +1498,7 @@ describe('ImportPreviewOverlay.vue — dòng giải thích khi mẫu regex neo `
     await state.setImportPreviewChapterPattern('^Chuong', 'literal')
 
     const wrapper = mount(ImportPreviewOverlay, { attachTo: document.body })
-    expect(wrapper.get('[data-ip-footer-chapters]').text()).toMatch(/Chương nhận ra\s*1(\D|$)/)
+    expect(wrapper.get('[data-ip-footer-chapters]').text()).toBe('1 Chương')
     expect(wrapper.find('.ip-chapters-anchor-hint').exists()).toBe(false)
 
     wrapper.unmount()

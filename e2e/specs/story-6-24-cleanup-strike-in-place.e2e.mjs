@@ -10,7 +10,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { realClick } from '../support/pointer.mjs'
-import { dropFiles, openUrlImportTab } from '../support/importForm.mjs'
+import { dropFiles, openPreviewRow, openUrlImportTab } from '../support/importForm.mjs'
 
 const RUN_TAG = `${Date.now() % 1_000_000}`
 const URL_WORK = `e2e-624-url-${RUN_TAG}`
@@ -77,7 +77,7 @@ async function hoverRuleReveals() {
 
 async function scroller() {
   return browser.execute(() => {
-    let node = document.querySelector('.ip-screen .ip-main')
+    let node = document.querySelector('.ip-screen .ip-main-scroll')
     while (node !== null) {
       const overflow = getComputedStyle(node).overflowY
       if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight) {
@@ -114,13 +114,16 @@ async function occurrences(token) {
 
 async function toggleRule() {
   const point = await browser.execute((sel) => {
-    const rect = document.querySelector(sel).getBoundingClientRect()
+    const tick = document.querySelector(sel)
+    tick.scrollIntoView({ block: 'nearest' })
+    const rect = tick.getBoundingClientRect()
     return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) }
   }, TICK)
   await browser.action('pointer').move({ x: point.x, y: point.y }).down().pause(30).up().pause(100).perform()
 }
 
 async function addRule() {
+  await openPreviewRow('ip-tier-3-title')
   const input = await $(`${SCREEN} .ip-cleanup-add-pattern`)
   await input.waitForDisplayed({ timeout: 15_000 })
   await input.setValue(PATTERN)

@@ -160,6 +160,21 @@ export async function dropFiles(paths) {
   }, paths)
 }
 
+/**
+ * Opens a collapsed row of the import preview config column, named by the id of its label.
+ *
+ * @param {string} titleId
+ */
+export async function openPreviewRow(titleId) {
+  const row = await $(`.ip-screen details[aria-labelledby="${titleId}"]`)
+  await row.waitForDisplayed({ timeout: 15_000 })
+  if ((await row.getAttribute('open')) === null) await realClick(await row.$('summary'))
+  await browser.waitUntil(async () => (await row.getAttribute('open')) !== null, {
+    timeout: 5_000,
+    timeoutMsg: `the preview row ${titleId} did not open`,
+  })
+}
+
 export async function waitLibraryReady() {
   await browser.waitUntil(async () => browser.execute(() => window.__TAURI_INTERNALS__ !== undefined), {
     timeout: 30_000,

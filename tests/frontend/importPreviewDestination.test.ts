@@ -718,12 +718,11 @@ describe('libraryImport.ts::submitPastedUrls — đích đã chọn đi trọn t
 })
 
 // ═════════════════════════════════════════════════════════════════════════════════
-// ImportPreviewOverlay.vue — dải `.ip-destination` (vòng rà, mục B10/VG1 — trước bản sửa
-// KHÔNG một ca nào mount overlay để đọc dải này)
+// ImportPreviewOverlay.vue — nhóm Tác phẩm nói rõ tạo mới hay thêm vào Tác phẩm đã có
 // ═════════════════════════════════════════════════════════════════════════════════
 
-describe('ImportPreviewOverlay.vue — dải .ip-destination đọc đúng đích (mục B10/VG1)', () => {
-  it('đích Tác phẩm mới: dải đọc "Tác phẩm mới"', async () => {
+describe('ImportPreviewOverlay.vue — nhóm Tác phẩm đọc đúng đích', () => {
+  it('đích Tác phẩm mới: nhãn "Tạo mới" và tên sửa được', async () => {
     const state = await import('../../src/importPreviewState')
     const { default: ImportPreviewOverlay } = await import('../../src/ImportPreviewOverlay.vue')
     previewTextMock.mockResolvedValue({ preview: minimalPreview(), error: null })
@@ -731,13 +730,14 @@ describe('ImportPreviewOverlay.vue — dải .ip-destination đọc đúng đíc
     await state.openImportPreviewFromText('Ten Moi', 'zh', '', 'noi dung', null)
     const wrapper = mount(ImportPreviewOverlay)
 
-    expect(wrapper.get('.ip-destination').text()).toContain('Tác phẩm mới')
+    expect(wrapper.get('.ip-group-tag').text()).toBe('Tạo mới')
+    expect(wrapper.find('[data-ip-work-name]').exists()).toBe(true)
 
     wrapper.unmount()
     state.resetImportPreview()
   })
 
-  it('đích là một Tác phẩm đã có: dải nêu TÊN đích, không còn nói "Tác phẩm mới"', async () => {
+  it('đích là một Tác phẩm đã có: nhãn "Đã có", tên là chữ, không có ô nhập nào', async () => {
     const state = await import('../../src/importPreviewState')
     const { default: ImportPreviewOverlay } = await import('../../src/ImportPreviewOverlay.vue')
     previewTextMock.mockResolvedValue({ preview: minimalPreview(), error: null })
@@ -745,9 +745,10 @@ describe('ImportPreviewOverlay.vue — dải .ip-destination đọc đúng đíc
     await state.openImportPreviewFromText('Truyen Da Co', 'zh', '', 'noi dung', 'w-1')
     const wrapper = mount(ImportPreviewOverlay)
 
-    const banner = wrapper.get('.ip-destination').text()
-    expect(banner).toContain('Truyen Da Co')
-    expect(banner).not.toContain('Tác phẩm mới')
+    const group = wrapper.get('[data-ip-destination]')
+    expect(group.get('.ip-group-tag').text()).toBe('Đã có')
+    expect(group.get('.ip-name-value').text()).toBe('Truyen Da Co')
+    expect(group.findAll('input, textarea, button, summary')).toHaveLength(0)
 
     wrapper.unmount()
     state.resetImportPreview()

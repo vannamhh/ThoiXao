@@ -131,7 +131,7 @@ async function settle(ms = 400) {
 }
 
 describe('màn tách Chương hai cột (tệp txt 2.000 Chương)', () => {
-  it('cột cấu hình có tên Tác phẩm và ngôn ngữ cố định; chân dính có Chương nhận ra, ký tự, trạng thái ban đầu, ứng viên Glossary và nút "Nhập 2 000 Chương"', async () => {
+  it('cột cấu hình có tên Tác phẩm và ngôn ngữ cố định; chân màn có số Chương, ký tự, ứng viên Glossary, không có trạng thái ban đầu, và nút "Nhập 2 000 Chương"', async () => {
     const { state, ImportPreviewOverlay } = await freshOverlay()
     previewFileMock.mockResolvedValue({
       batch: { items: [{ path: '/tmp/truyen.txt', byte_len: 43_200_000, ok: true, error: null }], encoding_preview: proseFixture(2000) },
@@ -147,8 +147,8 @@ describe('màn tách Chương hai cột (tệp txt 2.000 Chương)', () => {
     expect((config.get('[data-ip-work-name]').element as HTMLTextAreaElement).value).toBe('Tuyet Trung')
     expect(config.text()).toContain('cố định sau khi tạo')
     const footer = wrapper.get('footer.ip-footer')
-    expect(footer.text()).toContain('Chưa bắt đầu')
-    expect(footer.get('[data-ip-footer-chapters]').text()).toMatch(/Chương nhận ra\s*2\s000/)
+    expect(footer.text()).not.toContain('Chưa bắt đầu')
+    expect(footer.get('[data-ip-footer-chapters]').text()).toMatch(/^2\s000 Chương$/)
     expect(footer.get('[data-ip-footer-chars]').text()).toContain('30')
     expect(footer.get('[data-ip-glossary-estimate]').text()).toMatch(/~12\s345/)
     expect(footer.get('.ip-act-primary').text()).toMatch(/Nhập 2\s000 Chương/)
@@ -279,7 +279,7 @@ describe('ước lượng ứng viên Glossary (FR137)', () => {
 })
 
 describe('màn xem trước URL hợp nhất', () => {
-  it('50 Chương đã tải: một màn hai cột, cột cấu hình giữ bảng mã · luật làm sạch · xuất xứ, cột văn bản giữ ranh giới rồi Tách Chương, không tầng chuẩn hoá', async () => {
+  it('50 Chương đã tải: một màn hai cột, cột cấu hình giữ link · luật làm sạch · xuất xứ, cột văn bản giữ khối rồi danh sách Chương, không tầng chuẩn hoá', async () => {
     const { state, ImportPreviewOverlay } = await freshOverlay()
     const { urls, batch } = urlFixture(50)
     startUrlMock.mockResolvedValue({ batch, error: null })
@@ -288,14 +288,12 @@ describe('màn xem trước URL hợp nhất', () => {
     const wrapper = mount(ImportPreviewOverlay, { attachTo: document.body })
     await settle()
 
-    const configTitles = wrapper.findAll('aside.ip-config .ip-tier-title').map((h) => h.text())
+    const configTitles = wrapper.findAll('aside.ip-config .ip-row-label').map((h) => h.text())
     const mainTitles = wrapper.findAll('.ip-main .ip-tier-title').map((h) => h.text())
-    expect(configTitles.indexOf('Bảng mã')).toBeGreaterThanOrEqual(0)
-    expect(configTitles.indexOf('Bảng mã')).toBeLessThan(configTitles.indexOf('Luật làm sạch'))
-    expect(mainTitles.indexOf('Ranh giới nội dung')).toBeGreaterThanOrEqual(0)
-    expect(mainTitles.indexOf('Ranh giới nội dung')).toBeLessThan(mainTitles.indexOf('Tách Chương'))
-    expect(wrapper.findAll('.ip-tier-title').filter((h) => h.text() === 'Xuất xứ tài liệu')).toHaveLength(0)
-    expect(wrapper.findAll('aside.ip-config h4').filter((h) => h.text() === 'Xuất xứ tài liệu')).toHaveLength(1)
+    // The fixture has no encoding candidate, so the Bảng mã row is hidden.
+    expect(configTitles).toEqual(['Link', 'Luật làm sạch', 'Tách Chương', 'Xuất xứ'])
+    expect(mainTitles).toEqual(['Chương 1/50', '50 Chương'])
+    expect(wrapper.text()).not.toContain('Xuất xứ tài liệu')
     expect([...configTitles, ...mainTitles].some((x) => /chuẩn hoá/i.test(x))).toBe(false)
     expect(wrapper.get('footer.ip-footer .ip-act-primary').text()).toContain('Nhập 50 Chương')
     expect(wrapper.find('.ip-two-stacked').exists()).toBe(false)
@@ -313,7 +311,7 @@ describe('màn xem trước URL hợp nhất', () => {
     const wrapper = mount(ImportPreviewOverlay, { attachTo: document.body })
     await settle()
 
-    expect(wrapper.text()).not.toContain('Xuất xứ tài liệu')
+    expect(wrapper.text()).not.toContain('Xuất xứ')
 
     wrapper.unmount()
     state.resetImportPreview()

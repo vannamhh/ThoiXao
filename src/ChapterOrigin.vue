@@ -32,6 +32,7 @@ const props = defineProps<{
   /** Vô hiệu hoá cả bốn ô trong lúc một lượt lưu khác đang bay — cùng khuôn `<fieldset
    * :disabled>` của `ImportPreviewOverlay.vue` (form sửa luật làm sạch). */
   disabled?: boolean
+  hideHeading?: boolean
 }>()
 
 /**
@@ -57,7 +58,7 @@ function commitField(field: OriginField, event: Event): void {
 
 <template>
   <div class="chapter-origin">
-    <h4 class="chapter-origin-heading">{{ t('chapter.origin.heading') }}</h4>
+    <h4 v-if="!hideHeading" class="chapter-origin-heading">{{ t('chapter.origin.heading') }}</h4>
     <div class="chapter-origin-grid">
       <label class="chapter-origin-field">
         <span class="chapter-origin-label">{{ t('chapter.origin.author_label') }}</span>

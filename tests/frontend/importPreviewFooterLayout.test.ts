@@ -265,6 +265,14 @@ describe('tên Tác phẩm sửa được trên màn xem trước', () => {
   })
 })
 
+// jsdom does not run the native summary click, so the case drives what WebKit fires after it.
+async function toggleRow(wrapper: ReturnType<typeof mount>, titleId: string, open: boolean): Promise<void> {
+  const row = wrapper.get(`details[aria-labelledby="${titleId}"]`)
+  ;(row.element as HTMLDetailsElement).open = open
+  await row.trigger('toggle')
+  await nextTick()
+}
+
 describe('ô mẫu phân tách theo cờ already_chaptered', () => {
   it('URL (already_chaptered=true): không có ô mẫu', async () => {
     const { state, Overlay } = await fresh()
@@ -318,7 +326,7 @@ describe('ô mẫu phân tách theo cờ already_chaptered', () => {
     await wrapper.get('.ip-chapters-pattern-input').trigger('change')
     await new Promise((r) => setTimeout(r))
     await nextTick()
-    expect(wrapper.get('[data-ip-footer-chapters]').text()).toMatch(/Chương nhận ra\s*5/)
+    expect(wrapper.get('[data-ip-footer-chapters]').text()).toBe('5 Chương')
     expect(wrapper.get('footer.ip-footer .ip-act-primary').text()).toContain('Nhập 5 Chương')
     wrapper.unmount()
   })
@@ -356,14 +364,13 @@ describe('một Chương và nhiều Chương', () => {
 })
 
 describe('bảng mã tin cậy', () => {
-  it('low: dải ứng viên mở sẵn; high: dòng gọn, bấm Đổi mở dải', async () => {
+  it('low: dải ứng viên mở sẵn; high: dòng gập, bấm mở thì hiện dải', async () => {
     const { state, Overlay } = await fresh()
     previewTextMock.mockResolvedValue({ preview: previewOf(1, { confidence: 'low' }), error: null })
     await state.openImportPreviewFromText('Ten', 'en', '', 'x', null)
     let wrapper = mount(Overlay, { attachTo: document.body })
     await nextTick()
     expect(wrapper.find('.ip-strip').exists()).toBe(true)
-    expect(wrapper.find('[data-ip-encoding-line]').exists()).toBe(false)
     wrapper.unmount()
 
     previewTextMock.mockResolvedValue({ preview: previewOf(1, { confidence: 'high' }), error: null })
@@ -371,8 +378,7 @@ describe('bảng mã tin cậy', () => {
     wrapper = mount(Overlay, { attachTo: document.body })
     await nextTick()
     expect(wrapper.find('.ip-strip').exists()).toBe(false)
-    await wrapper.get('[data-ip-encoding-line] button').trigger('click')
-    await nextTick()
+    await toggleRow(wrapper, 'ip-tier-1-title', true)
     expect(wrapper.find('.ip-strip').exists()).toBe(true)
     wrapper.unmount()
   })

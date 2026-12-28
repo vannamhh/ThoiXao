@@ -35,6 +35,7 @@ const NOT_A_CONTROL: Record<string, string> = {
   'src/modes/ReadingMode.vue .toc-row': 'selectable Table-of-contents row whose current mark sits on its li; a long Chapter title wraps, precedent pfmem-row, ui-menu-item is a fixed 28px nowrap line and would clip it',
   'src/ProofreadScopeOverlay.vue .pfscope-cell': 'two-line scope card (mockup proofreader.html .sc); DESIGN §Điều khiển has no card control',
   'src/ImportPreviewOverlay.vue .ip-candidate': 'encoding candidate card keeping the mockup web-import.html .candrow shape; DESIGN §Điều khiển has no card control, the label only adds ui-check so the radio is token-drawn',
+  'src/importPreview/ConfigRow.vue .ip-row-head': 'three-part disclosure row label · value · action (mockup import-preview-phan-cap.html); DESIGN §Điều khiển has no disclosure row and ui-btn is a centred nowrap box that would clip the value',
   'src/BilingualImportPreviewOverlay.vue .bip-candidate': 'encoding candidate card keeping the mockup web-import.html .candrow shape; DESIGN §Điều khiển has no card control, the label only adds ui-check so the radio is token-drawn',
   'src/SettingsOverlay.vue .set-nav-item': 'section navigation row with a left-edge mark (mockup settings.html .nav a); DESIGN §Điều khiển has no navigation row control',
   'src/SettingsReadingSection.vue .sr-range': 'native range slider; DESIGN §Điều khiển has no slider control',

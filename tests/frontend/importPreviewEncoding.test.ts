@@ -362,17 +362,6 @@ describe('importPreviewState — chọn một ứng viên khác', () => {
   })
 })
 
-// 🔵 SỬA 2026-09-05 (Story 6.5) — describe cũ "hai tầng rỗng" đã HẾT ĐÚNG. Tầng 3 (luật
-// làm sạch) nay CÓ THÂN (xem `importPreviewCleanup.test.ts`); `importPreviewEmptyReasonForTier`
-// hẹp lại còn tham số `2`, nên ca cũ cho tham số `3` không còn BIÊN DỊCH được — xoá, không
-// để nó lặng lẽ sai. Chỉ còn MỘT tầng rỗng.
-describe('importPreviewState — tầng 2 (ranh giới nội dung) rỗng, nói ra lý do và tên chủ', () => {
-  it('tầng 2 rỗng vì Story 6.9', async () => {
-    const state = await freshState()
-    expect(state.importPreviewEmptyReasonForTier(2)).toBe('story_6_9')
-  })
-})
-
 describe('importPreviewState — xác nhận', () => {
   it('thành công đóng lớp phủ và trả về Tác phẩm vừa tạo', async () => {
     const state = await freshState()

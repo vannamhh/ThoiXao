@@ -365,7 +365,9 @@ describe('ImportPreviewOverlay.vue — nhánh URL dựng được không vỡ, n
     expect(wrapper.findAll('.ip-url-item').length).toBe(2)
     // 🔵 Story 6.10a — vị từ XEM bỏ qua mục hỏng: bốn tầng NAY HIỆN cho mục OK còn lại, thay
     // vì biến mất hoàn toàn như trước story này.
-    expect(wrapper.find('.ip-tier-1').exists()).toBe(true)
+    expect(wrapper.find('.ip-main .ip-tier').exists()).toBe(true)
+    expect(wrapper.get('.ip-url-locked-reason').text()).toBe('1 link hỏng. Tải lại hoặc bỏ thì mới nhập được.')
+    expect((wrapper.get('details.ip-url-list').element as HTMLDetailsElement).open).toBe(true)
     // Nút xác nhận vẫn khoá — vị từ GHI (`importPreviewCanConfirm`) TÁCH khỏi vị từ XEM ở trên.
     const confirmButton = wrapper.find('.ip-act-primary')
     expect(confirmButton.exists()).toBe(true)

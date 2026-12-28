@@ -387,7 +387,7 @@ const importScreenIsOpen = computed<boolean>(
 
 <template>
   <!-- `tabindex="-1"` để phần tử nhận được focus lập trình. Nó KHÔNG vào thứ tự Tab. -->
-  <section ref="root" class="mode" tabindex="-1">
+  <section ref="root" class="mode" :class="{ 'mode--preview': importPreviewIsOpen }" tabindex="-1">
     <ImportPreviewOverlay />
     <BilingualImportPreviewOverlay />
     <div
@@ -1016,6 +1016,12 @@ const importScreenIsOpen = computed<boolean>(
   padding-right: 11px; /* aura-allow-spacing: the reserved 10px scrollbar gutter completes the 21px inset */
   overflow-y: auto;
   scrollbar-gutter: stable;
+}
+
+.mode--preview {
+  padding-right: var(--space-screen-inline);
+  overflow: hidden;
+  scrollbar-gutter: auto;
 }
 
 /*

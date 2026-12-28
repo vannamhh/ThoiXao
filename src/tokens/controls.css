@@ -363,6 +363,14 @@ textarea.ui-field {
   resize: vertical;
 }
 
+/* Starts at one line; the component grows it by setting height from scrollHeight. */
+textarea.ui-field--grow {
+  min-height: 0;
+  padding-block: 0;
+  overflow: hidden;
+  resize: none;
+}
+
 button.ui-field,
 summary.ui-field {
   justify-content: space-between;

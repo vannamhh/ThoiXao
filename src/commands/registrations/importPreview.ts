@@ -30,6 +30,7 @@ export function registerImportPreview(target: Registry, deps: CommandDeps): void
     id: 'import.preview.open_picker',
     labelKey: 'command.import.preview.open_picker',
     keys: ['E'],
+    pointer: { kind: 'gesture', reason: 'Thay cho bấm dòng Bảng mã để mở tại chỗ.' },
     run: () => {
       if (deps.openImportPreviewCandidatePicker === undefined) {
         return portMissing('import.preview.open_picker', 'openImportPreviewCandidatePicker')
@@ -327,6 +328,7 @@ export function registerImportPreview(target: Registry, deps: CommandDeps): void
     id: 'import.preview.jump_to_cleanup_rules',
     labelKey: 'command.import.preview.jump_to_cleanup_rules',
     keys: undefined,
+    pointer: { kind: 'gesture', reason: 'Thay cho bấm dòng Luật làm sạch để mở tại chỗ.' },
     run: () => {
       if (deps.jumpImportPreviewToCleanupRules === undefined) {
         return portMissing('import.preview.jump_to_cleanup_rules', 'jumpImportPreviewToCleanupRules')

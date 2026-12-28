@@ -440,7 +440,7 @@ describe('ImportPreviewOverlay.vue — bàn phím cục bộ dispatch ĐÚNG sá
     await wrapper.vm.$nextTick()
     const scrim = wrapper.get('.ip-screen')
     const tier3 = wrapper.get('[aria-labelledby="ip-tier-3-title"]')
-    expect(document.activeElement).not.toBe(tier3.element) // diem khoi dau -- doi chung am.
+    expect(tier3.element.contains(document.activeElement)).toBe(false) // diem khoi dau -- doi chung am.
 
     await scrim.trigger('keydown', { key: 'r' })
     // `jumpImportPreviewToCleanupRules()` chi tang `jumpToCleanupRulesSignal`; `watch()` cua
@@ -448,7 +448,7 @@ describe('ImportPreviewOverlay.vue — bàn phím cục bộ dispatch ĐÚNG sá
     await wrapper.vm.$nextTick()
     await wrapper.vm.$nextTick()
 
-    expect(document.activeElement).toBe(tier3.element)
+    expect(document.activeElement).toBe(tier3.get('summary').element)
 
     wrapper.unmount()
   })
@@ -679,13 +679,6 @@ describe('ImportPreviewOverlay.vue — chuột nhắm khối và cụm nút', ()
     expect(buttons[2]?.text()).toBe('Giữ đến đây')
     await buttons[2]?.trigger('click')
     expect(calls.confirmRange).toHaveBeenCalledTimes(1)
-    wrapper.unmount()
-  })
-
-  it('(i) Tới luật làm sạch bắn jump_to_cleanup_rules', async () => {
-    const { wrapper, calls } = await mountUrlOverlay(FIVE_BLOCKS)
-    await wrapper.get('.ip-tier2-jump').trigger('click')
-    expect(calls.jump).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
 
