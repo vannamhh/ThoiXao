@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Xem trước lượt nhập: phân cấp</title>
+<style>
+@font-face{font-family:"Source Sans 3";src:url("../../../../src-tauri/resources/fonts/SourceSans3%5Bwght%5D.ttf");font-weight:200 900}
+@font-face{font-family:"Source Serif 4";src:url("../../../../src-tauri/resources/fonts/SourceSerif4%5Bopsz,wght%5D.ttf");font-weight:200 900}
+:root{--bg:#eef2f2;--surface:#fbfcfb;--page:#fbf9f3;--sunken:#f2f5f5;--accent:#dcebf0;--ink:#1a2730;--ink2:#56656e;--outline:#dde4e6;--primary:#0f6a86;--on-primary:#fbfcfb;--nav:#0a3140;--nav-on:#274a57;--on-nav:#e9f1f3;--shadow:0 1px 2px rgb(10 49 64/.06),0 4px 14px rgb(10 49 64/.07)}
+:root[data-theme=dark]{--bg:#0b1a20;--surface:#10232b;--page:#22231f;--sunken:#0a161b;--accent:#163846;--ink:#e3eaec;--ink2:#93a4ab;--outline:#1d3540;--primary:#62bcd6;--on-primary:#0a161b;--nav:#07131a;--nav-on:#252f35;--on-nav:#e3eaec;--shadow:0 1px 2px rgb(0 0 0/.3),0 4px 14px rgb(0 0 0/.3)}
+*{box-sizing:border-box}
+body{margin:0;background:#cfd6d8;color:var(--ink);font:13px/21px "Source Sans 3",sans-serif}
+.bar{display:flex;gap:7px;padding:7px 14px;background:#fff;color:#1a2730}
+.bar button{font:inherit;padding:3px 14px;border:1px solid #74838b;border-radius:4px;background:#fff;color:#1a2730;cursor:pointer}
+.bar button[aria-pressed=true]{background:#0f6a86;border-color:#0f6a86;color:#fff}
+.bar i{width:14px}
+body.shot .bar{display:none}
+.win{width:1280px;height:860px;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+.nav{flex:none;height:42px;display:flex;align-items:center;gap:7px;padding:0 21px 0 91px;background:var(--nav);color:var(--on-nav)}
+.nav b{font:600 16px "Source Serif 4",serif;margin-right:14px}
+.nav span{padding:3px 21px;border-radius:4px}.nav .on{background:var(--nav-on);font-weight:600}.nav em{margin-left:auto;font-style:normal}
+.status{flex:none;height:35px;padding:7px 21px;background:var(--surface);border-top:1px solid var(--outline);color:var(--ink2)}
+.mode{flex:1;min-height:0;padding:14px 21px;display:flex;flex-direction:column;overflow:hidden}
+h2{margin:0 0 14px;font:600 23px/35px "Source Serif 4",serif}
+h3{margin:0;font:600 13px/21px "Source Sans 3",sans-serif}
+.two{display:grid;grid-template-columns:343px minmax(0,1fr);gap:21px;align-items:start}
+.f{display:inline-flex;align-items:center;justify-content:space-between;gap:7px;height:28px;padding:0 7px;border:0;border-radius:4px;background:var(--sunken);color:var(--ink);font:inherit;min-width:0}
+input.f::placeholder{color:var(--ink2)}
+.w{width:100%}.sel{flex:none;cursor:pointer;white-space:nowrap}.sel::after{content:"";width:6px;height:6px;border:solid var(--ink2);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin:0 3px}
+.btn{height:28px;padding:0 14px;border:0;border-radius:4px;background:none;color:var(--ink2);font:inherit;cursor:pointer;white-space:nowrap}
+.lg{height:35px;min-width:112px}.pri{background:var(--primary);color:var(--on-primary);font-weight:600}
+kbd{font:12px/17px ui-monospace,monospace;padding:1px 6px;border-radius:4px;background:var(--surface);color:var(--ink);margin-left:7px}
+.chip{display:inline-flex;align-items:center;height:28px;padding:0 7px;border-radius:4px;color:var(--ink2)}.chip.on{background:var(--accent);color:var(--primary);font-weight:600}
+/* hiện trạng */
+.now .row{display:flex;justify-content:space-between;gap:14px;padding:6px 0 7px;border-top:1px solid var(--outline);color:var(--ink2)}
+.now .tier{padding-bottom:13px;margin-bottom:14px;border-bottom:1px solid var(--outline)}.now h3{margin-bottom:7px}
+.now .area{display:block;height:84px;font:17.5px/35px "Source Serif 4",serif}
+.now .foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:7px 0;border-top:1px solid var(--outline);background:var(--sunken)}
+.now .foot p{display:flex;gap:21px;margin:0}
+/* A, B */
+.new .two{flex:1;min-height:0;align-items:stretch;gap:14px}
+.card{background:var(--surface);border-radius:4px;box-shadow:var(--shadow);min-height:0;overflow:auto}
+.cfg{padding:14px;align-self:start;max-height:100%}
+.grp+.grp{margin-top:28px;padding-top:20px;border-top:1px solid var(--outline)}
+.gh{display:flex;justify-content:space-between;margin-bottom:14px}.gh small,.lab{font-size:13px;color:var(--ink2)}
+.fld{display:flex;flex-direction:column;gap:7px;align-items:flex-start}.fld+.fld{margin-top:14px}
+.name{height:auto;padding:0 7px;font:600 17.5px/35px "Source Serif 4",serif;display:block;resize:none;overflow:hidden;field-sizing:content}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.pair .fld+.fld{margin-top:0}
+.line{display:flex;gap:7px}
+.sum{margin:0 -7px}.sum summary{display:grid;grid-template-columns:112px 1fr auto;gap:7px;padding:7px;border-radius:4px;list-style:none;cursor:pointer;color:var(--ink2)}
+.sum summary::-webkit-details-marker{display:none}.sum summary:hover{background:var(--sunken)}.sum summary span:nth-child(2){color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sum summary span:last-child{color:var(--ink2)}
+.sum .in{padding:0 7px 14px}
+.doc{background:var(--page);display:flex;flex-direction:column}
+.dh{position:sticky;top:0;display:flex;justify-content:space-between;padding:14px 21px 7px;background:var(--page);color:var(--ink2)}
+.dt{padding:7px 21px 21px;max-width:68ch;font:17.5px/35px "Source Serif 4",serif}.dt p{margin:0 0 14px}
+.dt s{color:var(--ink2)}
+.new .foot{flex:none;display:flex;justify-content:space-between;align-items:center;margin:14px -21px -14px;padding:14px 21px;border-top:1px solid var(--outline);background:var(--surface)}
+.new .foot p{margin:0;color:var(--ink2)}.new .foot b{font-weight:600;color:var(--ink)}
+.acts{display:flex;gap:7px;align-items:center}
+.win .err.err.err{color:#8f2f22}:root[data-theme=dark] .win .err.err.err{color:#e5867a}
+.src{display:grid;grid-template-columns:14px 1fr auto;gap:7px;padding:3px 0;align-items:center}.src span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.src .err{grid-column:2/-1}
+.cand{display:grid;grid-template-columns:1fr 1fr;gap:7px}.cand div{padding:7px;border-radius:4px;color:var(--ink2)}.cand .on{background:var(--accent);color:var(--primary);font-weight:600}.cand b{display:block;font:400 17.5px/28px "Source Serif 4","Songti SC",serif;color:var(--ink)}
+.dh .acts{gap:14px}.dh .ib{width:28px;height:28px;padding:0;font-size:16px}
+.chs{list-style:none;margin:0 21px 14px;padding:7px 0;border-block:1px solid var(--outline)}.chs li{display:grid;grid-template-columns:28px 1fr auto;gap:7px;padding:3px 0}.chs span:nth-child(1),.chs span:nth-child(3){color:var(--ink2)}
+.blk{position:relative;max-width:none;padding:7px 21px 7px 28px}.blk p{max-width:68ch;margin:0;font:17.5px/35px "Source Serif 4",serif}.blk::before{content:"";position:absolute;left:14px;top:14px;bottom:14px;width:2px;border-radius:4px;background:#4f6b3a}
+.blk.foc{background:var(--accent)}.blk .acts{gap:0;margin-left:-14px}
+.band{display:flex;gap:14px;margin:0 21px;padding:6px 0 7px;border-top:1px solid var(--outline);color:var(--ink2)}.blk+.band{margin-top:14px}.dh+.band{margin-bottom:7px}.band span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pri:disabled{background:var(--sunken);color:var(--ink2);font-weight:400}
+</style>
+</head>
+<body>
+<div class="bar">
+<button data-v="now">Hiện trạng</button><button data-v="a">Phương án A: gập phần phụ (đã chọn)</button><button data-v="b">Phương án B: mở hết, chia nhóm</button><i></i>
+<button data-c="paste">Dán ngắn</button><button data-c="file">Tệp 12 Chương</button><button data-c="url">3 link</button><button data-c="bad">3 link, 1 hỏng</button><button data-c="low">Bảng mã kém tin cậy</button><i></i><button data-t>Sáng / tối</button>
+</div>
+<div id="root"></div>
+<script>
+const q=new URLSearchParams(location.search),S={v:q.get('v')||'a',c:q.get('c')||'paste',open:q.get('open')};
+if(q.has('shot'))document.body.classList.add('shot');if(q.get('t')==='dark')document.documentElement.dataset.theme='dark';
+const UB=`<div class="band"><span>98 khối đã loại</span><span>Menu, Đăng ký nhận tin, Bài đọc nhiều</span><span>Mở</span></div>
+<div class="blk foc"><p>The harbour had been closed since the second week of October, and the boats sat where the tide had left them.</p><div class="acts"><button class="btn">Loại khối này</button><button class="btn">Giữ từ đây</button></div></div>
+<div class="blk"><p>Officials said the closure would last until the new breakwater was finished.</p></div>
+<div class="blk"><p>Residents were less certain. “They told us spring, and then they told us summer,” said one of them.</p></div>
+<div class="band"><span>136 khối đã loại</span><span>Chia sẻ, Bình luận, Tin liên quan</span><span>Mở</span></div>`;
+const D={
+paste:{src:'Văn bản đã dán · 4 B',name:'test',lang:'en',ch:'1',chars:'4',g:'~0',pat:'',enc:null,rules:[],btn:'Nhập 1 Chương',text:'<p>test</p>'},
+file:{src:'the-lantern-road.txt · 214 KB',name:'The Lantern Road',lang:'en',ch:'12',chars:'213.480',g:'~86',pat:'^Chapter \\d+',enc:'UTF-8',rules:['Read more at example.com','^Advertisement$'],btn:'Nhập 12 Chương',text:'<p>Chapter 1</p><p>The road out of the village was older than the village itself, and nobody who lived there could say who had laid the first stone.</p><p><s>Read more at example.com</s></p><p>Mara set the lantern down and listened. Somewhere below the hill a cart was moving, slowly, without a light.</p><p>“You are late,” said the ferryman, though he had not looked up from his rope.</p>',src2:[['the-lantern-road.txt','']],list:[['1','Chapter 1','17.204'],['2','Chapter 2','18.911'],['3','Chapter 3','16.480'],['','⋯',''],['10','Chapter 10','17.733'],['11','Chapter 11','19.020'],['12','Chapter 12','15.342']]}};
+D.url={src:'3 link',name:'Harbour Closed Until Spring, Officials Say, as Residents Wait for News',lang:'en',ch:'3',chars:'24.118',g:'~21',enc:'UTF-8',rules:['Read more at example.com'],btn:'Nhập 3 Chương',url:1,src2:[['example.com/harbour-closed',''],['example.com/breakwater-plan',''],['example.com/spring-delay','']]};
+D.bad={...D.url,bad:1,src2:[['example.com/harbour-closed',''],['example.com/breakwater-plan','Trang không phản hồi'],['example.com/spring-delay','']]};
+D.low={...D.file,src:'di-yi-zhang.txt · 96 KB',name:'di-yi-zhang',lang:'zh',ch:'1',chars:'31.007',g:'~40',pat:'',rules:[],list:null,src2:[['di-yi-zhang.txt','']],btn:'Nhập 1 Chương',enc:'GB18030',low:1,text:'<p>第一章 雪</p><p>雪下了一夜。天亮的时候，村口的石桥已经看不见了。</p>'};
+const chips=d=>`<div class="line"><span class="chip ${d.lang==='zh'?'on':''}">Tiếng Trung</span><span class="chip ${d.lang==='en'?'on':''}">Tiếng Anh</span></div>`;
+const sel=(t,c='')=>`<button class="f sel ${c}">${t}</button>`;
+const pat=d=>`<div class="line"><input class="f w" value="${d.pat}" placeholder="Ví dụ: Chương 1">${sel(d.pat?'Biểu thức':'Chuỗi con')}</div>`;
+const rules=d=>d.rules.map(r=>`<label style="display:block;padding:3px 0"><input type="checkbox" checked> ${r}</label>`).join('')+`<div class="line" style="margin-top:7px"><input class="f w" placeholder="Chuỗi cần xoá">${sel('Chuỗi con')}<button class="btn">Thêm</button></div>`;
+const enc=d=>`<div class="line" style="align-items:center"><span>${d.enc} · tin cậy cao</span><button class="btn" style="margin-left:auto">Đổi<kbd>E</kbd></button></div>`;
+const work=d=>`<section class="grp"><div class="gh"><h3>Tác phẩm</h3><small>Tạo mới</small></div>
+<div class="fld"><label class="lab">Tên</label><textarea class="f w name" rows="1">${d.name}</textarea></div>
+<div class="fld"><span class="lab">Ngôn ngữ nguồn · cố định sau khi tạo</span>${chips(d)}</div>
+<div class="fld"><span class="lab">Thể loại</span>${sel('Chưa chọn')}</div></section>`;
+const srcs=d=>d.src2.map((x,i)=>`<div class="src"><span style="color:var(--ink2)">${i+1}</span><span>${x[0]}</span><span>${x[1]?'<button class="btn">Tải lại</button>':''}<button class="btn">Bỏ</button></span>${x[1]?`<span class="err">${x[1]}</span>`:''}</div>`).join('');
+const cands=d=>`<div class="cand">${[['UTF-8','ÿþ·ÿþ·'],['GB18030','第一章 雪'],['GBK','第一章 雪'],['Big5','菴珨桫'],['UTF-16','⽦Ɫ畜']].map(x=>`<div class="${x[0]===d.enc?'on':''}">${x[0]}<b>${d.low?x[1]:'The road'}</b></div>`).join('')}</div>`;
+const orig=['Tác giả','Báo / website','URL','Ngày đăng'].map((k,i)=>`<div class="fld"><span class="lab">${k}</span><input class="f w" placeholder="không tìm thấy" value="${['','Example News','example.com/harbour-closed','12/3/2026'][i]}"></div>`).join('');
+const row=(k,v,a,b,id,force)=>`<details class="sum" ${force||S.open===id?'open':''}><summary><span>${k}</span><span>${v}</span><span>${a}</span></summary><div class="in">${b}</div></details>`;
+const foot=d=>`<footer class="foot">${d.bad?'<p class="err">Còn 1 link hỏng. Tải lại hoặc bỏ link đó để nhập.</p>':`<p><b>${d.ch} Chương</b> · ${d.chars} ký tự · ${d.g} ứng viên Glossary${d.url?' · Đã gọi 1 domain <button class="btn" style="padding:0 7px">Xem</button>':''}</p>`}<div class="acts"><button class="btn lg">Huỷ</button><button class="btn lg pri" ${d.bad?'disabled':''}>${d.bad?'Nhập':d.btn}<kbd>⌥⌘↩</kbd></button></div></footer>`;
+const doc=d=>d.url?`<main class="card doc"><div class="dh"><div class="acts"><h3 style="color:var(--ink)">Chương 1/3</h3><span><button class="btn ib">‹</button><button class="btn ib">›</button></span><span>67 khối giữ · 234 loại</span></div><div class="acts"><span class="chip">1 cần xem</span><button class="btn">Dịch các khối đang thấy</button></div></div>${UB}</main>`:`<main class="card doc"><div class="dh"><h3 style="color:var(--ink)">${d.list?d.ch+' Chương':'Văn bản'}</h3></div>${d.list?`<ul class="chs">${d.list.map(x=>`<li><span>${x[0]}</span><span>${x[1]}</span><span>${x[2]&&x[2]+' ký tự'}</span></li>`).join('')}</ul><h3 style="padding:7px 21px 0">Chương 1</h3>`:''}<div class="dt">${d.text}</div></main>`;
+const V={
+now:d=>`<div class="mode now"><h2>Xem trước lượt nhập</h2><div class="two"><aside>
+<p style="margin:0 0 14px;color:var(--ink2)">Đích: Tác phẩm mới</p>
+<div class="row" style="flex-direction:column">Tên Tác phẩm<textarea class="f w area">${d.name}</textarea></div>
+<div class="row"><span>Ngôn ngữ nguồn · cố định sau khi tạo</span><div style="flex:none;width:143px"><span class="chip ${d.lang==='zh'?'on':''}">Tiếng Trung</span><br><span class="chip on" style="margin-top:7px">Tiếng Anh</span></div></div>
+<div class="row" style="margin-bottom:14px">Thể loại ${sel('Chưa chọn')}</div>
+<span style="color:var(--ink2)">Mẫu phân tách Chương</span><div class="line" style="margin:7px 0">
+<input class="f w" value="${d.pat}" placeholder="Chuỗi hoặc biểu thức chính quy nhận diện">${sel('Chuỗi con')}</div>
+<div class="tier"><h3>Bảng mã</h3>${d.enc?enc(d):'<span style="display:inline-block;padding:6px;border:1px solid var(--outline)">Nguồn tự khai bảng mã</span>'}</div>
+<div class="tier"><h3>Luật làm sạch</h3>${d.rules.map(r=>`<div>${r}</div>`).join('')}<div class="line"><input class="f w" placeholder="Chuỗi hoặc biểu thức">${sel('Chuỗi con')}<button class="btn" style="background:var(--sunken)">Thêm luật mới</button></div></div>
+</aside><main><div class="tier"><h3>Ranh giới nội dung</h3><h3>Văn bản Chương</h3><div style="font:17.5px/35px 'Source Serif 4',serif">${d.text}</div></div></main></div>
+<footer class="foot"><p><span>Chương nhận ra ${d.ch}</span><span>${d.chars} ký tự</span><span>Ứng viên Glossary sẽ quét ${d.g}</span><span>Trạng thái ban đầu Chưa bắt đầu</span></p><div class="acts"><button class="btn lg">Huỷ</button><button class="btn lg pri">${d.btn}<kbd>⌥⌘↩</kbd></button></div></footer></div>`,
+a:d=>`<div class="mode new"><h2>Xem trước lượt nhập</h2><div class="two" ${d.bad?'style="grid-template-columns:1fr"':""}>${d.bad?`<aside class="card cfg"><section class="grp"><div class="gh"><h3>Link</h3><small class="err">1 hỏng</small></div>${srcs(d)}</section></aside>`:`<aside class="card cfg">${work(d)}
+<section class="grp"><div class="gh" style="margin-bottom:7px"><h3>${d.src2?'Nguồn và xử lý':'Xử lý văn bản'}</h3></div>
+${d.src2?row(d.url?'Link':'Tệp',d.url?d.src2.length+' link, đã tải hết':d.src2[0][0],'Xem',srcs(d),'src'):''}${d.enc?row('Bảng mã',d.low?`<span class="err">${d.enc} · tin cậy thấp</span>`:d.enc+' · tin cậy cao',d.low?'':'Đổi',cands(d),d.low?S.open:'enc',d.low):''}${row('Luật làm sạch',d.rules.length?d.rules.length+' luật đang bật':'Chưa có luật',d.rules.length?'Xem':'Thêm',rules(d),'rules')}${d.url?row('Xuất xứ','Thiếu tác giả','Sửa',orig,'orig'):row('Tách Chương',d.pat||'Chưa đặt mẫu',d.pat?'Đổi':'Đặt',pat(d),'pat')}</section></aside>`}${d.bad?'':doc(d)}</div>${foot(d)}</div>`,
+b:d=>`<div class="mode new"><h2>Xem trước lượt nhập</h2><div class="two"><aside class="card cfg">${work(d)}
+<section class="grp"><div class="gh"><h3>Tách Chương</h3></div>${pat(d)}</section>
+<section class="grp"><div class="gh"><h3>Luật làm sạch</h3></div>${rules(d)}</section>
+${d.enc?`<section class="grp"><div class="gh"><h3>Bảng mã</h3></div>${enc(d)}</section>`:''}</aside>${doc(d)}</div>${foot(d)}</div>`};
+function draw(){if(S.v!=='a'&&!['paste','file'].includes(S.c))S.v='a';const d=D[S.c];root.innerHTML=`<div class="win"><div class="nav"><b>Thôi Xao</b><span class="on">Thư viện</span><span>Dịch</span><span>Đọc</span><em>${d.src}</em></div>${V[S.v](d)}<div class="status">Library · 46 Tác phẩm</div></div>`;
+document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.v));document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.c));
+const a=document.querySelector('aside'),vis=e=>e.checkVisibility(),n=[...a.querySelectorAll('input,textarea,button,.chip')].filter(vis).length,f=document.querySelector('.foot').getBoundingClientRect(),w=document.querySelector('.win').getBoundingClientRect();
+document.documentElement.dataset.measure=JSON.stringify({v:S.v,c:S.c,controls:n,asideContent:a.scrollHeight,asideBox:a.clientHeight,footBottomGap:Math.round(w.bottom-35-f.bottom)})}
+document.querySelector('.bar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v)S.v=b.dataset.v;if(b.dataset.c)S.c=b.dataset.c;if('t'in b.dataset){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'':'dark'}draw()};
+draw();document.fonts.ready.then(draw);
+</script>
+</body>
+</html>

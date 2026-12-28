@@ -2,7 +2,7 @@
 name: AuraTranslate
 status: final
 created: 2026-08-02
-updated: 2026-12-08
+updated: 2026-12-28
 design: DESIGN.md
 sources:
   - _bmad-output/initiative-auratranslate/spec-auratranslate/spec-auratranslate.md
@@ -422,6 +422,23 @@ Một bài epochtimes.com bóc ra 301 khối (67 giữ · 234 loại). Bố cụ
 **Tầng sạch thu thành một dòng.** Bảng mã tin cậy cao: *`UTF-8 · tin cậy cao · Đổi E`*; dải năm ứng viên chỉ tự mở khi tin cậy thấp (giữ nguyên *Lỗi bảng mã tự lộ ra bằng mắt*). Luật làm sạch **không in lại văn bản**: chỗ bị xoá gạch ngang ngay trong khối ở cột văn bản, đúng câu đã viết ở *Luật làm sạch hiện thứ sắp bị xoá*.
 
 **Nhiều Chương:** con trỏ Chương (`⌥←` `⌥→`), bộ đếm *cần xem / sạch* và `⌥W` đứng ở đầu cột văn bản như [`mockups/web-import.html`](mockups/web-import.html); danh sách Chương mở được từ đó. **Một Chương:** cả khối Tách Chương ẩn, chân dính đã nói *Sẽ tạo 1 Chương*. 🔵 2026-11-02: câu *"bộ đếm luôn hiện cả hai con số"* ở mục *Trạng thái một Chương* nay chỉ áp khi lượt nhập có từ hai Chương.
+
+#### Phân cấp: phần chính mở, phần phụ gập
+
+*(🔵 2026-12-28, Ice chọn Phương án A. Ice: "không có chính phụ, phân cấp rõ ràng gì cả, nhìn các dòng cứ đều đều nhau". Mockup [`mockups/import-preview-phan-cap.html`](mockups/import-preview-phan-cap.html) có hiện trạng, hai phương án và năm trường hợp của A. Khối này thay mọi câu trái nó trong mục *Bố cục*.)*
+
+Phương án B giữ mọi nhóm mở. Với tệp 12 Chương có hai luật, đo trên mockup 1280×860 (Chromium, chưa đo app thật): A có 4 ô và nút ở cột trái, B có 12 và phải cuộn.
+
+- **Cột cấu hình là một thẻ** `surface` có bóng `panel`, gồm hai nhóm: **Tác phẩm** (luôn mở) rồi **Nguồn và xử lý** (gập). Văn bản dán không có dòng nguồn nên nhóm thứ hai mang tên *Xử lý văn bản*. Đường kẻ chỉ đứng giữa hai nhóm, không kẻ giữa các dòng; trong nhóm cách 14px, giữa hai nhóm cách 28px phía trên đường kẻ.
+- **Tác phẩm:** nhãn đứng trên ô. Tên dùng `read-md` nét 600, là chữ lớn nhất trong thẻ, cao đúng số dòng của tên (một dòng là 35px). Hai chip ngôn ngữ nằm cùng một hàng. *Tạo mới* / *Đã có* đứng ở góc phải tiêu đề nhóm, thay dòng *Đích: …*; với Tác phẩm đã có, ba trường là chữ, không phải ô.
+- **Nguồn và xử lý:** mỗi việc một dòng *nhãn · giá trị hiện tại · hành động*, theo thứ tự Link/Tệp → Bảng mã → Luật làm sạch → Tách Chương (tệp, dán) hoặc Xuất xứ (URL). Bấm dòng hoặc `Enter`/`Space` thì mở tại chỗ; các dòng mở độc lập. Gập lại không làm mất chữ đang gõ dở.
+- **Dòng tự mở, không gập được, khi có việc cần xem:** bảng mã tin cậy thấp, mẫu tách hỏng, mẫu neo `^` chỉ ra một Chương, lỗi thêm hoặc sửa luật, lỗi lưu xuất xứ. Giá trị của dòng có lỗi mang `error`. `E` mở dòng Bảng mã, `R` mở dòng Luật làm sạch, rồi tiêu điểm vào trong dòng đó.
+- **Bảng mã ẩn hẳn** khi không có ứng viên nào để đổi (văn bản dán). Khung *Nguồn tự khai bảng mã* bỏ.
+- **Xuất xứ** ghi trường còn thiếu (*Thiếu tác giả*); đủ bốn trường thì ghi tên báo. Mở ra vẫn là bốn trường, trường trống giữ câu *không tìm thấy*.
+- **Cột văn bản là một tờ** `surface-page` cao hết khung và tự cuộn; không có nền lạnh nào bên trong. Bỏ tiêu đề *Ranh giới nội dung* ở đường tệp và dán. Đường URL: một hàng đầu gồm *Chương 1/3 ‹ ›*, số khối giữ và loại, *cần xem*, nút dịch.
+- **Danh sách Chương** (tệp và dán, từ hai Chương) đứng trên văn bản, vì kiểm mẫu tách là việc đầu tiên ở đường này. Đường URL giữ danh sách dưới văn bản, vì đã có `‹ ›`.
+- **Link hoặc tệp hỏng:** chưa có gì để xem trước nên danh sách nguồn mở sẵn, chiếm cả bề ngang; chân màn ghi số mục hỏng và cách gỡ, nút Nhập khoá.
+- **Chân màn dán đáy khung**, tràn hai mép, nền `surface`: *12 Chương* nét 600, phần còn lại `on-surface-variant`. Bỏ *Trạng thái ban đầu*, vì luôn là *Chưa bắt đầu*.
 
 **Một tiêu đề, một câu.** *Xuất xứ tài liệu* in một lần; *chưa ghi gì xuống đĩa* chỉ ở chân dính.
 
@@ -936,6 +953,7 @@ Bản dựng là minh hoạ của spine, không phải nguồn sự thật — *
 | Ba mức typography Chế độ đọc, sáng và tối | [`mockups/reading-mode-typography.html`](mockups/reading-mode-typography.html) | Chế độ đọc — tham chiếu chữ nghĩa |
 | **Nhập từ URL + màn xem trước hợp nhất** — dán link, đối chiếu bảng mã, sửa ranh giới bóc, luật làm sạch, nhật ký domain; sáng và tối | [`mockups/web-import.html`](mockups/web-import.html) | KF-4 · FR122–FR128 · NFR19 |
 | **Màn xem trước nhập ở quy mô thật** — hiện trạng dựng lại, Phương án 1 (đã chọn) và 2, đo khoảng cuộn tới nút Nhập | [`mockups/import-preview-gon.html`](mockups/import-preview-gon.html) | FR122–FR128 · §Bố cục: cột cấu hình, cột văn bản, chân dính |
+| **Xem trước lượt nhập: phân cấp** — hiện trạng, Phương án A (đã chọn) và B; dán, tệp nhiều Chương, link, link hỏng, bảng mã kém tin cậy; sáng và tối | [`mockups/import-preview-phan-cap.html`](mockups/import-preview-phan-cap.html) | FR122–FR128 · §Phân cấp: phần chính mở, phần phụ gập |
 | **Màn nhập** — khối chung một lần, tab Dán · Tệp · URL, tệp lẫn loại bị từ chối, đang kéo tệp vào, thêm vào Tác phẩm đã có; chỉ nền sáng | [`mockups/import-entry.html`](mockups/import-entry.html) | §Đường nhập — màn nhập · KF-1 · KF-4 |
 | **Xuất — bố cục gọn**: cột cấu hình, cột xem trước, chân dính; hiện trạng và hai phương án | [`mockups/export-gon.html`](mockups/export-gon.html) | §Màn Xuất · FR121 · FR130 · FR131 |
 | **Xuất — cách xuất ảnh và khối ghi nguồn**, kèm danh sách ảnh không có link gốc | [`mockups/export-images-attribution.html`](mockups/export-images-attribution.html) | FR130 · FR131 · FR128 |
