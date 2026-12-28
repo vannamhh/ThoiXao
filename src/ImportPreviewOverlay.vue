@@ -1904,6 +1904,7 @@ watch(importPreviewOpenPickerSignal, (count) => {
                   v-if="importPreviewSelectedBlocks !== null && importPreviewSelectedBlocks.blocks.length > 0"
                   ref="blocksList"
                   class="ip-blocks"
+                  :class="{ 'ip-blocks-ranging': importPreviewBlockRangeStart !== null }"
                   role="listbox"
                   tabindex="-1"
                   :aria-label="t('mode.library.preview.tier2_title')"
@@ -1943,46 +1944,11 @@ watch(importPreviewOpenPickerSignal, (count) => {
                         :class="blockStateClass(blockAt(row.index), row.index)"
                         role="option"
                         :aria-selected="blockRowFocused(row.index)"
+                        :aria-description="t(blockStateMessageKey(blockAt(row.index)))"
                         @mousedown="setImportPreviewBlockFocus(row.index)"
                       >
                         <div class="ip-block-gutter" aria-hidden="true"></div>
                         <div class="ip-block-body">
-                          <div class="ip-block-head">
-                            <p class="ip-block-tag">{{ t(blockStateMessageKey(blockAt(row.index))) }}</p>
-                            <div v-if="blockRowFocused(row.index)" class="ip-block-actions">
-                              <button
-                                type="button"
-                                class="ui-btn"
-                                :title="blockActionTitle('import.preview.block_toggle_kept')"
-                                :disabled="blockActionsDisabled"
-                                @mousedown.prevent
-                                @click="dispatch('import.preview.block_toggle_kept')"
-                              >
-                                {{ t(blockAt(row.index).kept ? 'mode.library.preview.tier2_action_drop' : 'mode.library.preview.tier2_action_keep') }}
-                              </button>
-                              <button
-                                type="button"
-                                class="ui-btn"
-                                :title="blockActionTitle('import.preview.block_mark_range_start')"
-                                :disabled="blockActionsDisabled"
-                                @mousedown.prevent
-                                @click="dispatch('import.preview.block_mark_range_start')"
-                              >
-                                {{ t('mode.library.preview.tier2_action_range_start') }}
-                              </button>
-                              <button
-                                v-if="importPreviewBlockRangeStart !== null && importPreviewBlockRangeStart !== row.index"
-                                type="button"
-                                class="ui-btn"
-                                :title="blockActionTitle('import.preview.block_confirm_range')"
-                                :disabled="blockActionsDisabled"
-                                @mousedown.prevent
-                                @click="dispatch('import.preview.block_confirm_range')"
-                              >
-                                {{ t('mode.library.preview.tier2_action_range_end') }}
-                              </button>
-                            </div>
-                          </div>
                           <p class="ip-block-text"
                             ><!-- aura-allow-text: DỮ LIỆU (thân khối đã bóc thật từ Rust, hoặc alt/src ảnh; KHÔNG markup — AD-16). --><span
                               v-for="(piece, i) in blockPiecesOf(blockAt(row.index))"
@@ -2051,6 +2017,39 @@ watch(importPreviewOpenPickerSignal, (count) => {
                                 {{ t('mode.library.preview.tier2_quick_block_retry') }}
                               </button>
                             </div>
+                          </div>
+                          <div v-if="blockRowFocused(row.index)" class="ip-block-actions">
+                            <button
+                              type="button"
+                              class="ui-btn"
+                              :title="blockActionTitle('import.preview.block_toggle_kept')"
+                              :disabled="blockActionsDisabled"
+                              @mousedown.prevent
+                              @click="dispatch('import.preview.block_toggle_kept')"
+                            >
+                              {{ t(blockAt(row.index).kept ? 'mode.library.preview.tier2_action_drop' : 'mode.library.preview.tier2_action_keep') }}
+                            </button>
+                            <button
+                              type="button"
+                              class="ui-btn"
+                              :title="blockActionTitle('import.preview.block_mark_range_start')"
+                              :disabled="blockActionsDisabled"
+                              @mousedown.prevent
+                              @click="dispatch('import.preview.block_mark_range_start')"
+                            >
+                              {{ t('mode.library.preview.tier2_action_range_start') }}
+                            </button>
+                            <button
+                              v-if="importPreviewBlockRangeStart !== null && importPreviewBlockRangeStart !== row.index"
+                              type="button"
+                              class="ui-btn"
+                              :title="blockActionTitle('import.preview.block_confirm_range')"
+                              :disabled="blockActionsDisabled"
+                              @mousedown.prevent
+                              @click="dispatch('import.preview.block_confirm_range')"
+                            >
+                              {{ t('mode.library.preview.tier2_action_range_end') }}
+                            </button>
                           </div>
                         </div>
                       </li>
@@ -2341,6 +2340,7 @@ watch(importPreviewOpenPickerSignal, (count) => {
 }
 
 .ip-main-scroll {
+  container: ip-text / inline-size;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -2633,6 +2633,7 @@ watch(importPreviewOpenPickerSignal, (count) => {
 }
 
 .ip-block-tr {
+  max-width: round(up, 68ch, 7px);
   margin-top: calc(var(--space-unit) * 1);
 }
 
@@ -2653,23 +2654,32 @@ watch(importPreviewOpenPickerSignal, (count) => {
   gap: calc(var(--space-unit) * 1) calc(var(--space-unit) * 2);
 }
 
-.ip-block-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--space-unit) * 2);
-  min-height: calc(var(--space-unit) * 4);
-}
-
-.ip-block-head .ip-block-tag {
-  margin: 0;
-}
-
+/* Out of flow: moving the focus must not move the rows under the pointer. */
 .ip-block-actions {
+  position: absolute;
+  top: calc(var(--space-unit) * 1.5); /* aura-allow-spacing: centres a 28px button on the 35px first line */
+  right: calc(var(--space-unit) * 1);
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: calc(var(--space-unit) * 1);
+  max-width: calc(var(--space-unit) * 32);
+}
+
+.ip-blocks-ranging .ip-block {
+  min-height: calc(var(--space-unit) * 12);
+}
+
+@container ip-text (max-width: 819px) {
+  .ip-block .ip-block-body {
+    padding-bottom: calc(var(--space-unit) * 6);
+  }
+
+  .ip-block-actions {
+    top: auto;
+    bottom: calc(var(--space-unit) * 1);
+    max-width: none;
+  }
 }
 
 .ip-blocks {
@@ -2734,19 +2744,10 @@ watch(importPreviewOpenPickerSignal, (count) => {
 }
 
 .ip-block-body {
+  position: relative;
   flex: 1 1 auto;
   min-width: 0;
   padding: calc(var(--space-unit) * 1) calc(var(--space-unit) * 2);
-}
-
-.ip-block-tag {
-  margin: 0 0 calc(var(--space-unit) * 1) 0;
-  font-family: var(--face-ui-label);
-  font-size: var(--font-ui-label);
-  font-weight: var(--weight-ui-label);
-  line-height: var(--leading-ui-label);
-  letter-spacing: var(--tracking-ui-label);
-  color: var(--color-on-surface-variant);
 }
 
 .ip-block-text {

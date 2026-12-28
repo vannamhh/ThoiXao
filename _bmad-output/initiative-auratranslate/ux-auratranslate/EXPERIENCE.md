@@ -436,6 +436,7 @@ Phương án B giữ mọi nhóm mở. Với tệp 12 Chương có hai luật, �
 - **Bảng mã ẩn hẳn** khi không có ứng viên nào để đổi (văn bản dán). Khung *Nguồn tự khai bảng mã* bỏ.
 - **Xuất xứ** ghi trường còn thiếu (*Thiếu tác giả*); đủ bốn trường thì ghi tên báo. Mở ra vẫn là bốn trường, trường trống giữ câu *không tìm thấy*.
 - **Cột văn bản là một tờ** `surface-page` cao hết khung và tự cuộn; không có nền lạnh nào bên trong. Bỏ tiêu đề *Ranh giới nội dung* ở đường tệp và dán. Đường URL: một hàng đầu gồm *Chương 1/3 ‹ ›*, số khối giữ và loại, *cần xem*, nút dịch.
+- **Khối không in nhãn trạng thái** (Ice 2026-12-28): *Đoán là nội dung*, *Nội dung*, *Đã loại* bỏ khỏi mặt khối. Trạng thái đọc ở vạch lề và độ lùi; trình đọc màn hình vẫn nghe được. Nút của khối đang chọn nằm bên phải chữ, cột hẹp thì xuống dưới chữ, và đổi khối đang chọn không làm các dòng nhảy.
 - **Danh sách Chương** (tệp và dán, từ hai Chương) đứng trên văn bản, vì kiểm mẫu tách là việc đầu tiên ở đường này. Đường URL giữ danh sách dưới văn bản, vì đã có `‹ ›`.
 - **Link hoặc tệp hỏng:** chưa có gì để xem trước nên danh sách nguồn mở sẵn, chiếm cả bề ngang; chân màn ghi số mục hỏng và cách gỡ, nút Nhập khoá.
 - **Chân màn dán đáy khung**, tràn hai mép, nền `surface`: *12 Chương* nét 600, phần còn lại `on-surface-variant`. Bỏ *Trạng thái ban đầu*, vì luôn là *Chưa bắt đầu*.

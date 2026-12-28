@@ -538,7 +538,7 @@ describe('ImportPreviewOverlay.vue — bàn phím cục bộ dispatch ĐÚNG sá
 // ═════════════════════════════════════════════════════════════════════════════════
 
 describe('ImportPreviewOverlay.vue — dãy khối render đúng ba vạch lề + hai số đếm', () => {
-  it('render "Đã loại"/"Đoán là nội dung"/"Nội dung" đúng khối, và đếm đúng "1 khối giữ · ... loại"', async () => {
+  it('trạng thái đọc ở vạch lề và aria-description, không in nhãn trên khối, và đếm đúng "1 khối giữ · ... loại"', async () => {
     const { state, ImportPreviewOverlay } = await freshOverlay()
     const urls = ['https://a.example/1']
     startUrlImportMock.mockResolvedValue({ batch: batchWithBlocks(urls, THREE_BLOCKS), error: null })
@@ -556,9 +556,8 @@ describe('ImportPreviewOverlay.vue — dãy khối render đúng ba vạch lề 
     expect(rows[0]?.classes()).toContain('ip-block-dropped')
     expect(rows[1]?.classes()).toContain('ip-block-kept-guessed')
     expect(rows[2]?.classes()).toContain('ip-block-kept-confirmed')
-    expect(rows[0]?.get('.ip-block-tag').text()).toBe('Đã loại')
-    expect(rows[1]?.get('.ip-block-tag').text()).toBe('Đoán là nội dung')
-    expect(rows[2]?.get('.ip-block-tag').text()).toBe('Nội dung')
+    expect(rows.map((r) => r.attributes('aria-description'))).toEqual(['Đã loại', 'Đoán là nội dung', 'Nội dung'])
+    for (const r of rows) expect(r.text()).not.toMatch(/Đã loại|Đoán là nội dung|^Nội dung/)
 
     const counts = wrapper.get('.ip-tier2-counts').text()
     expect(counts).toContain('2 khối giữ') // block 1 + block 2 kept
