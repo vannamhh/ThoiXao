@@ -928,12 +928,12 @@ const genreOptions = computed(() => genreChoices())
 
 const isNewWork = computed<boolean>(() => importPreviewDestinationWorkId.value === null)
 
-const openRows = reactive({ source: false, cleanup: false, split: false, origin: false })
+const openRows = reactive({ source: false, cleanup: false, split: false, chapterOrigin: false })
 watch(importPreviewIsOpen, () => {
   openRows.source = false
   openRows.cleanup = false
   openRows.split = false
-  openRows.origin = false
+  openRows.chapterOrigin = false
 })
 
 const encodingRowOpen = computed<boolean>({
@@ -1002,16 +1002,16 @@ const splitRowValue = computed<string>(() =>
 )
 
 const originRowValue = computed<string>(() => {
-  const origin = importPreviewCurrentChapterOrigin.value
+  const chapterOrigin = importPreviewCurrentChapterOrigin.value
   const blank = (value: string | null): boolean => value === null || value.trim() === ''
   const missing: string[] = []
-  if (blank(origin.author)) missing.push(t('mode.library.preview.row_origin_author'))
-  if (blank(origin.site_name)) missing.push(t('mode.library.preview.row_origin_site'))
-  if (blank(origin.url)) missing.push(t('mode.library.preview.row_origin_url'))
-  if (blank(origin.published_at)) missing.push(t('mode.library.preview.row_origin_date'))
+  if (blank(chapterOrigin.author)) missing.push(t('mode.library.preview.row_origin_author'))
+  if (blank(chapterOrigin.site_name)) missing.push(t('mode.library.preview.row_origin_site'))
+  if (blank(chapterOrigin.url)) missing.push(t('mode.library.preview.row_origin_url'))
+  if (blank(chapterOrigin.published_at)) missing.push(t('mode.library.preview.row_origin_date'))
   if (missing.length === 4) return t('mode.library.preview.row_origin_none')
   if (missing.length > 0) return t('mode.library.preview.row_origin_missing', { fields: missing.join(', ') })
-  return origin.site_name ?? ''
+  return chapterOrigin.site_name ?? ''
 })
 
 const lockedReason = computed<string | null>(() => {
@@ -1686,7 +1686,7 @@ watch(importPreviewOpenPickerSignal, (count) => {
 
                 <ConfigRow
                   v-if="importPreviewLastSubmittedFrom === 'urls'"
-                  v-model:open="openRows.origin"
+                  v-model:open="openRows.chapterOrigin"
                   title-id="ip-origin-title"
                   :label="t('mode.library.preview.row_origin')"
                   :value="originRowValue"
