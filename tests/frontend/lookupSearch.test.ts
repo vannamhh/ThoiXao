@@ -111,6 +111,13 @@ afterEach(() => {
 })
 
 describe('search box of the Dictionary tab', () => {
+  it('shares one row with the sources button and stands before it', async () => {
+    const { w } = await setup()
+    const children = Array.from(w.get('[data-lookup-search-input]').element.parentElement?.children ?? [])
+    expect(children[0]?.hasAttribute('data-lookup-search-input')).toBe(true)
+    expect(children[1]?.querySelector('[data-sources-trigger]')).not.toBeNull()
+  })
+
   it('stands on the Dictionary tab only, and keeps text and results across a tab change', async () => {
     const { w, commands } = await setup()
     await type(w, 'nihao')

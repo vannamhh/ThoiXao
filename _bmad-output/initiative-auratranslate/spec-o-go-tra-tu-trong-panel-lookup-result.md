@@ -32,6 +32,7 @@ Test nằm ở `tests/frontend/lookupSearch.test.ts`, trừ chỗ ghi khác. "G�
 | REQ-13 | `src/workScopedState.ts` | "a Work switch clears…" | Xanh; gỡ → đỏ |
 
 - WebKit của Playwright, `main.ts` thật, IPC giả: app khởi động, 0 lỗi trang; ở bề rộng 238 px danh sách và khung xem trước đọc được.
+- 🔵 2026-12-28: ô gõ cùng hàng với nút Nguồn, đo ở chín bề rộng 238–700 px. Từ 620 px cả ba tab, ô gõ và nút Nguồn chung một hàng 28 px; tới 560 px ô gõ và nút Nguồn xuống hàng dưới. Ở 238 px ô gõ còn 67 px.
 - NOT VERIFIED: app Tauri thật với bộ từ điển thật; bộ gõ tiếng Trung hoặc tiếng Việt thật; Windows.
 
 ## Quyết định khi làm

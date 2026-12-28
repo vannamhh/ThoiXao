@@ -21,7 +21,7 @@ Không đổi: chế độ `/` trong Mod+K; ba tab hiện có và thứ tự c�
 
 ## Requirements
 
-- REQ-01: WHILE tab Từ điển đang mở, panel shall hiện ô gõ phía trên bản ghi; hai tab kia shall không có ô gõ.
+- REQ-01: WHILE tab Từ điển đang mở, panel shall hiện ô gõ phía trên bản ghi; hai tab kia shall không có ô gõ. 🔵 2026-12-28 (Ice): ô gõ nằm cùng hàng với nút Nguồn.
 - REQ-02: WHEN người dùng gõ một câu tra, tab shall hiện danh sách kết quả thay chỗ dải đầu mục và bản ghi, với cùng nhóm, thứ tự, thông báo và cờ "còn nữa" như Mod+K.
 - REQ-03: WHEN có kết quả, tab shall chọn dòng đầu và hiện bản ghi của dòng đang chọn ở khung xem trước dưới danh sách.
 - REQ-04: WHEN người dùng nhấn mũi tên lên hoặc xuống trong ô gõ, tab shall đổi dòng đang chọn và khung xem trước.

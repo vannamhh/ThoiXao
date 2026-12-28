@@ -461,7 +461,28 @@ onBeforeUnmount(() => {
           @keydown.left.prevent="moveTabFocus('lookup.select_tab_concordance', 'lookup-tab-concordance')"
         >{{ t('panel.lookup.tab_history') }}</button>
       </div>
-      <div class="lookup-tools">
+      <div class="lookup-tools" :class="{ 'lookup-tools--search': lookupTab === 'record' }">
+        <input
+          v-if="lookupTab === 'record'"
+          class="ui-field lookup-search"
+          type="text"
+          role="combobox"
+          aria-controls="lookup-search-list"
+          aria-autocomplete="list"
+          :aria-expanded="lookupSearchIsShowing && searchRows.length > 0"
+          :aria-activedescendant="searchActiveId"
+          :aria-label="t('palette.lookup.input_label')"
+          :placeholder="t('panel.lookup.search_placeholder')"
+          :title="t('palette.lookup.input_placeholder')"
+          :value="lookupSearchQuery"
+          autocomplete="off"
+          spellcheck="false"
+          data-lookup-search-input
+          @mousedown="showLookupSearchResults()"
+          @input="onSearchInput($event)"
+          @compositionend="onSearchCompositionEnd($event)"
+          @keydown="onSearchKeydown($event)"
+        />
         <LookupSourcesMenu />
         <!--
           `data-attribution-open` is a seam: `AttributionOverlay.vue` looks this button up to return
@@ -480,27 +501,6 @@ onBeforeUnmount(() => {
       </div>
       </div>
 
-      <input
-        v-if="lookupTab === 'record'"
-        class="ui-field ui-field--full lookup-search"
-        type="text"
-        role="combobox"
-        aria-controls="lookup-search-list"
-        aria-autocomplete="list"
-        :aria-expanded="lookupSearchIsShowing && searchRows.length > 0"
-        :aria-activedescendant="searchActiveId"
-        :aria-label="t('palette.lookup.input_label')"
-        :placeholder="t('panel.lookup.search_placeholder')"
-        :title="t('palette.lookup.input_placeholder')"
-        :value="lookupSearchQuery"
-        autocomplete="off"
-        spellcheck="false"
-        data-lookup-search-input
-        @mousedown="showLookupSearchResults()"
-        @input="onSearchInput($event)"
-        @compositionend="onSearchCompositionEnd($event)"
-        @keydown="onSearchKeydown($event)"
-      />
       <template v-if="lookupSearchIsShowing">
         <p v-if="pinNoticeKey !== null" class="lookup-banner">{{ t(pinNoticeKey) }}</p>
         <p v-if="pinWriteError !== null" class="lookup-banner">{{ tError(pinWriteError) }}</p>
@@ -1043,8 +1043,9 @@ onBeforeUnmount(() => {
  * bất biến thay vì để nội dung tự ý đẩy khung xuống.
  */
 .lookup-search {
-  flex: none;
+  flex: 1 1 0;
   box-sizing: border-box;
+  text-overflow: ellipsis;
 }
 
 .lookup-search-results {
@@ -1155,6 +1156,11 @@ onBeforeUnmount(() => {
   height: 28px;
   gap: var(--space-panel-inline);
   margin-left: auto;
+}
+
+.lookup-tools--search {
+  flex: 1 1 calc(var(--space-unit) * 40);
+  min-width: 0;
 }
 
 .lookup-chars {
