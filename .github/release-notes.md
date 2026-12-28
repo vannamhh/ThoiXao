@@ -2,16 +2,14 @@
 
 Bộ tra từ điển và dịch thuật chạy hoàn toàn ngoại tuyến.
 
-### Có gì mới ở v1.5.6
+### Có gì mới ở v1.5.7
 
-- **Đổi Tác phẩm không còn mang theo dữ liệu của Tác phẩm cũ**: dải thêm nhanh Glossary tự đóng khi mở Tác phẩm khác. Trước đây, bấm *Lưu* ở dải còn mở có thể ghi đè một thuật ngữ của Tác phẩm mới. Màn Xuất trở về phạm vi cả Tác phẩm, và panel AI hiện đúng nhà cung cấp, mô hình của Tác phẩm đang mở.
-- **Giữ chữ đang gõ trong ô bản dịch** khi một lượt ghi khác chạm cùng câu.
-- **Gạch chân soát lỗi và quy ước chữ**: bấm vào gạch chân hoặc nhấn `F8` nay mở được dải gợi ý ở cả câu vừa gõ và đã lưu.
-- **Tra từ từ bảng lệnh (`Ctrl+K`, trên macOS là `⌘K`)**: nhấn `Enter` luôn đưa panel Tra cứu ra màn hình, kể cả khi panel đang ẩn hoặc bạn đang ở Thư viện, Chế độ đọc.
-- **Xuất `.md` và `.txt`** khi chưa có gì để ghi nay báo lỗi, không còn ghi tệp rỗng đè lên tệp cũ cùng tên.
-- **Danh sách mô hình AI trong Cài đặt** có ô lọc và hiện 10 dòng đầu.
-- **Glossary** nhớ lượt quét ứng viên còn dở sau khi thoát ứng dụng.
-- **Lưu ý khi muốn quay lại bản cũ**: Tác phẩm đã mở bằng v1.5.6 sẽ không mở được bằng v1.5.5 trở về trước. Bản cũ báo lỗi và không thay đổi gì trong Tác phẩm. Nếu có thể cần quay lại, hãy sao lưu thư mục Tác phẩm trước khi cập nhật.
+- **Màn Xem trước lượt nhập gọn lại, việc chính nổi rõ**: tên Tác phẩm, ngôn ngữ và văn bản luôn mở. Link hoặc tệp nguồn, bảng mã, luật làm sạch, cách tách Chương và xuất xứ nằm mỗi thứ một dòng, bấm để mở. Dòng nào có lỗi, hoặc bảng mã đoán chưa chắc, thì tự mở.
+- **Nút Nhập luôn nằm ở chân màn hình**. Khi còn link hoặc tệp hỏng, chân màn ghi rõ có mấy mục hỏng và cách gỡ.
+- **Các khối văn bản của trang web không còn dòng nhãn *Đoán là nội dung* / *Nội dung***. Trạng thái đọc ở vạch màu bên lề. Nút *Loại khối này* và *Giữ từ đây* đứng cạnh khối đang chọn.
+- **Gõ để tra từ ngay trong panel Tra cứu**: tab Từ điển có ô gõ nhận chữ Hán, pinyin, tiếng Việt và tiếng Anh.
+- **Gõ trong bảng lệnh (`Ctrl+K`, trên macOS là `⌘K`) để tra từ không còn khựng** giữa các phím.
+- **Lưu ý khi muốn quay lại bản cũ**: Tác phẩm đã mở bằng v1.5.6 trở lên sẽ không mở được bằng v1.5.5 trở về trước. Bản cũ báo lỗi và không thay đổi gì trong Tác phẩm. Nếu đang dùng v1.5.5 trở về trước và có thể cần quay lại, hãy sao lưu thư mục Tác phẩm trước khi cập nhật.
 
 ### Bản cài này không được ký số
 
